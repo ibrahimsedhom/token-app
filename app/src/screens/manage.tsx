@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { Camera, UserPlus, KeyRound, Power, Pencil, ImagePlus, Copy, CircleCheck, CircleX, ShieldCheck, Ticket, Banknote, Smartphone, Lock, Inbox, Receipt, Sparkles, Info } from 'lucide-react'
+import { useCritical } from '../critical'
 import { useStore, usernameError } from '../store'
 import { useMedia } from '../media'
 import { EditImage, Cropper, readImage } from '../imaging'
@@ -28,6 +29,7 @@ export function MemberForm({ id, fixedClass, familyId }: { id?: string; fixedCla
   const [name, setName] = useState(src?.name ?? '')
   const [classId, setClassId] = useState(src?.classId ?? fixedClass ?? (allowed.length === 1 ? allowed[0].id : (st.me.classId && allowed.some((c) => c.id === st.me.classId) ? st.me.classId : '')))
   const [phone, setPhone] = useState(src?.guardianPhone ?? '')
+  useCritical('member-form-' + (id ?? 'new'), (name !== (src?.name ?? '') || phone !== (src?.guardianPhone ?? '')) ? 'عندك بيانات مخدوم مش محفوظة' : null)
   const [uname, setUname] = useState('')
   const [gname, setGname] = useState(src?.guardianName ?? ''); const [mphone, setMphone] = useState(src?.phone ?? ''); const [addr, setAddr] = useState(src?.address ?? '')
   const [photo, setPhoto] = useState<string>(); const [crop, setCrop] = useState<string | null>(null); const [consent, setConsent] = useState(false); const [perr, setPerr] = useState('')
@@ -219,7 +221,7 @@ export function BookFlow({ eventId, memberId, onDone }: { eventId: string; membe
   const onBehalf = memberId !== s.userId
   const w = R.wallet(s.ledger, s.withdrawals, m.id)
   const dec = X.decide(s, m, e, st.today, { onBehalfBy: onBehalf ? s.userId : undefined })
-  if (e.familyId && R.familyOfClass(s, m.classId) !== e.familyId) return <Warn tone="info">الحدث ده لأسرة تانية — الحجز لأعضاء {R.familyName(s, e.familyId)} بس.</Warn>
+  const otherFamily = !!e.familyId && R.familyOfClass(s, m.classId) !== e.familyId
   const fixedZero = dec.tokenExempt && !dec.voluntary // exempted members pay fully in cash; no automatic token deduction
   const min = dec.effectiveMin; const max = fixedZero ? 0 : Math.min(e.price, w.available)
   const seats = R.seatsInfo(s, e, m.classId); const full = seats.left <= 0
@@ -229,6 +231,9 @@ export function BookFlow({ eventId, memberId, onDone }: { eventId: string; membe
   const cash = e.price - tk
   const [payNow, setPayNow] = useState(0); const [ref, setRef] = useState(''); const [shot, setShot] = useState<string>()
   const [tried, setTried] = useState(false)
+  const [tk0] = useState(tk)
+  useCritical('book-' + eventId, !otherFamily && (tried || tk !== tk0 || !!ref.trim() || payNow > 0) ? 'إنت في نص حجز' : null)
+  useCritical('pay-' + eventId, shot ? 'إنت بترفع إثبات دفع' : null)
   const amount = method === 'instapay' ? (payNow || cash) : payNow
   const dup = ref.trim() ? R.duplicateRef(s, ref) : null
   const dupWho = dup ? s.members.find((x) => x.id === dup.memberId)?.name : ''
@@ -249,6 +254,7 @@ export function BookFlow({ eventId, memberId, onDone }: { eventId: string; membe
   }
   if (!dec.attendance.ok) return <Warn>{dec.attendance.text}</Warn>
   if (!fixedZero && w.available < min) return <Warn>{onBehalf ? `رصيد ${m.name.split(' ')[0]}` : 'رصيدك'} {R.n(w.available)} توكن، وأقل حاجة {R.n(min)} ({e.minPct}%).</Warn>
+  if (otherFamily) return <Warn tone="info">الحدث ده لأسرة تانية — الحجز لأعضاء {R.familyName(s, e.familyId!)} بس.</Warn>
   return (
     <div className="stack">
       {full && <Warn tone="info">{e.quota.on ? 'أماكن الفصل خلصت.' : 'كل الأماكن اتحجزت.'} الانضمام لقايمة الانتظار{seats.waiting ? ` (قدامك ${seats.waiting})` : ''} والمكان بيتأكد أوتوماتيك.</Warn>}
@@ -305,6 +311,7 @@ export function PayInstaForm({ bookingId }: { bookingId: string }) {
   const b = s.bookings.find((x) => x.id === bookingId)!
   const left = b.cashDue - b.cashPaid - R.submittedPaid(b)
   const [amt, setAmt] = useState(left); const [ref, setRef] = useState(''); const [shot, setShot] = useState<string>()
+  useCritical('pay-rest-' + bookingId, shot || ref.trim() ? 'إنت بترفع إثبات دفع' : null)
   const dup = ref.trim() ? R.duplicateRef(s, ref, b.id) : null
   if (left <= 0) return <Warn tone="info">كل المبلغ اتبعت ومستني المراجعة.</Warn>
   return (

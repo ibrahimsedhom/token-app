@@ -8,6 +8,8 @@ import * as DF from './engine/datafix'
 import { hasPerm } from './store-comp'
 import { canOpen } from './engine/perm'
 import * as L from './engine/live'
+import { mayAll } from './engine/authz'
+import * as C from './engine/comp'
 
 type Result = { ok: boolean; msg: string; data?: any } // eslint-disable-line @typescript-eslint/no-explicit-any
 interface H {
@@ -112,13 +114,25 @@ export function opsHousekeeping(d: State): number {
   return k
 }
 
+/* ---------- critical operations (§215) ----------
+   Screens register what the user is in the middle of (scanning, an unsaved form, a payment upload, a booking, a draft)
+   while it lasts; persisted work (an open daily attempt, a joined or hosted live competition, a pending offline queue)
+   is read from the saved state. An update is never applied while any of these is active. */
+const critical = new Map<string, string>()
+export function markCritical(key: string, why: string | null) { if (why) critical.set(key, why); else critical.delete(key) }
+export function criticalNow() { return [...critical.values()] }
+export function busyReasonOf(st: State) {
+  const now = L.clockNow(st)
+  const live = (c: State['live'][number]) => c.run && ['live', 'paused'].includes(c.status) && L.project(c, now).phase !== 'done'
+  if (st.role === 'member' && st.live.some((c) => live(c) && st.liveJoins.some((j) => j.compId === c.id && j.memberId === st.userId))) return 'إنت في مسابقة مباشرة شغالة'
+  if (st.role !== 'member' && st.live.some((c) => live(c) && (c.owner === st.userId || mayAll(st, st.userId, 'comp.host', c.familyIds, c.classIds)) && criticalNow().includes('بتدير مسابقة مباشرة'))) return 'بتدير مسابقة مباشرة'
+  if (st.role === 'member' && st.attempts.some((a) => a.memberId === st.userId && !a.submittedAt && (() => { const c = st.competitions.find((x) => x.id === a.compId); return !!c && C.liveStatus(c, C.simNow(st)) === 'active' })())) return 'إنت بتحل المسابقة اليومية'
+  if (st.offlineQueue.some((q) => (q.status ?? 'pending') === 'pending')) return 'فيه تسجيلات حضور من غير نت مستنية مزامنة'
+  const c = criticalNow(); if (c.length) return c[0]
+  return st.prefs.busy ?? ''
+}
 export function opsActions({ cur, mut, genUser, notify, audit }: H) {
-  const busyReason = (st: State) => {
-    const now = L.clockNow(st)
-    if (st.role === 'member' && st.live.some((c) => c.run && ['live', 'paused'].includes(c.status) && L.project(c, now).phase !== 'done' && st.liveJoins.some((j) => j.compId === c.id && j.memberId === st.userId))) return 'إنت في مسابقة مباشرة شغالة'
-    if (st.prefs.busy) return st.prefs.busy
-    return ''
-  }
+  const busyReason = busyReasonOf
   return {
     /* ----- structured address ----- */
     saveAddress: (memberId: string, a: Address, reason?: string): Result => {
@@ -247,11 +261,11 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
       if (simulateFail) { c.update = { state: 'failed', progress: 0, error: 'مفيش اتصال بسيرفر التحديثات' }; return { ok: true, msg: 'التحقق فشل — جرّب تاني', data: { failed: true } } }
       const store = rel.find((r) => r.kind === 'store' && cmpVer(r.version, c.version) > 0)
       const min = rel.find((r) => r.minVersion && cmpVer(c.version, r.minVersion) < 0)
-      if (min || (store && store.mandatory)) { c.update = { state: 'store_required', progress: 0, releaseId: (min ?? store)!.id }; return { ok: true, msg: 'لازم تحديث من المتجر' } }
+      if (min || (store && store.mandatory)) { const r = (min ?? store)!; c.update = { state: 'store_required', progress: 0, releaseId: r.id, urgent: r.urgency === 'security' || !!min }; return { ok: true, msg: r.urgency === 'security' ? 'تحديث أمني مطلوب من المتجر' : 'لازم تحديث من المتجر' } }
       const patch = rel.find((r) => r.kind === 'patch' && r.version === c.version && +(r.id.split('-p')[1] ?? 0) > c.patch)
       if (patch) { c.update = { state: 'available', progress: 0, releaseId: patch.id }; return { ok: true, msg: 'فيه تحديث سريع متاح' } }
-      if (store) { c.update = { state: 'available', progress: 0, releaseId: store.id }; return { ok: true, msg: 'فيه نسخة جديدة في المتجر (اختيارية)' } }
-      c.update = { state: 'none', progress: 0 }; return { ok: true, msg: 'إنت على آخر نسخة' }
+      if (store && c.update.skipped !== store.id) { c.update = { state: 'available', progress: 0, releaseId: store.id }; return { ok: true, msg: 'فيه نسخة جديدة في المتجر (اختيارية)' } }
+      c.update = { state: 'none', progress: 0, skipped: c.update.skipped }; return { ok: true, msg: store ? 'إنت أجّلت النسخة الاختيارية دي' : 'إنت على آخر نسخة' }
     }),
     downloadUpdate: (progress: number, fail = false): Result => mut((d) => { const u = d.client.update; if (fail) { u.state = 'failed'; u.error = 'التحميل اتقطع'; return { ok: true, msg: 'التحميل فشل', data: { failed: true } } } u.state = progress >= 100 ? 'ready' : 'downloading'; u.progress = Math.min(100, progress); return { ok: true, msg: progress >= 100 ? 'التحديث جاهز' : '' } }),
     applyUpdate: (): Result => {
@@ -263,14 +277,19 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
       const st = cur(); if (!hasPerm(st, 'releases.manage')) return { ok: false, msg: 'إدارة الإصدارات صلاحية تقنية منفصلة' }
       if (!/^\d+\.\d+\.\d+$/.test(r.version)) return { ok: false, msg: 'رقم النسخة لازم يكون زي 1.2.3' }
       if (r.notes.trim().length < 3) return { ok: false, msg: 'اكتب ملاحظات الإصدار' }
-      return mut((d) => { const patches = d.releases.filter((x) => x.kind === 'patch' && x.version === r.version).length; const x: Release = { id: r.kind === 'patch' ? `rel-${r.version}-p${patches + 1}` : `rel-${r.version}`, version: r.version, kind: r.kind, notes: r.notes.trim(), mandatory: !!r.mandatory, minVersion: r.minVersion || undefined, status: 'draft', rollout: 0, at: nowISO(), by: d.userId }; d.releases.unshift(x); audit(d, 'إصدار', `${x.version} ${x.kind === 'patch' ? 'تحديث سريع' : 'متجر'}`, true); return { ok: true, msg: 'الإصدار اتعمل كمسودة', data: x.id } })
+      if (r.build !== undefined && (!Number.isInteger(r.build) || r.build < 1)) return { ok: false, msg: 'رقم البناء لازم يكون رقم صحيح' }
+      if (r.minVersion && !/^\d+\.\d+\.\d+$/.test(r.minVersion)) return { ok: false, msg: 'أقل نسخة لازم تكون زي 1.2.3' }
+      return mut((d) => { const patches = d.releases.filter((x) => x.kind === 'patch' && x.version === r.version).length; const x: Release = { id: r.kind === 'patch' ? `rel-${r.version}-p${patches + 1}` : `rel-${r.version}`, version: r.version, kind: r.kind, notes: r.notes.trim(), mandatory: !!r.mandatory, minVersion: r.minVersion || undefined, platform: r.platform ?? 'both', build: r.build, env: r.env ?? 'staging', urgency: r.urgency ?? (r.kind === 'patch' ? 'ui' : 'feature'), status: 'draft', rollout: 0, at: nowISO(), by: d.userId }; d.releases.unshift(x); audit(d, 'إصدار', `${x.version} ${x.kind === 'patch' ? 'تحديث سريع' : 'متجر'}`, true); return { ok: true, msg: 'الإصدار اتعمل كمسودة', data: x.id } })
     },
     setReleaseStatus: (id: string, status: Release['status'], rollout = 100): Result => {
       const st = cur(); if (!hasPerm(st, 'releases.manage')) return { ok: false, msg: 'إدارة الإصدارات صلاحية تقنية منفصلة' }
       return mut((d) => { const x = d.releases.find((y) => y.id === id); if (!x) return { ok: false, msg: 'مش موجود' }; x.status = status; x.rollout = status === 'rolling' ? rollout : status === 'released' ? 100 : 0; audit(d, 'حالة إصدار', `${x.version}: ${status}`, true); return { ok: true, msg: 'اتحدّثت حالة الإصدار' } })
     },
+    /** optional (UI/feature) updates can be postponed; security minimum versions cannot */
+    skipUpdate: (): Result => { const st = cur(); const u = st.client.update; const r = st.releases.find((x) => x.id === u.releaseId); if (!r || u.state !== 'available' || r.mandatory || r.urgency === 'security') return { ok: false, msg: 'التحديث ده مينفعش يتأجل' }; return mut((d) => { d.client.update = { state: 'none', progress: 0, skipped: r.id }; return { ok: true, msg: 'اتأجل — هيظهر تاني في النسخة الجاية' } }) },
+    busyNow: (): Result => { const why = busyReasonOf(cur()); return { ok: true, msg: why, data: why } },
     setBusy: (why: string): Result => mut((d) => { d.prefs.busy = why || undefined; return { ok: true, msg: why ? 'محاكاة: ' + why : 'خلصت' } }),
   }
 }
 export type OpsActions = ReturnType<typeof opsActions>
-;(globalThis as unknown as { __tokenOps: unknown }).__tokenOps = { buildExport, toCSV: DF.toCSV, parseLink: M.parseLink, checkRows: DF.checkRows, canOpen, inviteLive, cmpVer }
+;(globalThis as unknown as { __tokenOps: unknown }).__tokenOps = { busyReasonOf, criticalNow, buildExport, toCSV: DF.toCSV, parseLink: M.parseLink, checkRows: DF.checkRows, canOpen, inviteLive, cmpVer }

@@ -1,6 +1,7 @@
 import type React from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { UserCog, KeyRound, Send, BookOpen, Radio, ScanLine, UserPlus, HeartHandshake, Ticket, Users, CalendarDays, CircleCheck, CircleX, Clock3, Copy, WifiOff, RefreshCw, Plus, Phone, Trophy, ChartColumn, Bell, Info, LogOut, Palette, TriangleAlert, Lock, MessageSquareText, Church, Keyboard, UserX, Pencil, UserCheck, ClipboardCheck, Network, Shield } from 'lucide-react'
+import { useCritical } from '../critical'
 import { useStore } from '../store'
 import { AddressCard } from './ops'
 import { useNav, TopBar } from '../App'
@@ -276,6 +277,7 @@ function NewSession({ classId }: { classId: string }) {
 }
 type ScanState = { kind: string; msg: string; member?: string; tokens?: number; bonus?: number } | null
 function Scanner({ ses }: { ses: Session }) {
+  useCritical('scan-' + ses.id, ses.status === 'open' ? 'إنت بتسجل حضور' : null)
   const st = useStore(); const { s } = st; const ui = useUI(); const nav = useNav()
   const { members } = useMyClass()
   const [res, setRes] = useState<ScanState>(null)

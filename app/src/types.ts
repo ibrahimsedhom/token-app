@@ -364,8 +364,8 @@ export type NotifCat = 'tokens' | 'bookings' | 'payments' | 'competitions' | 'li
 export interface Device { id: string; userId: string; name: string; platform: 'android' | 'ios' | 'web'; permission: 'default' | 'granted' | 'denied'; registeredAt: string; lastSeen: string; current?: boolean; loggedOut?: boolean }
 export interface NotifPrefs { cats: Partial<Record<NotifCat, boolean>>; sound: boolean; preview: 'full' | 'hidden' }
 /* ===== app updates (Shorebird-style patches + store releases) ===== */
-export interface Release { id: string; version: string; kind: 'patch' | 'store'; notes: string; mandatory: boolean; minVersion?: string; status: 'draft' | 'rolling' | 'released' | 'rolled_back'; rollout: number; at: string; by: string }
-export interface ClientState { version: string; patch: number; update: { state: 'idle' | 'checking' | 'none' | 'available' | 'downloading' | 'ready' | 'failed' | 'store_required' | 'deferred'; progress: number; releaseId?: string; error?: string; deferredWhy?: string } }
+export interface Release { id: string; version: string; kind: 'patch' | 'store'; notes: string; mandatory: boolean; minVersion?: string; platform?: 'android' | 'ios' | 'both'; build?: number; env?: 'staging' | 'production'; urgency?: 'security' | 'feature' | 'ui'; status: 'draft' | 'rolling' | 'released' | 'rolled_back'; rollout: number; at: string; by: string }
+export interface ClientState { version: string; patch: number; update: { state: 'idle' | 'checking' | 'none' | 'available' | 'downloading' | 'ready' | 'failed' | 'store_required' | 'deferred'; progress: number; releaseId?: string; error?: string; deferredWhy?: string; urgent?: boolean; skipped?: string } }
 
 /* ===== account recovery ===== */
 export interface RecoveryRequest { id: string; accountId: string; by: string; at: string; note: string; status: 'requested' | 'issued' | 'rejected'; decidedBy?: string; decidedAt?: string; inviteId?: string }

@@ -1,6 +1,6 @@
 /* Phase D screens: structured address + map simulation, pastoral visit, data centre, bulk accounts, invitations, account activation,
    exports, notifications & devices, app updates, version management */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { MapPin, LocateFixed, Search, Link2, Database, UserPlus, Send, Copy, Download, Printer, Bell, Smartphone, RefreshCw, Rocket, LogOut, KeyRound, FileJson, CheckCircle2, AlertTriangle, WifiOff } from 'lucide-react'
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
@@ -282,10 +282,11 @@ function Updates() {
   const history = s.releases.filter((r) => r.status === 'released' || r.status === 'rolling')
   return <><TopBar title="تحديث التطبيق" back /><div className="scroll-area stack">
     <div className="card stack" style={{ gap: 4 }}><span className="small">النسخة على الجهاز (محاكاة): <b>{c.version}</b>{c.patch ? ` + تحديث سريع ${c.patch}` : ''}</span><span className="tiny mute">نسخة المعاينة نفسها {APP_VERSION}</span></div>
-    {u.state === 'store_required' ? <div className="lv-center"><AlertTriangle size={40} className="warnc" /><b>لازم تحدّث التطبيق من المتجر</b><span className="small">النسخة دي قديمة ومبقتش مدعومة{rel?.minVersion ? ` (أقل نسخة ${rel.minVersion})` : ''}.</span><button className="btn pri">افتح المتجر (تجريبي)</button><span className="tiny mute">في المعاينة تقدر ترجع من الزرار تحت.</span><button className="chip" onClick={() => st.checkUpdate()}>تحقق تاني</button></div> : <>
+    <Blockers />
+    {u.state === 'store_required' ? <div className="lv-center"><AlertTriangle size={40} className="warnc" /><b>{u.urgent ? 'تحديث أمني مطلوب' : 'لازم تحدّث التطبيق من المتجر'}</b>{u.urgent && <span className="tiny">ده تحديث أمني ومينفعش يتأجل. الحاجات اللي مستنية مزامنة محفوظة على الجهاز.</span>}<span className="small">النسخة دي قديمة ومبقتش مدعومة{rel?.minVersion ? ` (أقل نسخة ${rel.minVersion})` : ''}.</span><button className="btn pri">افتح المتجر (تجريبي)</button><span className="tiny mute">في المعاينة تقدر ترجع من الزرار تحت.</span><button className="chip" onClick={() => st.checkUpdate()}>تحقق تاني</button></div> : <>
       {u.state === 'idle' && <span className="small">اضغط «تحقق» تشوف لو فيه تحديث.</span>}
       {u.state === 'none' && <Warn tone="ok">إنت على آخر نسخة.</Warn>}
-      {u.state === 'available' && rel && <div className="card stack" style={{ gap: 6 }}><b className="small">{rel.kind === 'patch' ? 'تحديث سريع متاح' : `نسخة ${rel.version} في المتجر`}{rel.kind === 'store' && !rel.mandatory ? ' (اختياري)' : ''}</b><span className="tiny">{rel.notes}</span>{rel.kind === 'patch' ? <div className="row" style={{ gap: 6 }}><button className="btn sm pri" onClick={() => download()}>نزّل التحديث</button><button className="btn sm sec" onClick={() => download(true)}>محاكاة: تحميل يفشل</button></div> : <button className="btn sm pri">افتح المتجر (تجريبي)</button>}</div>}
+      {u.state === 'available' && rel && <div className="card stack" style={{ gap: 6 }}><b className="small">{rel.kind === 'patch' ? 'تحديث سريع متاح' : `نسخة ${rel.version} في المتجر`}{rel.kind === 'store' && !rel.mandatory ? ' (اختياري)' : ''}</b><span className="tiny">{rel.notes}</span>{rel.kind === 'patch' ? <div className="row" style={{ gap: 6 }}><button className="btn sm pri" onClick={() => download()}>نزّل التحديث</button><button className="btn sm sec" onClick={() => download(true)}>محاكاة: تحميل يفشل</button></div> : <button className="btn sm pri">افتح المتجر (تجريبي)</button>}{!rel.mandatory && rel.urgency !== 'security' && <AsyncButton className="btn sm ghost" busy="…" onRun={() => st.skipUpdate()} onDone={(r) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>بعدين</AsyncButton>}</div>}
       {u.state === 'downloading' && <div className="card stack"><span className="small">بننزّل التحديث… {u.progress}%</span><div className="lv-bar"><i style={{ width: u.progress + '%' }} /></div><span className="tiny mute">تقدر تكمّل استخدام التطبيق عادي.</span></div>}
       {u.state === 'ready' && <div className="card stack"><b className="small">التحديث جاهز</b><span className="tiny">هيتطبق لما التطبيق يتقفل ويتفتح. مش هنقاطعك وإنت في مسابقة أو حضور أو دفع أو فورم مش محفوظ.</span><AsyncButton className="btn sm pri" busy="بنعيد التشغيل" onRun={() => st.applyUpdate()} onDone={(r) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}><RefreshCw size={14} /> أعد التشغيل دلوقتي</AsyncButton></div>}
       {u.state === 'deferred' && <div className="card stack"><Warn tone="info">{u.deferredWhy} — التحديث هيتطبق بعد ما تخلص.</Warn><AsyncButton className="btn sm sec" busy="…" onRun={() => { st.setBusy(''); return st.downloadUpdate(100) }} onDone={() => undefined}>محاكاة: خلصت</AsyncButton></div>}
@@ -298,20 +299,33 @@ function Updates() {
     <p className="tiny mute">في التطبيق الحقيقي التحديثات السريعة بتوصل بـ Shorebird لكود Dart بس، والتغييرات الكبيرة بتنزل من المتجر.</p>
   </div></>
 }
+function Blockers() {
+  const st = useStore(); const [, setN] = useState(0)
+  useEffect(() => { const h = setInterval(() => setN((n) => n + 1), 1000); return () => clearInterval(h) }, [])
+  const why = st.busyNow().msg
+  return why ? <Warn tone="info"><b>التحديث مستني:</b> {why}. مش هنعيد تشغيل التطبيق في النص — الحاجات المحفوظة والمستنية مش هتضيع.</Warn> : <span className="tiny mute">مفيش عملية مهمة شغالة دلوقتي — التحديث يقدر يتطبق.</span>
+}
 function Versions() {
   const st = useStore(); const { s } = st; const ui = useUI()
-  const [v, setV] = useState({ version: APP_VERSION, kind: 'patch' as 'patch' | 'store', notes: '', mandatory: false, minVersion: '' })
+  const [v, setV] = useState({ version: APP_VERSION, kind: 'patch' as 'patch' | 'store', notes: '', mandatory: false, minVersion: '', platform: 'both' as 'android' | 'ios' | 'both', build: 1, env: 'staging' as 'staging' | 'production', urgency: 'ui' as 'security' | 'feature' | 'ui' })
   return <><TopBar title="إدارة الإصدارات" back sub="صلاحية تقنية منفصلة عن الإدارة" /><div className="scroll-area stack">
     <Warn tone="info">الصلاحية دي مش جزء من أي دور — بتتدّى فرديًا لمسؤول تقني. أمناء الخدمة مش بيديروا الإصدارات.</Warn>
     <div className="card stack">
       <div className="row" style={{ gap: 6 }}><Field label="النسخة" id="vr-v"><input id="vr-v" className="input" value={v.version} onChange={(e) => setV({ ...v, version: e.target.value })} /></Field><Seg label="النوع" value={v.kind} onChange={(k) => setV({ ...v, kind: k })} items={[{ id: 'patch', label: 'تحديث سريع' }, { id: 'store', label: 'متجر' }]} /></div>
       <Field label="ملاحظات" id="vr-n"><input id="vr-n" className="input" value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></Field>
+      <div className="row wrap" style={{ gap: 6 }}>
+        <label className="field"><span className="label">المنصة</span><select id="vr-p" className="input" value={v.platform} onChange={(e) => setV({ ...v, platform: e.target.value as typeof v.platform })}><option value="both">Android + iOS</option><option value="android">Android</option><option value="ios">iOS</option></select></label>
+        <Field label="رقم البناء" id="vr-b"><input id="vr-b" type="number" min={1} className="input num" value={v.build} onChange={(e) => setV({ ...v, build: +e.target.value })} /></Field>
+        <label className="field"><span className="label">البيئة</span><select id="vr-e" className="input" value={v.env} onChange={(e) => setV({ ...v, env: e.target.value as typeof v.env })}><option value="staging">تجريبي (staging)</option><option value="production">إنتاج</option></select></label>
+        <label className="field"><span className="label">النوع</span><select id="vr-u" className="input" value={v.urgency} onChange={(e) => setV({ ...v, urgency: e.target.value as typeof v.urgency })}><option value="ui">شكل/واجهة (اختياري)</option><option value="feature">ميزة (اختياري)</option><option value="security">أمني (أقل نسخة إجبارية)</option></select></label>
+      </div>
       {v.kind === 'store' && <><div className="row between"><span className="small">إجباري</span><Switch label="إجباري" on={v.mandatory} onChange={(x) => setV({ ...v, mandatory: x })} /></div><Field label="أقل نسخة مدعومة (اختياري)" id="vr-m"><input id="vr-m" className="input" value={v.minVersion} onChange={(e) => setV({ ...v, minVersion: e.target.value })} placeholder="0.9.0" /></Field></>}
       <AsyncButton className="btn pri" busy="بنحفظ" onRun={() => st.saveRelease(v)} onDone={(r) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>اعمل الإصدار (مسودة)</AsyncButton>
     </div>
     <div className="list">{s.releases.map((r) => <div key={r.id} className="li stack" style={{ alignItems: 'stretch', gap: 4 }}>
       <div className="row between"><b className="small">{r.version} {r.kind === 'patch' ? '— سريع' : '— متجر'}{r.mandatory ? ' — إجباري' : ''}{r.minVersion ? ` — أقل نسخة ${r.minVersion}` : ''}</b><Badge tone={r.status === 'released' ? 'ok' : r.status === 'rolling' ? 'gold' : r.status === 'rolled_back' ? 'err' : 'mute'}>{{ draft: 'مسودة', rolling: `تدريجي ${r.rollout}%`, released: 'منشور', rolled_back: 'اتسحب' }[r.status]}</Badge></div>
       <span className="tiny">{r.notes}</span>
+      <span className="tiny mute">{({ android: 'Android', ios: 'iOS', both: 'Android + iOS' } as Record<string, string>)[r.platform ?? 'both']} · بناء {r.build ?? '—'} · {r.kind === 'patch' ? 'تحديث سريع ' + (r.id.split('-p')[1] ?? '') : 'متجر'} · {r.env === 'production' ? 'إنتاج' : 'تجريبي'} · {({ security: 'أمني', feature: 'ميزة', ui: 'واجهة' } as Record<string, string>)[r.urgency ?? 'feature']} · توزيع {r.rollout}%</span>
       <div className="row wrap" style={{ gap: 6 }}>{r.status === 'draft' && <AsyncButton className="btn sm sec" busy="…" onRun={() => st.setReleaseStatus(r.id, 'rolling', 25)} onDone={(x) => ui.toast(x.msg, 'ok')}>انشر لـ 25%</AsyncButton>}{r.status !== 'released' && <AsyncButton className="btn sm sec" busy="…" onRun={() => st.setReleaseStatus(r.id, 'released')} onDone={(x) => ui.toast(x.msg, 'ok')}>انشر للكل</AsyncButton>}{r.status !== 'rolled_back' && r.status !== 'draft' && <AsyncButton className="btn sm danger" busy="…" onRun={() => st.setReleaseStatus(r.id, 'rolled_back')} onDone={(x) => ui.toast(x.msg, 'ok')}>اسحب</AsyncButton>}</div>
     </div>)}</div>
     <p className="tiny mute">أي تغيير هنا بيتسجل في سجل التدقيق. {cmpVer(APP_VERSION, '0.0.0') > 0 ? '' : ''}</p>

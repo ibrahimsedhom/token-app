@@ -1,4 +1,5 @@
 import { QualityCard } from './live'
+import { useCritical } from '../critical'
 import * as QT from '../engine/qtypes'
 import { TypeEditor, QPreview, retype } from './qtypes'
 /* المسابقة اليومية — management side: dashboard, calendar, wizard, question bank, import, results, settings */
@@ -201,6 +202,8 @@ export function CompEditor({ param }: { param?: string }) {
   const fams = compFamilies(s)
   const [c, setC] = useState<Competition>(() => src ? structuredClone(src) : { id: 'new', title: '', desc: '', subject: 'الكتاب المقدس', questions: [], date: param?.split(':')[1] ?? todayOf(s), open: cfg.open, close: cfg.close, attempts: cfg.attempts, status: 'draft', owner: s.userId, by: s.userId, at: '', version: 1, log: [], familyIds: fams === 'all' ? undefined : fams, cover: 'gen:event:conference:' + Date.now().toString(36) })
   const [step, setStep] = useState(0)
+  const [c0] = useState(() => JSON.stringify(c))
+  useCritical('comp-draft-' + (param ?? 'new'), JSON.stringify(c) !== c0 ? 'عندك مسودة مسابقة مش محفوظة' : null)
   const locked = !!src && s.attempts.some((a) => a.compId === src.id)
   const v = C.validateQuestions(c.questions); const issues = C.compIssues(c, cfg)
   if (param && !param.startsWith('new') && !src) return <><TopBar title="المسابقة" back /><div className="scroll-area"><Empty title="المسابقة دي مش موجودة" /></div></>

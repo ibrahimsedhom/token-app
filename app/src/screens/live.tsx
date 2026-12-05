@@ -9,6 +9,7 @@ import * as R from '../engine/rules'
 import * as L from '../engine/live'
 import * as SC from '../engine/smartcomp'
 import * as QT from '../engine/qtypes'
+import { useCritical } from '../critical'
 import { AnswerInput } from './qtypes'
 import * as C from '../engine/comp'
 import { hasPerm } from '../store-comp'
@@ -58,6 +59,8 @@ function LiveWizard({ param }: { param?: string }) {
   const fd = famCompOf(s, fams[0]?.id ?? '')
   const startDefault = (() => { const d = new Date(L.clockNow(s) + 60 * 60000); return R.localISO(d).slice(0, 14) + '00' })()
   const [c, setC] = useState<LiveComp>(() => old ? structuredClone(old) : { ...L.newLive(s.userId, startDefault, fams.length === 1 ? [fams[0].id] : []), timeSec: fd.liveTime, reward: { first: fd.liveReward, second: Math.round(fd.liveReward * 0.66), third: Math.round(fd.liveReward * 0.33), participation: fd.liveParticipation }, celebrate: fd.celebrate })
+  const [c0] = useState(() => JSON.stringify(c))
+  useCritical('live-draft-' + (param ?? 'new'), JSON.stringify(c) !== c0 ? 'عندك مسودة مسابقة مش محفوظة' : null)
   const [step, setStep] = useState(0); const [q, setQ] = useState(''); const [custom, setCustom] = useState(!L.TIME_CHOICES.includes(c.timeSec))
   if (param && param !== 'new' && !old) return <><TopBar title="مسابقة مباشرة" back /><div className="scroll-area"><Empty title="المسابقة مش موجودة" /></div></>
   const bank = s.questions.filter((x) => x.bank && !x.archived && (!q || x.text.includes(q) || x.category?.includes(q)))
@@ -143,6 +146,7 @@ function LiveHost({ param }: { param?: string }) {
   const ticked = useRef('')
   const now = L.clockNow(s); const p = c ? L.project(c, now) : null
   useEffect(() => { if (c && p && p.phase === 'done' && ['live'].includes(c.status) && ticked.current !== c.id) { ticked.current = c.id; st.liveTick() } })
+  useCritical('live-host-' + (param ?? ''), c && c.run && ['live', 'paused'].includes(c.status) && p?.phase !== 'done' ? 'بتدير مسابقة مباشرة' : null)
   if (!c || !p) return <><TopBar title="المسابقة المباشرة" back /><div className="scroll-area"><Empty title="المسابقة مش موجودة" /></div></>
   const shown = L.shownStatus(c, now)
   const joins = s.liveJoins.filter((j) => j.compId === c.id)
