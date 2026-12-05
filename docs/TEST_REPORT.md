@@ -1,66 +1,57 @@
-# Test Report — TOKEN 0.10.0 (Preview 10)
+# Test Report — TOKEN 0.11.0 (Preview 11)
 
-Executed on 4 December 2026 against the final single-file build (`index.html`, same file as GitHub Pages and the artifact), headless Chrome via Playwright, viewport 400×860 (phone).
-All results below come from runs that actually executed. Nothing is reported as passed without being run.
+Executed on 5 December 2026 against the final single-file release build `app/dist/index.html` (md5 prefix `cb361f0a2da7`, the same file committed as `index.html` for GitHub Pages and published to the artifact). The build's md5 was checked before and after the run, so every result below is from this exact artifact. Headless Chromium via Playwright, phone viewport (390×844 or 400×860 depending on the suite).
+Every number below comes from a run that executed. Nothing is reported as passed without being run.
 
-## Results (final regression on the published build)
+## Results (final regression on the release build)
 | Suite | Category | Checks | Result |
 |---|---|---|---|
-| `smoke.py` | Smoke — every role signs in, main screens render, no page errors | all screens | **No errors** |
-| `routes.py` | Route sweep — every route for every role, access refusals | all 84 routes | **No errors** |
-| `flows.py` | End-to-end user flows (booking, payment, approval, withdrawal…) | 30 | **30 passed, 0 failed** |
-| `edge.py` | Edge cases & validation | 39 | **39 passed, 0 failed** |
-| `images.py` | Images, branding, uploads, crops | 46 | **46 passed, 0 failed** |
-| `accept.py` | Acceptance 0.5–0.6 (hierarchy, transfers, promotion, migration from 0.5.0) | 65 | **65 passed, 0 failed** |
+| `smoke.py` | Smoke: every role signs in, main screens render, no page errors | all screens | **No errors** |
+| `routes.py` | Route sweep: every route for every role, access refusals | all 92 routes | **No errors** |
+| `flows.py` | End-to-end user flows | 30 | **30 passed, 0 failed** |
+| `edge.py` | Edge cases and validation | 39 | **39 passed, 0 failed** |
+| `images.py` | Images, branding, uploads | 46 | **46 passed, 0 failed** |
+| `accept.py` | 0.5–0.6 acceptance incl. migration from the 0.5.0 build | 65 | **65 passed, 0 failed** |
 | `accept_comp.py` | Daily competition | 55 | **55 passed, 0 failed** |
-| `accept_exc.py` | Member exceptions & booking eligibility | 57 | **57 passed, 0 failed** |
-| `accept_org.py` | Structures, registration approval, attendance correction | 57 | **57 passed, 0 failed** |
-| `accept_pa.py` | **New** — individual permissions, sessions, versioned rules, settlement authority, voluntary tokens, migration 0.9→0.10 | 45 | **45 passed, 0 failed** |
-| `accept_live.py` | **New** — Competition Centre, TOKEN Live, per-family competition settings | 46 | **46 passed, 0 failed** |
-| `accept_cd.py` | **New** — reading plans, pastoral review, addresses/map, data centre, accounts, invitations, exports, notifications/devices, updates | 54 | **54 passed, 0 failed** |
-| **Total scripted checks** | | **494** + smoke + route sweep | **0 failures** |
+| `accept_exc.py` | Member exceptions and booking eligibility | 57 | **57 passed, 0 failed** |
+| `accept_org.py` | Structures, registration, attendance correction | 57 | **57 passed, 0 failed** |
+| `accept_pa.py` | Individual permissions, sessions, versioned rules, settlement, voluntary tokens | 45 | **45 passed, 0 failed** |
+| `accept_live.py` | Competition centre and TOKEN Live | 46 | **46 passed, 0 failed** |
+| `accept_cd.py` | Plans, care review, addresses, data centre, accounts, exports, notifications, updates | 54 | **54 passed, 0 failed** |
+| `accept_v11.py` | **New**: 0.11 audit fixes and enhancements (AZ 15, RL 12, AC 34, FN 18, CP 20, PR 13, MG 2, UX 4, X 1) | 119 | **119 passed, 0 failed** |
+| **Total scripted checks** | | **613** + smoke + route sweep | **0 failures** |
 
-## Categories (kept separate as requested)
-- **[UI]** checks drive the interface (clicks, typing, navigation) and then read the visible page and/or the saved state.
-- **[LOGIC]** checks call the real engine code inside the page (`window.__tokenPA`, `__tokenLive`, `__tokenPlans`, `__tokenOps`, …) or inspect the saved state.
-- **Timing** checks for TOKEN Live use real wall-clock time with short custom durations (5–15 s) and the labelled simulated clock offset.
-- **Migration** checks downgrade saved data to the previous storage version and confirm it is migrated without reset (0.5.0 → 0.10, 0.6 → 0.10, 0.8 → 0.10, 0.9 → 0.10).
+The 60 acceptance areas and the new mandatory tests (§194) are mapped to these checks in `ACCEPTANCE_60_MATRIX.md` (60/60 areas pass; account 20/20, permission 14/14, competition 25/25, financial/data 11/11). Each audit finding's tests and results are in `INDEPENDENT_AUDIT_RESOLUTION.md`.
 
-## Mapping to the mandatory test areas (§159)
-| Area | Covered by |
-|---|---|
-| Permission precedence, Deny over Allow, expiry, self-escalation, cross-family, protected/financial, delegation limits, last General Admin, preview, audit, runtime enforcement | accept_pa P1–P18 |
-| Registration default and routing | accept_pa G1, accept_org G1–G7 |
-| Attendance sessions for eligible families/classes, open/close, duplicates | accept_pa S1–S5 |
-| Correction window, approval after close, exact reversal, reconciliation | accept_org A1–A12 |
-| Final waiver authority | accept_pa R1–R3, accept_org A6 |
-| Voluntary tokens for exempt members, never automatic | accept_pa V1–V2, accept_exc |
-| Versioned rules, rule version on transactions, prospective change, conflicts, family rules, limits, annual cap, no transfers | accept_pa T1–T13 |
-| Daily Quiz preserved | accept_comp K1–K33, accept_live L1 |
-| Live wizard, publish blocked without model answers, review/approve | accept_live L3–L8 |
-| Waiting room, existing accounts (no PIN/QR), simulated participants labelled | accept_live L9–L10 |
-| Synchronized timer, no reveal while accepting, lock at expiry, no early next question, pause/resume, skip with reason, host-paced, auto start at scheduled time, late join on/off, reconnecting | accept_live L11–L22, L34–L38 |
-| Grading (correct → time → shared), points ≠ tokens, rewards via rule engine once, no duplicate publish, regrade with reversal | accept_live L23–L28, L31–L33 |
-| Winner celebration (trophy, confetti, counter, sound, replay), reduced motion, non-winner encouragement | accept_live L29–L30, L39–L40 |
-| Cancel and notify; per-family settings; Daily Quiz per family | accept_live L41, F1–F4 |
-| Reading plans (schedules, model answers, rewards in the Bible cap, future items, reminders, progress) and pastoral review | accept_cd C1–C13 |
-| Addresses: search, permission denied, offline, pasted link, private access, visit, audit | accept_cd D1–D9 |
-| Data migration: mapping, validation, duplicates, existing accounts, results, retry | accept_cd D10–D14 |
-| Bulk provisioning with single-use links, no plaintext passwords, simulated bulk sending, failures, copy, activation once, expiry, sign-in | accept_cd D15–D22 |
-| Exports: sensitive warning, clipboard fallback, audit, no passwords, printable view, permission | accept_cd D23–D28 |
-| Notifications: device registration, permission, lock-screen privacy, preferences, multiple devices, deep-link re-check | accept_cd D29–D32 |
-| Updates: patch available, download, deferred during payment, applied, optional store update, failure/retry, technical permission, minimum version | accept_cd D33–D40 |
-| Regression of everything before 0.10 | smoke, routes, flows, edge, images, accept, accept_comp, accept_exc, accept_org |
+## Test levels (kept separate)
+- **Domain logic / unit level, [LOGIC]**: calls the real engine functions inside the built page (`window.__tokenAuthz`, `__tokenFin`, `__tokenTR`, `__tokenLive`, `__tokenSC`, `__tokenOps`, `__tokenPlans`, `__tokenQR`, `__tokenPA`) or reads saved state.
+- **UI, [UI]**: drives the interface (clicks, typing, navigation) and reads the screen and the saved state.
+- **Integration simulation, [MUT]**: calls the real store action as the signed-in user, including users who must be refused, and checks the saved state. Multi-role flows on the shared demo state.
+- **Timing**: TOKEN Live checks use real wall-clock time with short durations and the labelled simulated clock offset.
+- **Migration**: older saved data (0.5.0, 0.6, 0.7, 0.8, 0.9, 0.10) is loaded and migrated without reset (accept, accept_exc X0, accept_org M1, accept_pa M1, accept_v11 MG1–MG2).
+- **Manual visual review**: not counted. Recommended on a real phone with the Mobile Review Center (`#x-review`).
+- **Production-only (not executed)**: real authentication, multi-device live timing, push and WhatsApp delivery, maps, payments, Shorebird, load tests.
 
-Note: the numbered list of 60 tests in §159 was not available in full in the working session when this report was written, so the mapping above is by area. Please point out any numbered test that is not covered and it will be added.
+## Reproduce
+```bash
+cd app && npm ci && npm run build
+cd ../test && pip install -r requirements.txt && python3 -m playwright install chromium
+python3 run_all.py                 # writes test/out/*.log and the one-line summary
+python3 gen_acceptance.py ../docs  # regenerates ACCEPTANCE_60_MATRIX.md from the logs
+python3 gen_docs.py ../docs        # regenerates PERMISSIONS_MATRIX.md and SCREEN_INVENTORY.md from the build
+```
 
-## Changes to older tests in this round (and why)
-- Storage key `token-demo-v8` → `token-demo-v9` and version checks 8 → 9 (new storage version with migration).
-- accept_org A6: family admins no longer finally waive a reconciliation difference (§142). The test now checks the settlement request and the General Admin's final waiver.
-- accept_comp K27: the competition screen title is now «مركز المسابقات».
+## Changes to older tests in this round (legitimate expectation changes)
+- All suites: portable paths through `test/conf.py`; storage key `token-demo-v10`, version check 10.
+- `accept_pa` P3/P8/P10–P14: a family admin's individual overrides are now always scoped to his family (§167, D44). The hooks pass family `fe` explicitly. The expected outcomes are unchanged.
+- `accept_pa` V1/V2: voluntary tokens are any whole amount, not 0/100/200 chips (§181, D6 changed). The checks look for the exact-amount input.
+- `accept_cd` D15: bulk provisioning moved to the «تجهيز بالجملة» tab (`#k-accounts--bulk`).
+- `accept_cd` D19/D20/D22: activation now uses the unified link screen (`#lk-p`), which is a public route. The sign-in helper leaves public routes first. The wait for the async button was raised.
+- `edge` «suspended account cannot log in» and `accept_v11` AC29: the message now says «متوقف — موقوف من المسؤول». Both old and new wording are checked, so nothing was weakened.
+- Demo data: the demo competition official (بيتر) got explicit hosting, results and regrading responsibilities, because publishing/regrading through `comp.results` / `comp.publish` was the defect fixed in §184. `accept_v11` CP4 uses the plain «خادم التقييم» account (tk1001) as the results-only user.
 
-## Visual review
-Screenshots of the new screens (permissions centre, rules + simulator, sessions, plan detail, member plan, pastoral review, address, data centre, accounts, export, devices, updates, live wizard, versions, member home, family competition settings, live waiting room, countdown, question cards, submitted, feedback) were reviewed on a phone viewport. No layout breakage was found. A full dark-mode screenshot sweep of every new screen was **not** completed (listed in `PRODUCT_GAPS.md`).
+## Defects found by the tests during this round and fixed
+Id collision `g1` (IA-13), repeated permission migration (IA-16), active-plan validation bypass (IA-14), import authorization on the matched member (IA-15), silent offline-scan drop (IA-17), booking form shown for another family's event (the action already refused it; the screen now says so), members export lost the separate phone/guardian fields during the export rewrite (restored).
 
 ## Not tested / not possible here
-Real multi-device synchronization, real push notifications, real maps, WhatsApp delivery, store/code-push updates, payments, and server security — all deferred to production.
+Real multi-device synchronization, push notifications, maps, WhatsApp delivery, store/code-push updates, payments and server security. All are deferred to production.

@@ -1,4 +1,4 @@
-# Requirements Traceability — TOKEN 0.10.0 (Preview 10)
+# Requirements Traceability — TOKEN 0.11.0 (Preview 11)
 
 Design-first interactive prototype. Fictional data only. Browser-local state; no backend, no real integrations.
 Statuses use the Product Owner's vocabulary:
@@ -70,3 +70,41 @@ Test IDs refer to the suites in `test/` of the working copy (see `TEST_REPORT.md
 | 160 | Documentation, publishing, final report | Implemented; final approval belongs to the Product Owner | `docs/`, GitHub Pages, artifact | — |
 
 Sections 84–101 are named from the coverage table the Product Owner received with 0.8.0–0.9.0; their full text was not part of the 136–160 prompt.
+
+
+## Final Master Audit §161–195 (0.11.0)
+
+| § | Requirement | Where | Tests | Status |
+|---|---|---|---|---|
+| 161–163 | Role, baseline, design-first boundary | No Flutter/backend/real integrations; everything labelled | — | Implemented |
+| 164 | Restore and consolidate all requirements | `docs/requirements/*` (texts as received; §84–101 and voice transcripts listed as missing) | — | Partially implemented (missing source texts named) |
+| 165 | Publish source code and tests | `app/`, `test/`, READMEs, lock file | full regression | Implemented and tested |
+| 166 | Single-church architecture | One church per deployment; no church switching; family names from data | AZ*, routes | Implemented and tested |
+| 167 | Resource-scoped authorization | `engine/authz.ts`, scoped overrides | AZ1–AZ15, P1–P18 | Implemented and tested |
+| 168–169 | Custom permissions centre, smart administration | `screens/roles.tsx`, `store-roles.ts` | RL1–RL12 | Implemented and tested |
+| 170 | Authorization regression audit | central engine, direct-mutation checks | AZ, RL, CP4–CP6, PR5 | Implemented and tested |
+| 171 | Central account management | `screens/accounts.tsx`, `store-accounts.ts` | AC1–AC34 | Implemented and tested |
+| 172 | Unique activation invitations | single-use, purpose, expiry, reissue | AC* | Implemented, awaiting owner review (72 h) |
+| 173 | Unique password reset links | 30 min, single use, no auto sign-in | AC* | Implemented, awaiting owner review (30 min) |
+| 174 | Delegated recovery permissions | `accounts.*` permissions, privileged protection | AC* | Implemented and tested |
+| 175 | WhatsApp account communication | templates + wa.me (not delivery proof) | AC* | Implemented; real delivery deferred to production |
+| 176 | Bulk provisioning | «تجهيز بالجملة» tab | D15–D18 (accept_cd) | Implemented and tested |
+| 177 | Account security and mobile UX | link result screens, change password, suspended/expired screens | AC* | Implemented; real auth deferred to production |
+| 178 | Unified financial correction | `engine/fin.ts` | FN1–FN4, FN18, CP8 | Implemented and tested |
+| 179 | Versioned token rule engine fixes | `engine/tokrules.ts`, `store-pa.ts` | FN5–FN11, FN17 | Implemented and tested |
+| 180 | Original token requirements audit | `DEFAULT_CONFIG` + rules | FN12, CP10 | Implemented and tested |
+| 181 | Exceptions, bookings and financial audit | voluntary any whole amount | FN13–FN14, accept_exc | Implemented, awaiting owner review (policy off by default) |
+| 182 | Account deletion and graduation | deletion review workflow | FN15–FN16 | Implemented; settlement policy unresolved (U1) |
+| 183 | Smart competition platform vision | competition centre | CP* | Implemented (prototype scope) |
+| 184 | Live competition permission fix | 16 competition permissions | CP4–CP7, CP20 | Implemented and tested |
+| 185 | TOKEN Live synchronized experience | `engine/live.ts`, split view | L1–L46, CP16 | Implemented (single-device simulation); server timing deferred |
+| 186 | Smart competition builder | assistant simulation | CP14, CP15 | Implemented as labelled simulation; real AI deferred |
+| 187 | Question bank and types | `engine/smartcomp.ts`, `screens/smart.tsx` | CP12, CP17 | Partially implemented (order/match/short/poll engine-only; verse proposed; audio deferred) |
+| 188 | Quality control | `qualityCheck` | CP13, CP15 | Implemented and tested |
+| 189 | TOKEN Teams | teams in live competitions | CP9–CP11 | Implemented, awaiting owner review (formula, U4) |
+| 190 | Fair winner selection | grading rewrite | CP1–CP3, CP19 | Implemented and tested |
+| 191 | Smart practice | «تدريب ومراجعة» | CP18 | Implemented and tested |
+| 192 | Celebrations and analytics | celebration text, per-question analytics | L*, CP7 | Implemented |
+| 193 | Remaining modules | profile tabs, care alerts, offline review, import/export, CRUD, Mobile Review Center | PR1–PR13, UX1–UX4, MG1–MG2 | Implemented and tested (manual visual pass still recommended) |
+| 194 | Acceptance and regression testing | `docs/ACCEPTANCE_60_MATRIX.md`, `docs/TEST_REPORT.md` | all suites | Implemented and tested |
+| 195 | Release and PO acceptance | repo, Pages, artifact, final report | — | Delivered for review (not approved) |

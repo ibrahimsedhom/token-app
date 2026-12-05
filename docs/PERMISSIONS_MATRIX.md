@@ -1,12 +1,18 @@
-# Permissions Matrix — TOKEN 0.10.0
+# Permissions Matrix — TOKEN 0.11.0
 
-Default role templates as shipped in the prototype (`app/src/engine/perm.ts`). ✓ = granted by the role template, 🔒 = locked (defines the role, cannot be removed or denied), R = granted by a responsibility bundle, — = not granted.
+Generated from the shipped build (`test/gen_docs.py` reads `window.__tokenPerm`), so it matches `app/src/engine/perm.ts` exactly.
 
-**Precedence (deterministic):** active individual **Deny** → active individual **Allow** → responsibility bundle → role template. Expired overrides are ignored. Locked role permissions cannot be denied.
+✓ granted by the role template · 🔒 locked (defines the role) · — not granted · R: responsibility bundles that grant it.
 
-**Protected permissions** (only the General Admin may grant/deny; never part of a custom responsibility): names matching `/withdraw|budget|ledger|finance|payment|refund|cash|waive|releases|sensitive|perms\.|rules\.|org\.|struct\./`.
+**Evaluation** (central `authorize(actor, permission, resource)` in `app/src/engine/authz.ts`): active identity and account status → organizational scope of the resource (family / class / member) → scoped or global individual **Deny** (wins, except locked role permissions) → individual **Allow** → custom role assignments (with scope and expiry) → responsibilities (class admin only for administered classes, coordinator only for coordinated families) → role template. Navigation checks use "anywhere in my scope"; every mutation passes the actual resource.
 
-| Permission | Meaning | المخدوم | خادم | خادم تقييم | أمين | Responsibility bundles | Protected |
+**Protected** (only the General Admin grants or denies them; never in a family admin's delegation): 18 permissions marked «yes».
+
+Total permissions: **104**.
+
+## المخدوم
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
 |---|---|---|---|---|---|---|---|
 | `own.wallet` | محفظته الشخصية | 🔒 | — | — | — | — |  |
 | `own.qr` | الكود الشخصي | ✓ | — | — | — | — |  |
@@ -14,82 +20,193 @@ Default role templates as shipped in the prototype (`app/src/engine/perm.ts`). �
 | `events.view` | عرض الأحداث | ✓ | ✓ | ✓ | ✓ | — |  |
 | `events.book` | الحجز في الأحداث | ✓ | — | — | — | — |  |
 | `withdraw.request` | طلب سحب كاش | ✓ | — | — | — | — | yes |
+
+## الحضور والفصل
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
 | `attendance.scan` | تسجيل الحضور بالـ QR | — | ✓ | — | ✓ | — |  |
 | `attendance.manual` | تسجيل حضور يدوي بسبب | — | ✓ | — | ✓ | — |  |
 | `sessions.manage` | إدارة جلسات الحضور | — | ✓ | — | ✓ | — |  |
 | `members.class` | مخدومين فصله | — | 🔒 | — | ✓ | — |  |
-| `members.all` | كل المخدومين | — | — | — | 🔒 | — |  |
+| `members.all` | كل المخدومين | — | — | — | 🔒 | — | yes |
 | `members.search` | البحث في كل الفصول | — | — | ✓ | ✓ | — |  |
 | `follow.class` | افتقاد فصله | — | ✓ | — | ✓ | — |  |
 | `follow.escalated` | حالات الغياب الطويل المصعّدة | — | — | — | ✓ | — |  |
-| `care.class` | متابعة خدمة فصوله | — | ✓ | — | ✓ | — |  |
-| `care.all` | متابعة الخدمة على مستوى الأسرة والكنيسة | — | — | — | ✓ | — |  |
+| `accounts.class` | إنشاء حسابات مخدومين لفصله | — | ✓ | — | ✓ | — |  |
+
+## الحجوزات والدفع
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
 | `bookings.class` | حجوزات فصله | — | ✓ | — | ✓ | — |  |
 | `bookings.all` | كل الحجوزات | — | — | — | ✓ | — |  |
 | `cash.record` | تسجيل استلام الكاش | — | ✓ | — | ✓ | — | yes |
-| `award.evaluation` | منح البنود التقييمية | — | — | 🔒 | — | — |  |
-| `award.history` | سجل المنح | — | — | ✓ | ✓ | — |  |
-| `accounts.class` | إنشاء حسابات مخدومين لفصله | — | ✓ | — | ✓ | — |  |
 | `approvals.class` | اعتماد الحجوزات والدفعات | — | ✓ | — | ✓ | — |  |
 | `bookings.onbehalf` | الحجز نيابة عن مخدوم | — | ✓ | — | ✓ | — |  |
-| `perms.manage` | تعديل الصلاحيات | — | — | — | 🔒 | — | yes |
-| `org.manage` | إدارة فصول وخدام الأسرة | — | — | — | 🔒 | — | yes |
-| `org.global` | إدارة الأسر كلها (أمين عام الخدمة) | — | — | — | 🔒 | — | yes |
-| `transfer.manage` | التعيينات والنقل | — | — | — | ✓ | — |  |
-| `promotion.manage` | ترحيل الفصول | — | — | — | ✓ | — |  |
-| `branding.manage` | هوية الكنيسة والخدمة وصور الفصول | — | — | — | ✓ | — |  |
-| `content.manage` | القراءات والمسابقات والإعلانات | — | — | — | ✓ | — |  |
-| `photos.members` | صور المخدومين (حسب سياسة الخصوصية) | — | ✓ | — | ✓ | — |  |
-| `members.exceptions.view` | عرض استثناءات المخدومين | — | ✓ | — | ✓ | — |  |
-| `members.exceptions.request` | طلب استثناء لمخدوم | — | ✓ | — | ✓ | — |  |
-| `members.exceptions.create` | تفعيل استثناء | — | — | — | ✓ | exceptions |  |
-| `members.exceptions.edit` | تعديل وتمديد استثناء | — | — | — | ✓ | exceptions |  |
-| `members.exceptions.revoke` | إلغاء استثناء | — | — | — | ✓ | exceptions |  |
-| `members.exceptions.approve` | اعتماد طلبات الاستثناء | — | — | — | ✓ | — |  |
-| `attendance.view` | عرض الحضور | — | ✓ | — | ✓ | — |  |
-| `attendance.correct` | تصحيح الحضور | — | ✓ | — | ✓ | class_admin |  |
-| `attendance.cancel` | إلغاء تسجيل الحضور | — | ✓ | — | ✓ | class_admin |  |
-| `attendance.correct.request` | طلب تصحيح الحضور | — | ✓ | — | ✓ | — |  |
-| `attendance.correct.approve` | اعتماد تصحيح الحضور | — | — | — | ✓ | class_admin |  |
-| `attendance.correct.audit` | مراجعة سجل التصحيحات | — | — | — | ✓ | class_admin |  |
-| `members.register.approve` | اعتماد المخدومين الجدد | — | — | — | ✓ | class_admin |  |
-| `struct.manage` | إعدادات الهيكل الإداري للأسرة | — | — | — | ✓ | — | yes |
-| `servants.coordinate` | تنسيق الخدام (أمين الخدام) | — | — | — | ✓ | coordinator |  |
-| `reconcile.waive` | التنازل النهائي عن فرق مالي (صلاحية مالية محمية) | — | — | — | — | — | yes |
-| `rules.family` | قواعد توكن خاصة بالأسرة | — | — | — | ✓ | — | yes |
+
+## التقييم ومتابعة الخدمة
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
+| `award.evaluation` | منح البنود التقييمية | — | — | 🔒 | — | — |  |
+| `award.history` | سجل المنح | — | — | ✓ | ✓ | — |  |
+| `care.class` | متابعة خدمة فصوله | — | ✓ | — | ✓ | — |  |
+| `care.all` | متابعة الخدمة على مستوى الأسرة والكنيسة | — | — | — | ✓ | — |  |
 | `plans.manage` | خطط قراءة الكتاب المقدس | — | ✓ | — | ✓ | — |  |
-| `follow.review` | مراجعة الافتقاد الرعوي | — | — | — | ✓ | class_admin |  |
-| `members.address` | عناوين المخدومين والخريطة | — | ✓ | — | ✓ | — |  |
-| `data.import` | نقل البيانات من قاعدة البيانات الحالية | — | — | — | ✓ | — |  |
-| `accounts.provision` | تجهيز الحسابات بالجملة | — | — | — | ✓ | — |  |
-| `invites.send` | إرسال الدعوات والواتساب | — | ✓ | — | ✓ | — |  |
-| `export.data` | تصدير التقارير والأدلة | — | — | — | ✓ | — |  |
-| `export.sensitive` | تصدير بيانات حساسة (موبايلات وعناوين) | — | — | — | ✓ | — | yes |
-| `releases.manage` | إدارة إصدارات التطبيق (تقنية) | — | — | — | — | — | yes |
-| `comp.take` | المشاركة في المسابقة اليومية | ✓ | — | — | — | — |  |
-| `comp.view` | عرض المسابقات ونتايج فصله | — | ✓ | ✓ | ✓ | competitions |  |
-| `comp.manage` | تحضير المسابقات والأسئلة | — | — | ✓ | ✓ | competitions |  |
-| `comp.import` | رفع ملف أسئلة | — | — | ✓ | ✓ | competitions |  |
-| `comp.publish` | جدولة ونشر المسابقات | — | — | — | ✓ | comp_publish |  |
-| `comp.results` | عرض كل النتايج والتحليل | — | — | ✓ | ✓ | competitions |  |
-| `comp.regrade` | تعديل الإجابة النموذجية وإعادة التصحيح | — | — | — | ✓ | — |  |
-| `comp.settings` | إعدادات المسابقات | — | — | — | ✓ | — |  |
+| `follow.review` | مراجعة الافتقاد الرعوي | — | — | — | ✓ | أمين فصل (من الهيكل) |  |
+
+## الإدارة
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
 | `withdraw.approve` | اعتماد أو رفض السحب | — | — | — | ✓ | — | yes |
 | `rules.configure` | ضبط قيم التوكن والسقوف | — | — | — | 🔒 | — | yes |
-| `events.manage` | إنشاء وتعديل الأحداث | — | — | — | 🔒 | — |  |
+| `events.manage` | إنشاء وتعديل الأحداث | — | — | — | 🔒 | — | yes |
 | `budget.manage` | الميزانية | — | — | — | 🔒 | — | yes |
 | `reports.view` | التقارير | — | — | — | ✓ | — |  |
 | `audit.view` | سجل التدقيق | — | — | — | ✓ | — |  |
 | `ledger.reverse` | الحركات العكسية | — | — | — | ✓ | — | yes |
-| `users.manage` | الخدام والأدوار | — | — | — | 🔒 | — |  |
+| `users.manage` | الخدام والأدوار | — | — | — | 🔒 | — | yes |
+| `perms.manage` | تعديل الصلاحيات | — | — | — | 🔒 | — | yes |
+| `branding.manage` | هوية الكنيسة والخدمة وصور الفصول | — | — | — | ✓ | — |  |
+| `content.manage` | القراءات والمسابقات والإعلانات | — | — | — | ✓ | — |  |
 
-## Scope rules (enforced in actions, not only in the UI)
-- **General Admin**: whole church. Family admins and servants act only inside their families/classes (`R.scopeOf`).
-- A family admin cannot manage another family admin, grant protected permissions, delegate a permission he does not hold, or change his own permissions.
-- The last General Admin keeps permission management (locked + explicit guard).
-- Final waiver of an outstanding financial difference: General Admin or an explicitly delegated `reconcile.waive` (individual, may expire).
-- `releases.manage` belongs to no role; it is granted individually to a technical owner (seed: the General Admin, labelled as a demo assignment).
+## الهيكل
 
-## Individual overrides
-- States: **موروثة من الدور** (inherit) / **سماح** (allow) / **منع** (deny); optional expiry date and family scope; reason required; before/after preview; audited; the person is notified.
-- In this prototype the family scope is recorded and displayed; enforcing a scoped override per action is listed as a production server rule in `PRODUCTION_ARCHITECTURE.md`.
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
+| `org.manage` | إدارة فصول وخدام الأسرة | — | — | — | 🔒 | — | yes |
+| `org.global` | إدارة الأسر كلها (أمين عام الخدمة) | — | — | — | 🔒 | — | yes |
+| `transfer.manage` | التعيينات والنقل | — | — | — | ✓ | — |  |
+| `promotion.manage` | ترحيل الفصول | — | — | — | ✓ | — |  |
+
+## الصور
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
+| `photos.members` | صور المخدومين (حسب سياسة الخصوصية) | — | ✓ | — | ✓ | — |  |
+
+## المالية المحمية
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
+| `reconcile.waive` | التنازل النهائي عن فرق مالي (صلاحية مالية محمية) | — | — | — | — | — | yes |
+| `rules.family` | قواعد توكن خاصة بالأسرة | — | — | — | ✓ | — | yes |
+
+## الحسابات والاسترجاع
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
+| `accounts.view` | عرض الحسابات وحالتها | — | ✓ | — | ✓ | أمين فصل (من الهيكل)، أمين خدام (من الهيكل) |  |
+| `accounts.create` | إنشاء حساب | — | — | — | ✓ | — |  |
+| `accounts.invite.create` | إنشاء دعوة تفعيل | — | — | — | ✓ | أمين فصل (من الهيكل) |  |
+| `accounts.invite.resend` | إعادة إرسال الدعوة | — | — | — | ✓ | أمين فصل (من الهيكل) |  |
+| `accounts.invite.revoke` | إلغاء الدعوة | — | — | — | ✓ | — |  |
+| `accounts.invite.share` | نسخ ومشاركة رابط الدعوة | — | ✓ | — | ✓ | أمين فصل (من الهيكل) |  |
+| `accounts.password.reset.request` | طلب رابط إعادة تعيين كلمة السر | — | ✓ | — | ✓ | أمين خدام (من الهيكل) |  |
+| `accounts.password.reset.issue` | إصدار رابط إعادة تعيين كلمة السر | — | — | — | ✓ | أمين فصل (من الهيكل) |  |
+| `accounts.password.reset.revoke` | إلغاء رابط إعادة التعيين | — | — | — | ✓ | — |  |
+| `accounts.suspend` | إيقاف حساب | — | — | — | ✓ | — |  |
+| `accounts.reactivate` | إعادة تفعيل حساب موقوف | — | — | — | ✓ | — |  |
+| `accounts.devices.view` | عرض أجهزة الحساب | — | — | — | ✓ | أمين فصل (من الهيكل) |  |
+| `accounts.sessions.revoke` | إنهاء جلسات الحساب | — | — | — | ✓ | — |  |
+| `accounts.audit.view` | سجل الحساب والاسترجاع | — | — | — | ✓ | — |  |
+| `accounts.bulk.provision` | تجهيز الحسابات بالجملة | — | — | — | ✓ | — |  |
+| `accounts.bulk.invite` | إرسال الدعوات بالجملة | — | ✓ | — | ✓ | — |  |
+| `accounts.recovery.privileged` | استرجاع حسابات الأمناء والحسابات المالية (محمية) | — | — | — | — | — | yes |
+| `accounts.delete.review` | مراجعة طلبات حذف الحساب | — | — | — | ✓ | — |  |
+
+## البيانات والتصدير
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
+| `members.address` | عناوين المخدومين والخريطة | — | ✓ | — | ✓ | — |  |
+| `data.import` | نقل البيانات من قاعدة البيانات الحالية | — | — | — | ✓ | — |  |
+| `export.data` | تصدير التقارير والأدلة | — | — | — | ✓ | — |  |
+| `export.sensitive` | تصدير بيانات حساسة (موبايلات وعناوين) | — | — | — | ✓ | — | yes |
+
+## تقني
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
+| `releases.manage` | إدارة إصدارات التطبيق (تقنية) | — | — | — | — | — | yes |
+
+## الحضور والتصحيح
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
+| `attendance.scan` | تسجيل الحضور بالـ QR | — | ✓ | — | ✓ | — |  |
+| `attendance.view` | عرض الحضور | — | ✓ | — | ✓ | — |  |
+| `attendance.correct` | تصحيح الحضور | — | ✓ | — | ✓ | أمين فصل (من الهيكل) |  |
+| `attendance.cancel` | إلغاء تسجيل الحضور | — | ✓ | — | ✓ | أمين فصل (من الهيكل) |  |
+| `attendance.correct.request` | طلب تصحيح الحضور | — | ✓ | — | ✓ | — |  |
+| `attendance.correct.approve` | اعتماد تصحيح الحضور | — | — | — | ✓ | أمين فصل (من الهيكل) |  |
+| `attendance.correct.audit` | مراجعة سجل التصحيحات | — | — | — | ✓ | أمين فصل (من الهيكل) |  |
+
+## الهيكل والتسجيل
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
+| `struct.manage` | إعدادات الهيكل الإداري للأسرة | — | — | — | ✓ | — | yes |
+| `members.register.approve` | اعتماد المخدومين الجدد | — | — | — | ✓ | أمين فصل (من الهيكل) |  |
+| `servants.coordinate` | تنسيق الخدام (أمين الخدام) | — | — | — | ✓ | أمين خدام (من الهيكل) |  |
+
+## استثناءات المخدومين
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
+| `members.exceptions.view` | عرض استثناءات المخدومين | — | ✓ | — | ✓ | — |  |
+| `members.exceptions.request` | طلب استثناء لمخدوم | — | ✓ | — | ✓ | — |  |
+| `members.exceptions.create` | تفعيل استثناء | — | — | — | ✓ | إدارة استثناءات أولاده مباشرة |  |
+| `members.exceptions.edit` | تعديل وتمديد استثناء | — | — | — | ✓ | إدارة استثناءات أولاده مباشرة |  |
+| `members.exceptions.revoke` | إلغاء استثناء | — | — | — | ✓ | إدارة استثناءات أولاده مباشرة |  |
+| `members.exceptions.approve` | اعتماد طلبات الاستثناء | — | — | — | ✓ | — |  |
+| `members.exceptions.manage_reasons` | إدارة أسباب الاستثناء | — | — | — | ✓ | — |  |
+| `members.exceptions.view_audit` | سجل الاستثناءات والسبب الخاص | — | — | — | ✓ | — |  |
+| `members.exceptions.bulk_manage` | استثناءات بالجملة | — | — | — | ✓ | — |  |
+
+## المسابقات
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
+| `comp.take` | المشاركة في المسابقة اليومية | ✓ | — | — | — | — |  |
+| `comp.view` | عرض المسابقات ونتايج فصله | — | ✓ | ✓ | ✓ | مسؤول المسابقات (تحضير واستيراد ونتايج)، تقديم المسابقة المباشرة (بدء وإيقاف وتخطي وإلغاء)، نشر نتايج المسابقات وتصديرها، إعادة تصحيح المسابقات |  |
+| `comp.manage` | تحضير المسابقات والأسئلة | — | — | ✓ | ✓ | مسؤول المسابقات (تحضير واستيراد ونتايج) |  |
+| `comp.import` | رفع ملف أسئلة | — | — | ✓ | ✓ | مسؤول المسابقات (تحضير واستيراد ونتايج) |  |
+| `comp.publish` | جدولة ونشر المسابقات | — | — | — | ✓ | جدولة المسابقات واعتمادها |  |
+| `comp.results` | عرض كل النتايج والتحليل | — | — | ✓ | ✓ | مسؤول المسابقات (تحضير واستيراد ونتايج)، نشر نتايج المسابقات وتصديرها، إعادة تصحيح المسابقات |  |
+| `comp.regrade` | تعديل الإجابة النموذجية وإعادة التصحيح | — | — | — | ✓ | إعادة تصحيح المسابقات |  |
+| `comp.settings` | إعدادات المسابقات | — | — | — | ✓ | — |  |
+| `comp.review` | مراجعة المسابقات قبل الاعتماد | — | — | — | ✓ | جدولة المسابقات واعتمادها |  |
+| `comp.approve` | اعتماد المسابقات | — | — | — | ✓ | جدولة المسابقات واعتمادها |  |
+| `comp.host` | إدارة غرفة المسابقة المباشرة (فتح الانتظار والتالي والإنهاء) | — | — | — | ✓ | تقديم المسابقة المباشرة (بدء وإيقاف وتخطي وإلغاء) |  |
+| `comp.start` | بدء المسابقة المباشرة | — | — | — | ✓ | تقديم المسابقة المباشرة (بدء وإيقاف وتخطي وإلغاء) |  |
+| `comp.pause` | إيقاف المسابقة مؤقتًا | — | — | — | ✓ | تقديم المسابقة المباشرة (بدء وإيقاف وتخطي وإلغاء) |  |
+| `comp.resume` | استكمال المسابقة بعد الإيقاف | — | — | — | ✓ | تقديم المسابقة المباشرة (بدء وإيقاف وتخطي وإلغاء) |  |
+| `comp.skip` | تخطي سؤال | — | — | — | ✓ | تقديم المسابقة المباشرة (بدء وإيقاف وتخطي وإلغاء) |  |
+| `comp.cancel` | إلغاء مسابقة | — | — | — | ✓ | تقديم المسابقة المباشرة (بدء وإيقاف وتخطي وإلغاء) |  |
+| `comp.results.publish` | نشر نتايج المسابقات | — | — | — | ✓ | نشر نتايج المسابقات وتصديرها |  |
+| `comp.rewards` | إدارة جوايز المسابقات | — | — | — | ✓ | — |  |
+| `comp.export` | تصدير نتايج المسابقات | — | — | — | ✓ | نشر نتايج المسابقات وتصديرها |  |
+
+## Responsibility bundles
+
+| Bundle | Permissions |
+|---|---|
+| أمين فصل (من الهيكل) | `accounts.view`, `accounts.invite.create`, `accounts.invite.resend`, `accounts.invite.share`, `accounts.password.reset.issue`, `accounts.devices.view`, `follow.review`, `members.register.approve`, `attendance.correct.approve`, `attendance.correct.audit`, `attendance.correct`, `attendance.cancel` |
+| أمين خدام (من الهيكل) | `servants.coordinate`, `accounts.view`, `accounts.password.reset.request` |
+| إدارة استثناءات أولاده مباشرة | `members.exceptions.create`, `members.exceptions.edit`, `members.exceptions.revoke` |
+| مسؤول المسابقات (تحضير واستيراد ونتايج) | `comp.view`, `comp.manage`, `comp.import`, `comp.results` |
+| جدولة المسابقات واعتمادها | `comp.publish`, `comp.approve`, `comp.review` |
+| تقديم المسابقة المباشرة (بدء وإيقاف وتخطي وإلغاء) | `comp.view`, `comp.host`, `comp.start`, `comp.pause`, `comp.resume`, `comp.skip`, `comp.cancel` |
+| نشر نتايج المسابقات وتصديرها | `comp.view`, `comp.results`, `comp.results.publish`, `comp.export` |
+| إعادة تصحيح المسابقات | `comp.view`, `comp.results`, `comp.regrade` |
+
+## Scope rules
+
+- A family admin acts only inside the families he administers; his individual overrides are always scoped to one of them.
+- A class admin (from the structure) gets the class-admin bundle only for the classes he administers.
+- Competition mutations check the permission in every family of the competition.
+- Account actions check the target account as the resource; privileged accounts need `accounts.recovery.privileged`.
+- Each export dataset has its own permission; financial datasets are never available to ordinary servants.

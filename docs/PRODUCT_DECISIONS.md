@@ -1,29 +1,97 @@
-# Product Decisions Log — TOKEN 0.10.0
+# Product Decisions Log — TOKEN 0.11.0
 
-Every item below is implemented in the prototype as a **proposal awaiting Product Owner confirmation** unless it is marked as coming from the Product Owner's own specification. Nothing here is a final approval.
+Nothing in this file is a final approval. Final approval belongs to the Product Owner only.
 
-| # | Decision | Source | Status |
+Every decision has one of four classes:
+
+- **Confirmed (PO)**: the Product Owner's own specification states it.
+- **Proposed default**: implemented in the prototype as a configurable proposal. It needs PO review.
+- **Unresolved**: the prototype avoids committing to an answer. The PO has to decide.
+- **Production-only**: it can only be decided or verified with the real backend, devices or providers.
+
+## Review of D1–D23 (from 0.10.0)
+
+| # | Decision | 0.11 review | Class |
 |---|---|---|---|
-| D1 | Permission precedence: individual Deny → individual Allow → responsibility → role; locked role permissions cannot be denied | Spec §136–139 (Deny over Allow) + team detail (locked) | Awaiting confirmation |
-| D2 | Protected permissions (financial, permissions, rules, structure, releases, sensitive export) only by the General Admin | Spec §136–139 (financial/delegation guards) | Awaiting confirmation |
-| D3 | Overrides may expire; expired overrides silently return to inherited and are listed as ended | Spec (temporary permissions) | Awaiting confirmation |
-| D4 | Registration approval is the default for new families; existing families keep their saved setting (ابتدائي and خريجين are configured "direct" in the demo) | Spec §140 | Awaiting confirmation |
-| D5 | Final waiver of a reconciliation difference requires the General Admin or an explicit, audited `reconcile.waive` delegation; family admins send a settlement request | Spec §142 | From specification |
-| D6 | Voluntary token use by exempt members stays **off** by default; when on, the member chooses 0 / 100 / 200 tokens + cash; nothing is deducted automatically | Spec §143 | Proposed policy |
-| D7 | A value change on a rule that already applied becomes a new version record from today; the previous version closes yesterday, so history and corrections keep the old value | Spec (prospective changes) + team design | Awaiting confirmation |
-| D8 | Church-wide token rules are edited by the General Admin; family admins can create rules for their own family only | Team proposal | Awaiting confirmation |
-| D9 | TOKEN Live rewards are granted at **publish**, not at the end of the run, so the host can review; each participant is rewarded once per competition | Team proposal | Awaiting confirmation |
-| D10 | Live winner: most correct → lowest total response time of correct answers → shared rank; shared first place gets the first reward each | Spec §151 + team detail (shared reward) | Awaiting confirmation |
-| D11 | Live points (500–1000 by speed) are display-only and never tokens | Spec ("points ≠ tokens") | From specification |
-| D12 | Live reward cap: `live_comp` rule (default 50) counts in the monthly extra-items cap and the annual cap | Team proposal | Awaiting confirmation |
-| D13 | Simulated participants are labelled «تجريبي», never receive tokens, and can be disabled per family | Team proposal | Awaiting confirmation |
-| D14 | Skipping a live question is allowed only while it is open; after lock the host uses «إلغاء سؤال» in regrading | Team design (keeps timing consistent for everyone) | Awaiting confirmation |
-| D15 | Reading-plan tokens use the original Bible rule (5 tokens) and share the original weekly Bible cap (10) with the daily Bible question; late readings are recorded without tokens; a wrong answer records the reading without tokens | Spec ("original Bible limits") + team detail | Awaiting confirmation |
-| D16 | Class servants create class plans; family-wide plans belong to the family admin | Team proposal | Awaiting confirmation |
-| D17 | Address is visible to the member and to staff in scope with `members.address`; changes are audited; location is read once on request; no tracking | Spec §153 | Awaiting confirmation |
-| D18 | Imported members are created without accounts; accounts come from bulk provisioning with single-use links valid 72 h; no plaintext passwords are exported or sent | Spec (prefer single-use expiring links; never export plaintext passwords) + team (72 h) | Awaiting confirmation |
-| D19 | Sensitive export fields (phones, guardian, address) need `export.sensitive` and are audited | Spec (audit sensitive exports) + team permission | Awaiting confirmation |
-| D20 | Payments and follow-ups never show details on the lock screen; other categories hide details by default | Spec (no confidential lock-screen previews) | Awaiting confirmation |
-| D21 | Updates never interrupt an active live competition, attendance, payment or unsaved form; restart is deferred | Spec §156 | From specification |
-| D22 | `releases.manage` belongs to no role; assigned individually to a technical owner | Spec (technical release permissions separate) | Awaiting confirmation |
-| D23 | Kahoot-inspired mode is named «TOKEN Live / المسابقة المباشرة», with no Kahoot branding, no PIN and no QR; members join with their existing accounts | Spec §146 | From specification |
+| D1 | Permission precedence: Deny → Allow → responsibility → role. Locked role permissions can't be denied | Kept. Now evaluated per resource (family/class/member) by the central `authorize()` engine (§167). A scoped Deny only blocks inside its scope | Proposed default |
+| D2 | Protected permissions (financial, permissions, rules, structure, releases, sensitive export) only by the General Admin | Kept. Also covers `accounts.recovery.privileged` | Proposed default |
+| D3 | Overrides can expire and return to inherited | Kept. Expired overrides are shown under «تخصيصات انتهت» | Proposed default |
+| D4 | Registration approval is the default for new families | Kept | Confirmed (PO §140) |
+| D5 | The final waiver of a reconciliation difference needs the General Admin or explicit `reconcile.waive` | Kept. Now applies to every correction source through the unified engine (§178) | Confirmed (PO §142) |
+| D6 | Voluntary token use by exempt members: off by default, choice of 0/100/200 | **Changed**: any whole number from 0 to the allowed maximum (§181). Still off by default | Proposed default |
+| D7 | A value change on a rule that already applied becomes a new version from today | Kept. A second edit on the same day updates today's version in place, so no inverted or zero-length ranges | Proposed default |
+| D8 | Church-wide rules belong to the General Admin, family rules to the family admin | Kept | Proposed default |
+| D9 | Live rewards are given at publish, not at the end of the run | Kept. Publishing results now needs `comp.results.publish` | Proposed default |
+| D10 | Live winner: most correct → lowest time → shared rank | Kept as the default mode «accuracy_speed». Other modes are available and frozen at start (§190) | Proposed default |
+| D11 | Live points are for display only, never tokens | Kept | Confirmed (PO) |
+| D12 | The `live_comp` rule counts in the monthly extra and annual caps | Kept | Proposed default |
+| D13 | Simulated participants are labelled, get no tokens, can be disabled per family | **Strengthened**: simulated participants are ranked in a separate list. They never take a real rank, winner place or reward (§190 defect fix) | Proposed default |
+| D14 | Skipping a question is allowed only while it is open | Kept. Now needs `comp.skip` | Proposed default |
+| D15 | Reading plans use the original Bible rule (5) and the weekly Bible cap (10) | Kept. Completion bonus is still off | Confirmed (PO: original limits) + proposed details |
+| D16 | Class servants create class plans; family plans belong to the family admin | Kept | Proposed default |
+| D17 | Address visibility and audit | Kept | Proposed default |
+| D18 | Imported members get accounts through single-use links (72 h) | Kept. Links are now handled in «إدارة الحساب» with activation and reset purposes | Proposed default |
+| D19 | Sensitive export fields need `export.sensitive` | Kept. Each report dataset also has its own permission | Proposed default |
+| D20 | No confidential details on lock-screen previews | Kept | Confirmed (PO) |
+| D21 | Updates never interrupt live competitions, attendance, payments or unsaved forms | Kept | Confirmed (PO §156) |
+| D22 | `releases.manage` belongs to no role | Kept | Proposed default |
+| D23 | The live mode is «TOKEN Live / المسابقة المباشرة», no Kahoot branding, PIN or QR | Kept | Confirmed (PO §146) |
+
+## New decisions in 0.11.0
+
+| # | Decision | Class |
+|---|---|---|
+| D24 | Activation invitation validity is 72 hours by default. The General Admin can set it from 1 to 168 hours | Proposed default (§195) |
+| D25 | Password reset link validity is 30 minutes by default. Configurable from 10 to 120 minutes | Proposed default (§195) |
+| D26 | A successful reset revokes the user's other sessions by default and never signs the user in automatically | Proposed default |
+| D27 | Self-service «نسيت كلمة السر» gives the same response whether or not the account exists, at most 3 requests per hour. For privileged accounts (admins, financial delegates) it only notifies the General Admin and never sends a link | Proposed default |
+| D28 | Ordinary servants can only *request* a reset for a member. The class admin, the family admin or the General Admin issue it. Nobody can reset an administrator except the General Admin | Proposed default (§174) |
+| D29 | Suspension revokes live links and sessions and keeps the balance and history. Reactivation is a separate, explicit action. Bulk actions never reactivate or reset passwords | Confirmed (PO §171) |
+| D30 | Account deletion goes to the admin of the member's family (looked up from the structure, not a fixed ID). Approval then closing anonymizes personal data and keeps the ledger. The balance is never forfeited automatically; the settlement policy is pending | Proposed default + **Unresolved** (settlement policy) |
+| D31 | Live competition permissions are split: prepare, import, review, approve, publish (schedule), host, start, pause, resume, skip, cancel, view results, publish results, regrade, rewards, export. Viewing results never allows publishing. Publishing never allows regrading | Confirmed (PO §184) |
+| D32 | Live scoring modes: accuracy then speed (default), accuracy only (ties are shared), and points weighted by speed. The mode is frozen into the run at start | Proposed default (§190) |
+| D33 | Zero correct answers is never a winner. If no real participant answers correctly, there is no winner | Confirmed (PO §190) |
+| D34 | TOKEN Teams score = correct answers ÷ number of members *assigned* to the team. Absent members count as zero. The assignment freezes at start. Each member of the winning team gets the «competition» rule amount (default 5) once per competition | Confirmed (PO: 5 per winning member) + proposed formula |
+| D35 | Smart Practice gives no tokens and no ranking. A practice reward needs a separate approved rule | Confirmed (PO §191) |
+| D36 | The smart competition assistant is a deterministic simulation from reviewed fixtures. It never publishes, never quotes scripture and requires a per-question review tick | Confirmed (PO §186: no autonomous publishing, no invented quotations) |
+| D37 | Question types: single, multi, true/false and image are implemented. Order, matching, short text (Arabic normalization) and polls have tested grading contracts with the interface deferred. Complete-the-verse is a proposal (needs an approved text source). Audio is deferred to production | Proposed default |
+| D38 | Rule precedence is class → family → church. Overlapping active rules at the same level are rejected, even partial overlaps. An explicitly disabled activity or a zero-value rule never falls back to another value | Confirmed (PO §179) |
+| D39 | Reward duplicates are detected per source (the occasion or competition), not per calendar day | Confirmed (PO §179) |
+| D40 | A financial correction reverses only what is available. The rest opens a reconciliation item. The available balance never goes negative silently and ledger entries are never deleted | Confirmed (PO §178) |
+| D41 | Absence alerts: the class servants at the family's servant threshold (default 3 weeks), the family admins at the admin threshold (default 4). One alert per absence streak. Never an automatic message to the member or guardian | Confirmed (PO §193) |
+| D42 | Suspicious offline scans (recorded time far from save time, or a code that wasn't valid at the recorded time) wait for manual review and are never auto-accepted. Transient failures retry up to 5 times | Proposed default |
+| D43 | Exports have no silent row limit; the preview may show fewer rows. CSV cells starting with = + - @ are prefixed with ' | Confirmed (PO §193) |
+| D44 | A family admin's individual overrides are always scoped to a family or class they administer. The screen starts in their own family when they have only one | Proposed default |
+
+## Proposed defaults that still need final review (§195)
+
+All of these are implemented and configurable. **None is approved.**
+
+| Proposed default | Where it lives |
+|---|---|
+| Activation invitation validity: 72 hours | Security settings (D24) |
+| Password reset validity: 30 minutes | Security settings (D25) |
+| Live question duration: 20 seconds | Family competition settings |
+| Accuracy-first winner selection | Live wizard «طريقة الترتيب» (D32) |
+| Shared winners when genuinely tied | Grading engine (D10, D32) |
+| Results published automatically unless a review gate is enabled | Family competition settings |
+| Rewards only through approved rules after publication | D9, D34 |
+| Live rewards configurable and budget-controlled | `live_comp` rule + caps (D12) |
+| Reading completion bonus off by default | Plans (D15) |
+| Exempt member pays cash by default, optional tokens where approved | D6 |
+| Account deletion never forfeits the balance automatically | D30 |
+
+## Unresolved (needs a Product Owner decision)
+
+- **U1**: Settlement policy for the balance of a closed account (keep, cash refund, donate, other). The prototype keeps it recorded.
+- **U2**: Who can see live competition results by name besides staff (members see only their own result and the winners).
+- **U3**: Whether complete-the-verse questions should exist, and from which approved Bible text.
+- **U4**: Team formation policy: automatic balanced split (implemented) or manual selection by the host.
+- **U5**: Recovery for the General Admin account itself (a second General Admin, or an offline procedure).
+
+## Production-only
+
+- Real authentication, password hashing, session tokens and device binding.
+- WhatsApp Business delivery status (opening WhatsApp is never proof of delivery).
+- Server-authoritative live timing and answer acceptance.
+- Real push notifications (FCM/APNs), Google Maps, file storage and Shorebird code push.
