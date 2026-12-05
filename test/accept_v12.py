@@ -356,6 +356,88 @@ async def main():
         await go('k-versions', 900); t = await body()
         check(v1['ok'] and v2['ok'] and not v3['ok'] and {r['id'] for r in rr} == {'rel-0.12.0-p1', 'rel-0.12.0-p2'} and any(r.get('platform') == 'ios' and r.get('build') == 12 and r.get('env') == 'staging' for r in rr) and 'بناء 13' in t and 'إنتاج' in t, f"UP13 [MUT] release management records platform, build, patch number, environment and type; an invalid build is refused ({v3['msg']})")
 
+        # ================= DB — database-first onboarding (§216) =================
+        await login('general'); st = await state()
+        cname = {c['id']: c['name'] for c in st['classes']}
+        m7 = next(m for m in st['members'] if m['classId'] == 'c7' and m.get('active', True) and m['id'] != dm['id'])
+        G = lambda m: 'ذكر' if m.get('gender') == 'm' else 'أنثى'
+        MAP = "{name:'n',gender:'g',class:'c',guardianPhone:'p',legacyCode:'x',phone:'ph'}"
+        async def imp(rows, dup='skip', upd='true', who='all'):
+            return await act("(()=>{const s=JSON.parse(localStorage.getItem('" + KEY + "'));const O=window.__tokenOps;return st.importMembers(O.checkRows(s," + json.dumps(rows, ensure_ascii=False) + "," + MAP + ",{}," + (repr(who) if who == 'all' else json.dumps(who)) + "),{source:'قاعدة البيانات (اختبار)',dupPolicy:'" + dup + "',updateExisting:" + upd + "})})()", 900)
+        async def chk(rows, who="'all'"): return await ev("return O.checkRows(s," + json.dumps(rows, ensure_ascii=False) + "," + MAP + ",{}," + who + ").map(x=>[x.status,x.msgs.join(' '),x.matchId||''])")
+        await edit(f"s.members.find(m=>m.id==='{m7['id']}').legacyCode='SRC-701'")
+        st0 = await state(); led0 = [x for x in st0['ledger'] if x['memberId'] == m7['id']]
+        row1 = {'x': 'SRC-701', 'n': m7['name'], 'g': G(m7), 'c': cname['c7'], 'p': '01099990001'}
+        c1 = await chk([row1]); r1 = await imp([row1]); st1 = await state(); a1 = next(m for m in st1['members'] if m['id'] == m7['id'])
+        check(c1[0][0] == 'update' and c1[0][2] == m7['id'] and r1['ok'] and a1.get('guardianPhone') == '01099990001' and len(st1['members']) == len(st0['members']), f"DB1 [MUT] existing record matching: the source ID links to the existing member and updates contact data without creating a new member {c1[0][:2]}")
+        led1 = [x for x in st1['ledger'] if x['memberId'] == m7['id']]
+        b0 = m7.get('balance'); same_auth = (a1.get('username'), a1.get('password'), a1.get('mustChange')) == (m7.get('username'), m7.get('password'), m7.get('mustChange'))
+        check(led1 == led0 and a1.get('weeks') == m7.get('weeks') and same_auth, f"DB10 [MUT] no wallet reset: updating an existing member leaves its ledger ({len(led1)} entries), attendance history and account untouched")
+        row2 = dict(row1, c=cname['c1'], p='01099990002')
+        c2 = await chk([row2]); r2 = await imp([row2]); st2 = await state(); a2 = next(m for m in st2['members'] if m['id'] == m7['id']); run2 = st2['imports'][0]
+        check(c2[0][0] == 'error' and 'أسرة تانية' in c2[0][1] and a2.get('guardianPhone') == '01099990001' and a2['classId'] == 'c7' and run2['updated'] == 0 and len(run2['errors']) == 1, f"DB2 [MUT] cross-family refusal: a source ID that belongs to another family's member is refused, nothing is merged or moved ({c2[0][1]})")
+        rows3 = [{'x': 'SRC-900', 'n': 'عضو مصدر أول', 'g': 'ذكر', 'c': cname['c7']}, {'x': 'SRC-900', 'n': 'عضو مصدر تاني', 'g': 'ذكر', 'c': cname['c7']}]
+        c3 = await chk(rows3); r3 = await imp(rows3, dup='create'); st3 = await state()
+        check(c3[0][0] == 'new' and c3[1][0] == 'error' and len([m for m in st3['members'] if m.get('legacyCode') == 'SRC-900']) == 1, f"DB3 [MUT] duplicate source ID inside one file is an error that «create anyway» cannot force through {[x[0] for x in c3]}")
+        gp = next(m for m in st3['members'] if m.get('guardianPhone') and m['classId'] == 'c7')['guardianPhone']
+        rows4 = [{'n': 'أخ مصدر أ', 'g': 'ذكر', 'c': cname['c8'], 'p': gp}, {'n': 'أخت مصدر ب', 'g': 'أنثى', 'c': cname['c8'], 'p': gp}]
+        c4 = await chk(rows4); n0 = len(st3['members']); r4 = await imp(rows4); st4 = await state()
+        check([x[0] for x in c4] == ['new', 'new'] and all('مشترك' in x[1] for x in c4) and len(st4['members']) == n0 + 2, f"DB4 [MUT] shared guardian phone: siblings are created as separate members with an informational note, not duplicates {[x[1][:30] for x in c4]}")
+        rows5 = [{'x': 'SRC-501', 'n': 'عضو سليم', 'g': 'ذكر', 'c': cname['c7']}, {'x': 'SRC-502', 'n': 'عضو موبايل غلط', 'g': 'ذكر', 'c': cname['c7'], 'ph': '0123'}, {'x': 'SRC-503', 'n': 'عضو فصل مش معروف', 'g': 'أنثى', 'c': 'فصل مش موجود'}]
+        n0 = len(st4['members']); r5 = await imp(rows5); st5 = await state(); run5 = st5['imports'][0]
+        check(r5['ok'] and run5['created'] == 1 and len(run5['errors']) == 2 and len(run5['failedRows']) == 2 and len(st5['members']) == n0 + 1 and any(m.get('legacyCode') == 'SRC-501' for m in st5['members']), f"DB5 [MUT] partial failure: valid rows import, the 2 bad rows are kept for correction with their reasons ({run5['created']} created, {len(run5['errors'])} errors)")
+        fixed = [dict(rows5[1], ph='01055550001'), dict(rows5[2], c=cname['c7'])]
+        r6a = await imp(fixed); r6b = await imp(rows5[:1] + fixed); st6 = await state(); run6a, run6b = st6['imports'][1], st6['imports'][0]
+        codes = [m.get('legacyCode') for m in st6['members'] if m.get('legacyCode') in ('SRC-501', 'SRC-502', 'SRC-503')]
+        check(run6a['created'] == 2 and run6b['created'] == 0 and sorted(codes) == ['SRC-501', 'SRC-502', 'SRC-503'], f"DB6 [MUT] retry: corrected rows import; re-running the whole file creates nothing twice (second run: {run6b['created']} created, {run6b['updated']} updated)")
+        newids = [m['id'] for m in st6['members'] if m.get('legacyCode') in ('SRC-501', 'SRC-502', 'SRC-503')]
+        p1 = await act(f"st.provisionAccounts({json.dumps(newids)}, false)"); p2 = await act(f"st.provisionAccounts({json.dumps(newids)}, false)"); st7 = await state()
+        liv = [i for i in st7['invites'] if i['memberId'] in newids and i['status'] in ('created', 'sent', 'shared')]
+        users = [m['username'] for m in st7['members'] if m['username']]
+        check(p1['ok'] and p1.get('data') == 3 and p2.get('data') == 0 and len(liv) == 3 and len(users) == len(set(users)) and not any(m.get('password') for m in st7['members'] if m['id'] in newids), f"DB7 [MUT] duplicate account creation: provisioning twice issues no second account or link; usernames stay unique; no password is stored ({p2['msg']})")
+        before = json.dumps(st7['members']); await go('k-data', 1000); await pg.get_by_role('button', name='المراجعة').first.click(); await pg.wait_for_timeout(700); t = await body(); st8 = await state()
+        check('جديد' in t and 'تحديث' in t and 'أخطاء' in t and json.dumps(st8['members']) == before and len(st8['imports']) == len(st7['imports']), "DB8 [UI] preview: the review step shows new / update / duplicate / error counts and changes nothing until confirmed")
+        aud = [a for a in st8['audit'] if a['action'] in ('نقل بيانات', 'تجهيز حسابات بالجملة')]
+        check(len([a for a in aud if a['action'] == 'نقل بيانات']) >= 7 and any(a['action'] == 'تجهيز حسابات بالجملة' for a in aud) and all(a.get('by') or a.get('actor') or a.get('who') for a in aud[:3]), f"DB9 [LOGIC] audit: every import run and account provisioning is recorded ({len(aud)} entries)")
+        await login('secondary'); c11 = await chk([{'n': 'برا النطاق', 'g': 'ذكر', 'c': cname['c1']}], "['c7','c8','c12']")
+        r11 = await imp([{'n': 'برا النطاق', 'g': 'ذكر', 'c': cname['c1']}], who=['c7', 'c8', 'c12']); st9 = await state()
+        check(c11[0][0] == 'error' and 'نطاقك' in c11[0][1] and not any(m['name'] == 'برا النطاق' for m in st9['members']), f"DB11 [MUT] a family admin cannot import into another family's class ({c11[0][1]})")
+
+        # ================= DC — Product Owner decision centre (§218) =================
+        await login('general'); st0 = await state(); await go('k-decisions', 1000); t = await body()
+        ncards = await pg.locator('[aria-label^="قرار "]').count()
+        check('ردود تجريبية بس' in t and 'الاعتماد النهائي بيكون من صاحب المنتج' in t and ncards >= 15 and 'دلوقتي في المعاينة' in t and 'البدائل' in t and 'المقترح' in t and 'التأثير' in t, f'DC1 [UI] decision centre lists {ncards} decisions in plain Arabic with current behaviour, alternatives, recommendation and impact, and states that responses are demo only')
+        card = pg.locator('[aria-label="قرار P3"]')
+        await card.get_by_role('button', name='موافقة تجريبية').click(); await pg.wait_for_timeout(400); await pg.get_by_role('button', name='سجّل الموافقة').click(); await pg.wait_for_timeout(900)
+        st1 = await state(); h = (st1.get('poDecisions') or {}).get('P3') or []
+        check(h and h[0]['choice'] == 'approve' and json.dumps(st1['config'], sort_keys=True) == json.dumps(st0['config'], sort_keys=True) and any(a['action'] == 'رد تجريبي على قرار منتج' for a in st1['audit'][:3]) and '(تجريبي)' in await card.inner_text(), 'DC2 [UI] a demo approval is recorded and audited, shown as «تجريبي», and changes no configuration')
+        d1 = await act("st.decidePO('U3','reject','')"); d2 = await act("st.decidePO('U3','reject','محتاجين نختار الترجمة الأول')"); d3 = await act("st.decidePO('U3','modify','نجرب بسفر واحد بس')"); d4 = await act("st.decidePO('XX','approve','')"); d5 = await act("st.decidePO('U3','final','')")
+        st2 = await state(); h3 = st2['poDecisions']['U3']
+        check(not d1['ok'] and d2['ok'] and d3['ok'] and not d4['ok'] and not d5['ok'] and [x['choice'] for x in h3] == ['modify', 'reject'], f"DC3 [MUT] reject and request-modification need a reason; history is kept; unknown decisions and a «final» choice are refused ({d1['msg']} / {d5['msg']})")
+        await login('admin'); await go('k-decisions', 900); t = await body(); d6 = await act("st.decidePO('P3','approve','')")
+        check(not d6['ok'] and 'الرد متاح لأمين عام الخدمة' in t and await pg.get_by_role('button', name='موافقة تجريبية').count() == 0, f"DC4 [MUT] a family admin can read the decisions but cannot respond ({d6['msg']})")
+
+        # ================= PX — smart permission UX (§203) =================
+        await login('general'); await go('k-perms--s4a', 1200)
+        n_all = await pg.locator('[aria-label^="صلاحية "]').count(); await pg.fill('#pp-q', 'تصدير'); await pg.wait_for_timeout(400)
+        labs = await pg.locator('[aria-label^="صلاحية "]').evaluate_all("els=>els.map(e=>e.getAttribute('aria-label'))")
+        check(n_all > 20 and 0 < len(labs) < n_all, f'PX1 [UI] permission search narrows {n_all} permissions to {len(labs)} matching rows {labs[:3]}')
+        await pg.fill('#pp-q', ''); await pg.wait_for_timeout(300)
+        await pg.locator('[aria-label="صلاحية الحركات العكسية"]').first.click(); await pg.wait_for_timeout(500)
+        await pg.get_by_role('button', name='سماح', exact=True).last.click(); await pg.wait_for_timeout(300); t = await body()
+        check('صلاحية حساسة' in t and 'التأثير:' in t and 'مخدوم' in t, 'PX2 [UI] allowing a high-risk permission shows a warning and an impact preview (classes and members affected)')
+        await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+        st0 = await state(); nov0 = len(next(x for x in st0['staff'] if x['id'] == 's4a').get('overrides') or [])
+        p0 = await act("st.applyPreset('s4a','cover',{reason:'تغطية'})")
+        p1 = await act(f"st.applyPreset('s4a','cover',{{classId:'c5',until:'{D(14)}',reason:'تغطية فصل أثناء سفر الخادم'}})"); st1 = await state()
+        ov = [o for o in next(x for x in st1['staff'] if x['id'] == 's4a')['overrides'] if o.get('classId') == 'c5']
+        check(not p0['ok'] and p1['ok'] and len(ov) == 5 and all(o['mode'] == 'allow' and o.get('until') == D(14) for o in ov) and any('قالب «تغطية فصل' in a['detail'] for a in st1['audit'][:3]), f"PX3 [MUT] a preset applies its permissions as scoped, temporary individual grants and is audited; without a scope it is refused ({p0['msg']})")
+        await login('secondary'); st2 = await state(); nov2 = len(next(x for x in st2['staff'] if x['id'] == 's4a')['overrides'])
+        p2 = await act("st.applyPreset('s4a','pay',{classId:'c4',reason:'محاولة من أسرة تانية'})"); st3 = await state()
+        check(not p2['ok'] and len(next(x for x in st3['staff'] if x['id'] == 's4a')['overrides']) == nov2, f"PX4 [MUT] a preset outside the actor's families is refused as a whole — nothing partial is saved ({p2['msg']})")
+        await login('general'); await go('k-perms--s4a', 1000); await pg.get_by_role('button', name='رجّع الكل موروث').click(); await pg.wait_for_timeout(900); st4 = await state()
+        check(not [o for o in next(x for x in st4['staff'] if x['id'] == 's4a').get('overrides') or [] if not o.get('until') or o['until'] >= TD], 'PX5 [UI] «restore inherited» removes all individual grants and denials in one step')
+
         # ---------- results ----------
         check(not errs, 'X1 no page errors: ' + '; '.join(errs[:3]))
         await b.close()

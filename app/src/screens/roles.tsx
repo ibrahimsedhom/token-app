@@ -9,7 +9,7 @@ import { AsyncButton } from '../loading'
 import * as R from '../engine/rules'
 import { authorize, effectiveFor, explain, scopeLabel, ovKey, PROTECTED_INVARIANTS, type Ctx } from '../engine/authz'
 import { previewOverride } from '../engine/eff'
-import { PERM_GROUPS, PERM_LABEL, ROLE_LABEL, isProtected, type Perm } from '../engine/perm'
+import { PERM_GROUPS, PERM_LABEL, ROLE_LABEL, isProtected, isHighRisk, PRESETS, type Perm } from '../engine/perm'
 import { overrideBlock } from '../store-pa'
 import { compareRoles, permsOfRole, impactOf, assignBlock, type Scope } from '../store-roles'
 import type { State, Staff } from '../types'
@@ -60,6 +60,7 @@ function Person({ id }: { id: string }) {
   const st = useStore(); const { s } = st; const ui = useUI()
   const u = s.staff.find((x) => x.id === id)
   const [sc, setSc] = useState<Scope>(() => defScope(s)); const [only, setOnly] = useState<'all' | 'on' | 'custom'>('all')
+  const [pq, setPq] = useState('')
   if (!u) return <><TopBar title="صلاحيات" back /><div className="scroll-area"><Empty title="الحساب مش موجود" /></div></>
   const ctx: Ctx | undefined = sc.familyId || sc.classId ? sc : undefined
   const eff = effectiveFor(s, id, ctx); const map = new Map(eff.map((e) => [e.perm, e]))
@@ -73,10 +74,12 @@ function Person({ id }: { id: string }) {
       <b className="tiny">اعرض الصلاحيات في</b>
       <ScopePicker value={sc} onChange={setSc} id="pp" />
       <Seg label="عرض" value={only} onChange={setOnly} items={[{ id: 'all', label: 'الكل' }, { id: 'on', label: 'المسموح' }, { id: 'custom', label: 'المخصص' }]} />
-      {PERM_GROUPS.map((g) => { const ps = g.perms.map((p) => map.get(p as Perm)!).filter((e) => e && (only === 'all' || (only === 'on' ? e.on : e.overrides.length > 0))); if (!ps.length) return null
+      <Section title="قوالب جاهزة"><div className="list">{PRESETS.map((p) => <Row key={p.id} icon={<Layers size={16} />} title={p.label} sub={`${p.desc} — ${p.perms.length} صلاحية${p.days ? ` · ${p.days} يوم` : ''}${p.perms.some(isHighRisk) ? ' · فيها صلاحية حساسة' : ''}`} onClick={() => ui.sheet({ title: p.label, body: <PresetForm staffId={id} presetId={p.id} /> })} />)}</div></Section>
+      <Field label="دوّر على صلاحية" id="pp-q"><input id="pp-q" className="input" value={pq} onChange={(e) => setPq(e.target.value)} placeholder="مثلًا: الحضور، المكافآت، التصدير" /></Field>
+      {PERM_GROUPS.map((g) => { const ps = g.perms.map((p) => map.get(p as Perm)!).filter((e) => e && (only === 'all' || (only === 'on' ? e.on : e.overrides.length > 0)) && (!pq.trim() || e.label.includes(pq.trim()) || g.title.includes(pq.trim()))); if (!ps.length) return null
         return <Section key={g.title} title={g.title}><div className="card" style={{ padding: '4px 12px' }}>{ps.map((e) => { const ov = e.overrides.find((o) => ovKey(o) === ovKey({ perm: e.perm, ...sc }))
           return <button key={e.perm} className="perm-row" aria-label={`صلاحية ${e.label}`} onClick={() => ui.sheet({ title: e.label, body: <OverrideForm staffId={id} perm={e.perm} sc={sc} /> })}>
-            <span className="stack grow" style={{ gap: 2 }}><span className="small">{e.protected && <Lock size={12} className="mute" />} {e.label}</span><span className="tiny mute">{e.d.reason}{e.d.by?.until ? ' لحد ' + e.d.by.until : ''}</span></span>
+            <span className="stack grow" style={{ gap: 2 }}><span className="small">{e.protected && <Lock size={12} className="mute" />} {e.label}{isHighRisk(e.perm) && <Badge tone="warn">حساسة</Badge>}</span><span className="tiny mute">{e.d.reason}{e.d.by?.until ? ' لحد ' + e.d.by.until : ''}</span></span>
             <Badge tone={ov ? (ov.mode === 'allow' ? 'gold' : 'err') : e.on ? 'ok' : 'mute'}>{ov ? (ov.mode === 'allow' ? 'سماح' : 'منع') : e.on ? 'مسموح' : 'ممنوع'}</Badge>
           </button> })}</div></Section> })}
       <Section title={`التخصيصات (${liveOv.length})`}>{liveOv.length ? <OverrideList u={u} /> : <p className="tiny mute">كل الصلاحيات موروثة.</p>}</Section>
@@ -115,9 +118,37 @@ function OverrideForm({ staffId, perm, sc: sc0 }: { staffId: string; perm: Perm;
     {mode !== 'inherit' && <Field label="لحد تاريخ (اختياري — مؤقتة)" id="ov-u"><input id="ov-u" type="date" className="input" value={until} min={today()} onChange={(x) => setUntil(x.target.value)} /></Field>}
     <div className="card row between" style={{ background: 'var(--surf2)' }}><span className="small">قبل: <b>{pv.before.on ? 'مسموح' : 'ممنوع'}</b></span><span className="small">بعد: <b style={{ color: pv.changes ? 'var(--gold)' : undefined }}>{pv.after.on ? 'مسموح' : 'ممنوع'}</b></span></div>
     <span className="tiny mute">في: {scopeLabel(s, sc)} — باقي النطاقات ما بتتغيرش.</span>
+    <Impact sc={sc} />
+    {mode === 'allow' && isHighRisk(perm) && <Warn>صلاحية حساسة (فلوس أو حسابات أو بيانات شخصية أو صلاحيات). اتأكد إن الشخص محتاجها فعلًا، ويُفضّل تخليها مؤقتة.</Warn>}
     {block ? <Warn tone="err">{block}</Warn> : isProtected(perm) && <Warn>صلاحية محمية — التغيير بيتعلّم في سجل التدقيق.</Warn>}
     <Field label="السبب" id="ov-w"><input id="ov-w" className="input" value={why} onChange={(x) => setWhy(x.target.value)} placeholder="مثلًا: تغطية أثناء سفر أمين الفصل" /></Field>
     <AsyncButton className="btn pri block" disabled={!!block || why.trim().length < 3} busy="بنحفظ" onRun={() => st.setOverride(staffId, perm, mode, { until: until || undefined, familyId: sc.familyId, classId: sc.classId, reason: why })} onDone={(r) => { ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) ui.closeSheet() }}>احفظ الصلاحية</AsyncButton>
+  </div>
+}
+
+function Impact({ sc }: { sc: Scope }) {
+  const { s } = useStore()
+  const cls = s.classes.filter((c) => !c.archived && (sc.classId ? c.id === sc.classId : sc.familyId ? c.familyId === sc.familyId : true))
+  const n = s.members.filter((m) => m.active !== false && cls.some((c) => c.id === m.classId)).length
+  return <span className="tiny">التأثير: {cls.length} فصل — {n} مخدوم{!sc.familyId && !sc.classId ? ' (الكنيسة كلها)' : ''}</span>
+}
+function PresetForm({ staffId, presetId }: { staffId: string; presetId: string }) {
+  const st = useStore(); const { s } = st; const ui = useUI(); const p = PRESETS.find((x) => x.id === presetId)!
+  const [sc, setSc] = useState<Scope>(() => defScope(s)); const [why, setWhy] = useState('')
+  const [until, setUntil] = useState(() => p.days ? R.localISO(new Date(Date.now() + p.days * 86400000)).slice(0, 10) : '')
+  const ctx = sc.familyId || sc.classId ? sc : undefined
+  const eff = new Map(effectiveFor(s, staffId, ctx).map((e) => [e.perm, e]))
+  const blocks = p.perms.map((perm) => [perm, overrideBlock(s, s.userId, staffId, perm, 'allow', sc.familyId, sc.classId)] as const).filter((x) => x[1])
+  return <div className="stack">
+    <span className="small">{p.desc}</span>
+    <b className="tiny">النطاق</b><ScopePicker value={sc} onChange={setSc} allowAll={false} id="pr" />
+    <div className="card stack" style={{ gap: 4, background: 'var(--surf2)' }}>{p.perms.map((perm) => { const on = eff.get(perm)?.on; return <span key={perm} className="tiny row between"><span>{PERM_LABEL[perm]}{isHighRisk(perm) ? ' — حساسة' : ''}</span><b>{on ? 'مسموحة بالفعل' : 'هتتسمح'}</b></span> })}</div>
+    <Impact sc={sc} />
+    {p.perms.some(isHighRisk) && <Warn>القالب ده فيه صلاحية حساسة — يُفضّل يكون مؤقت.</Warn>}
+    {blocks.length > 0 && <Warn tone="err">{PERM_LABEL[blocks[0][0]]}: {blocks[0][1]}</Warn>}
+    <Field label="لحد تاريخ (اختياري — مؤقتة)" id="pr-u"><input id="pr-u" type="date" className="input" value={until} min={today()} onChange={(x) => setUntil(x.target.value)} /></Field>
+    <Field label="السبب" id="pr-w"><input id="pr-w" className="input" value={why} onChange={(x) => setWhy(x.target.value)} /></Field>
+    <AsyncButton className="btn pri block" disabled={!!blocks.length || why.trim().length < 3 || (!sc.familyId && !sc.classId)} busy="بنطبّق" onRun={() => st.applyPreset(staffId, p.id, { until: until || undefined, familyId: sc.familyId, classId: sc.classId, reason: why })} onDone={(r) => { ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) ui.closeSheet() }}>طبّق القالب</AsyncButton>
   </div>
 }
 

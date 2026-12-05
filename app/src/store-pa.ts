@@ -4,7 +4,7 @@ import type { State, Notice, Tx, PermOverride, TokenRule, SessionType, Session, 
 import * as R from './engine/rules'
 import * as TR from './engine/tokrules'
 import { hasPerm } from './store-comp'
-import { isProtected, PERM_LABEL, LOCKED, type Perm } from './engine/perm'
+import { isProtected, PERM_LABEL, LOCKED, type Perm, PRESETS } from './engine/perm'
 import { generalAdmins } from './engine/eff'
 import { authorize, may, ovKey, scopeLabel, effectiveFor, type Ctx, checkCtx } from './engine/authz'
 
@@ -69,6 +69,22 @@ export function paActions({ cur, mut, today, addTx, notify, audit }: H) {
       })
     },
 
+    /** apply a ready-made bundle as scoped individual grants — all or nothing (§203) */
+    applyPreset: (staffId: string, presetId: string, opt: { until?: string; familyId?: string; classId?: string; reason: string }): Result => {
+      const st = cur(); const p = PRESETS.find((x) => x.id === presetId); if (!p) return { ok: false, msg: 'القالب مش موجود' }
+      if (!opt.familyId && !opt.classId) return { ok: false, msg: 'اختار أسرة أو فصل — القوالب مبتتطبقش على الكنيسة كلها' }
+      if (!opt.reason || opt.reason.trim().length < 3) return { ok: false, msg: 'اكتب سبب التغيير' }
+      if (opt.until && opt.until < today().slice(0, 10)) return { ok: false, msg: 'تاريخ الانتهاء لازم يكون بعد النهارده' }
+      const blocked = p.perms.map((perm) => [perm, overrideBlock(st, st.userId, staffId, perm, 'allow', opt.familyId, opt.classId)] as const).filter((x) => x[1])
+      if (blocked.length) return { ok: false, msg: `مينفعش: ${PERM_LABEL[blocked[0][0]]} — ${blocked[0][1]}`, data: { blocked: blocked.map((x) => x[0]) } }
+      return mut((d) => {
+        const t = d.staff.find((x) => x.id === staffId)!; const where = scopeLabel(d, { familyId: opt.familyId, classId: opt.classId })
+        for (const perm of p.perms) { const key = ovKey({ perm, familyId: opt.familyId, classId: opt.classId }); t.overrides = (t.overrides ?? []).filter((o) => ovKey(o) !== key); t.overrides.push({ perm, mode: 'allow', until: opt.until, familyId: opt.familyId, classId: opt.classId, by: d.userId, at: nowISO(), reason: opt.reason.trim() } as PermOverride) }
+        audit(d, 'صلاحية فردية', `${sname(d, staffId)} — قالب «${p.label}» (${where})${opt.until ? ' لحد ' + opt.until : ''}: ${p.perms.map((x) => PERM_LABEL[x]).join('، ')} — ${opt.reason.trim()}`, p.perms.some(isProtected))
+        notify(d, staffId, { title: 'صلاحياتك اتغيرت', body: `${p.label} (${where})${opt.until ? ' لحد ' + opt.until : ''}`, kind: 'system', route: 'x-profile' })
+        return { ok: true, msg: `اتطبق «${p.label}» على ${where}` }
+      })
+    },
 
     /** create one attendance session per selected class (one group), optionally bound to a token rule */
     createSessions: (p: { type: SessionType; classIds: string[]; date: string; start: string; end: string; title?: string; ruleId?: string; openNow?: boolean }): Result => {

@@ -10,6 +10,7 @@ import { canOpen } from './engine/perm'
 import * as L from './engine/live'
 import { mayAll } from './engine/authz'
 import * as C from './engine/comp'
+import * as PO from './engine/decisions'
 
 type Result = { ok: boolean; msg: string; data?: any } // eslint-disable-line @typescript-eslint/no-explicit-any
 interface H {
@@ -286,6 +287,15 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
       return mut((d) => { const x = d.releases.find((y) => y.id === id); if (!x) return { ok: false, msg: 'مش موجود' }; x.status = status; x.rollout = status === 'rolling' ? rollout : status === 'released' ? 100 : 0; audit(d, 'حالة إصدار', `${x.version}: ${status}`, true); return { ok: true, msg: 'اتحدّثت حالة الإصدار' } })
     },
     /** optional (UI/feature) updates can be postponed; security minimum versions cannot */
+    /** Product Owner decision centre: records a demo response; it changes no behaviour and is not the final sign-off */
+    decidePO: (id: string, choice: 'approve' | 'reject' | 'modify', note: string): Result => {
+      const st = cur(); const me = st.staff.find((x) => x.id === st.userId)
+      if (!me?.general || me.active === false || me.suspended) return { ok: false, msg: 'الرد على القرارات لأمين عام الخدمة بس في المعاينة' }
+      if (!PO.DECISIONS.some((x) => x.id === id)) return { ok: false, msg: 'القرار ده مش موجود' }
+      if (!['approve', 'reject', 'modify'].includes(choice)) return { ok: false, msg: 'اختيار مش معروف' }
+      if (choice !== 'approve' && note.trim().length < 5) return { ok: false, msg: 'اكتب السبب أو التعديل المطلوب' }
+      return mut((d) => { (d.poDecisions ??= {}); (d.poDecisions[id] ??= []).unshift({ choice, note: note.trim(), by: d.userId, at: nowISO() }); audit(d, 'رد تجريبي على قرار منتج', `${id}: ${PO.CHOICE_AR[choice]}${note.trim() ? ' — ' + note.trim() : ''}`); return { ok: true, msg: `اتسجل ${PO.CHOICE_AR[choice]} — ده مش اعتماد نهائي` } })
+    },
     skipUpdate: (): Result => { const st = cur(); const u = st.client.update; const r = st.releases.find((x) => x.id === u.releaseId); if (!r || u.state !== 'available' || r.mandatory || r.urgency === 'security') return { ok: false, msg: 'التحديث ده مينفعش يتأجل' }; return mut((d) => { d.client.update = { state: 'none', progress: 0, skipped: r.id }; return { ok: true, msg: 'اتأجل — هيظهر تاني في النسخة الجاية' } }) },
     busyNow: (): Result => { const why = busyReasonOf(cur()); return { ok: true, msg: why, data: why } },
     setBusy: (why: string): Result => mut((d) => { d.prefs.busy = why || undefined; return { ok: true, msg: why ? 'محاكاة: ' + why : 'خلصت' } }),

@@ -1,6 +1,7 @@
 /* Phase D screens: structured address + map simulation, pastoral visit, data centre, bulk accounts, invitations, account activation,
    exports, notifications & devices, app updates, version management */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import * as PO from '../engine/decisions'
 import { MapPin, LocateFixed, Search, Link2, Database, UserPlus, Send, Copy, Download, Printer, Bell, Smartphone, RefreshCw, Rocket, LogOut, KeyRound, FileJson, CheckCircle2, AlertTriangle, WifiOff } from 'lucide-react'
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
@@ -299,6 +300,40 @@ function Updates() {
     <p className="tiny mute">في التطبيق الحقيقي التحديثات السريعة بتوصل بـ Shorebird لكود Dart بس، والتغييرات الكبيرة بتنزل من المتجر.</p>
   </div></>
 }
+function Decisions() {
+  const st = useStore(); const { s } = st; const ui = useUI()
+  const [f, setF] = useState<'all' | PO.DecisionStatus>('all')
+  const me = s.staff.find((x) => x.id === s.userId); const canAnswer = !!me?.general
+  const list = PO.DECISIONS.filter((d) => f === 'all' || d.status === f)
+  const answered = PO.DECISIONS.filter((d) => s.poDecisions?.[d.id]?.length).length
+  const respond = (d: PO.Decision, choice: PO.Choice) => {
+    if (choice === 'approve') return ui.confirm({ title: `موافقة تجريبية على «${d.title}»؟`, body: 'هتتسجل كرد تجريبي جوه المعاينة. مش اعتماد نهائي ومش هتغيّر سلوك التطبيق.', ok: 'سجّل الموافقة', onOk: () => { const r = st.decidePO(d.id, 'approve', ''); ui.toast(r.msg, r.ok ? 'ok' : 'err') } })
+    ui.sheet({ title: choice === 'reject' ? `رفض «${d.title}»` : `طلب تعديل «${d.title}»`, body: <PoNote onSave={(n) => { const r = st.decidePO(d.id, choice, n); ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) ui.closeSheet() }} label={choice === 'reject' ? 'سبب الرفض' : 'التعديل المطلوب'} /> })
+  }
+  return <><TopBar title="مركز قرارات صاحب المنتج" back sub={`${PO.DECISIONS.length} قرار — ${answered} عليه رد تجريبي`} /><div className="scroll-area stack">
+    <Warn tone="info"><b>ردود تجريبية بس.</b> أي موافقة هنا بتتسجل جوه المعاينة ومبتغيّرش سلوك التطبيق. الاعتماد النهائي بيكون من صاحب المنتج برا التطبيق، ومفيش حاجة هنا اسمها «معتمد نهائيًا».</Warn>
+    <Chips label="الحالة" value={f} onChange={(v) => setF(v as typeof f)} items={[{ id: 'all', label: 'الكل' }, ...(Object.keys(PO.STATUS_AR) as PO.DecisionStatus[]).map((k) => ({ id: k, label: PO.STATUS_AR[k] }))]} />
+    {list.map((d) => { const h = s.poDecisions?.[d.id] ?? []; const last = h[0]
+      return <div key={d.id} className="card stack" style={{ gap: 6 }} aria-label={'قرار ' + d.id}>
+        <div className="row between" style={{ gap: 6 }}><b>{d.title}</b><Badge tone={d.status === 'unresolved' ? 'warn' : d.status === 'production' ? 'info' : 'gold'}>{PO.STATUS_AR[d.status]}</Badge></div>
+        <span className="small">{d.explain}</span>
+        <span className="small"><b>دلوقتي في المعاينة:</b> {d.current}</span>
+        <span className="small"><b>البدائل:</b> {d.alternatives.join('، ')}</span>
+        <span className="small"><b>المقترح:</b> {d.recommended}</span>
+        <span className="tiny mute"><b>التأثير:</b> {d.impact} · مرجع {d.doc}</span>
+        {last && <Warn tone={last.choice === 'approve' ? 'ok' : 'info'}>آخر رد: <b>{PO.CHOICE_AR[last.choice]}</b> (تجريبي) — {sName(s, last.by)} {last.at.replace('T', ' ').slice(0, 16)}{last.note ? ` — ${last.note}` : ''}{h.length > 1 ? ` · ${h.length} ردود` : ''}</Warn>}
+        {canAnswer && d.status !== 'production' ? <div className="row wrap" style={{ gap: 6 }}>
+          <button className="btn sm pri" onClick={() => respond(d, 'approve')}>موافقة تجريبية</button>
+          <button className="btn sm sec" onClick={() => respond(d, 'modify')}>طلب تعديل</button>
+          <button className="btn sm ghost" onClick={() => respond(d, 'reject')}>رفض</button>
+        </div> : <span className="tiny mute">{d.status === 'production' ? 'ده بيتقرر مع فريق التنفيذ بموافقة صاحب المنتج.' : 'الرد متاح لأمين عام الخدمة في المعاينة.'}</span>}
+      </div> })}
+  </div></>
+}
+function PoNote({ onSave, label }: { onSave: (n: string) => void; label: string }) {
+  const [n, setN] = useState('')
+  return <div className="stack"><Field label={label} id="po-n"><textarea id="po-n" className="input" rows={3} value={n} onChange={(e) => setN(e.target.value)} /></Field><button className="btn pri" disabled={n.trim().length < 5} onClick={() => onSave(n)}>سجّل</button></div>
+}
 function Blockers() {
   const st = useStore(); const [, setN] = useState(0)
   useEffect(() => { const h = setInterval(() => setN((n) => n + 1), 1000); return () => clearInterval(h) }, [])
@@ -335,6 +370,6 @@ function Versions() {
 export const OpsScreens = {
   'k-data': () => <DataCenter />, 'k-invites': () => <Invites />, 'k-export': () => <Exports />,
   'k-visit': ({ param }: { param?: string }) => <Visit key={param} param={param} />, 'k-versions': () => <Versions />,
-  'x-devices': () => <Devices />, 'x-updates': () => <Updates />, 'x-address': () => <MyAddress />,
+  'k-decisions': () => <Decisions />, 'x-devices': () => <Devices />, 'x-updates': () => <Updates />, 'x-address': () => <MyAddress />,
 }
 void FileJson; void IconTile; void Database

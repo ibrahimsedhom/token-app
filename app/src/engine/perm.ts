@@ -114,6 +114,7 @@ export const ROUTES: RouteDef[] = [
   { id: 'k-invites', title: 'مركز الدعوات والواتساب', role: 'admin', perm: 'accounts.bulk.invite', desc: 'قوالب ومعاينة ونسخ ومشاركة يدوية وإرسال تجريبي' },
   { id: 'k-export', title: 'التصدير', role: 'admin', perm: 'export.data', desc: 'أدلة وتقارير CSV / طباعة PDF / JSON مع نسخ' },
   { id: 'k-visit', title: 'زيارة رعوية', role: 'admin', perm: 'members.address', desc: 'العنوان والخريطة وتسجيل الزيارة' },
+  { id: 'k-decisions', title: 'مركز قرارات صاحب المنتج', role: 'admin', perm: 'audit.view', desc: 'القرارات المفتوحة والاقتراحات بشرح بسيط — ردود تجريبية مش اعتماد نهائي' },
   { id: 'k-versions', title: 'إدارة الإصدارات', role: 'admin', perm: 'releases.manage', desc: 'تحديثات سريعة ونسخ متجر وحد أدنى للنسخة' },
   { id: 'x-devices', perm: null, title: 'الإشعارات والأجهزة', role: 'member', desc: 'السماح بالإشعارات والتفضيلات والأجهزة المتسجلة' },
   { id: 'x-updates', perm: null, title: 'تحديث التطبيق', role: 'member', desc: 'التحقق والتحميل وإعادة التشغيل' },
@@ -193,3 +194,18 @@ export const PERM_GROUPS: { title: string; perms: Perm[] }[] = [
   { title: 'المسابقات', perms: ['comp.take', 'comp.view', 'comp.manage', 'comp.import', 'comp.publish', 'comp.results', 'comp.regrade', 'comp.settings', 'comp.review', 'comp.approve', 'comp.host', 'comp.start', 'comp.pause', 'comp.resume', 'comp.skip', 'comp.cancel', 'comp.results.publish', 'comp.rewards', 'comp.export', 'comp.results.aggregate', 'comp.winners.publish'] },
 ]
 ;(globalThis as unknown as { __tokenPerm: unknown }).__tokenPerm = { PERMS, LOCKED, RESP_PERMS, RESP_LABEL, PERM_LABEL, ROUTES, PERM_GROUPS, ROLE_LABEL, isProtected }
+
+/* ---------- smart permission UX (§203) ---------- */
+/** money, accounts, personal data and permission management: shown with a warning before they are allowed */
+export const HIGH_RISK: Perm[] = ['ledger.reverse', 'withdraw.approve', 'budget.manage', 'reconcile.waive', 'cash.record', 'perms.manage', 'users.manage',
+  'accounts.password.reset.issue', 'accounts.recovery.privileged', 'accounts.suspend', 'accounts.sessions.revoke', 'accounts.delete.review',
+  'export.data', 'export.sensitive', 'members.address', 'members.all', 'data.import', 'rules.configure', 'comp.rewards', 'comp.regrade', 'releases.manage']
+export const isHighRisk = (p: Perm) => HIGH_RISK.includes(p)
+/** ready-made bundles for common delegations; applied as scoped, optionally temporary, individual overrides */
+export const PRESETS: { id: string; label: string; desc: string; perms: Perm[]; days?: number }[] = [
+  { id: 'cover', label: 'تغطية فصل أثناء غياب الخادم', desc: 'حضور وافتقاد ومتابعة الفصل لمدة محددة', perms: ['attendance.scan', 'attendance.manual', 'attendance.view', 'follow.class', 'care.class'], days: 14 },
+  { id: 'comp', label: 'مساعد مسابقات', desc: 'تجهيز الأسئلة والمسابقات من غير نشر ولا مكافآت', perms: ['comp.view', 'comp.manage', 'comp.import', 'comp.review'] },
+  { id: 'host', label: 'مضيف مسابقة مباشرة', desc: 'يبدأ ويوقف ويكمّل المسابقة المباشرة', perms: ['comp.host', 'comp.start', 'comp.pause', 'comp.resume', 'comp.skip'] },
+  { id: 'pay', label: 'مراجع دفعات الفصل', desc: 'مراجعة الحجوزات وتسجيل الكاش', perms: ['approvals.class', 'bookings.class', 'cash.record'] },
+  { id: 'read', label: 'متابعة بس (قراءة)', desc: 'يشوف الحضور والتقارير من غير تعديل', perms: ['attendance.view', 'reports.view'] },
+]

@@ -49,9 +49,12 @@ export function checkRows(st: State, rows: Record<string, string>[], map: Mappin
     if (data.phone && !PHONE.test(data.phone)) msgs.push(`موبايل المخدوم غلط «${data.phone}»`)
     if (data.guardianPhone && !PHONE.test(data.guardianPhone)) msgs.push(`موبايل ولي الأمر غلط «${data.guardianPhone}»`)
     if (msgs.length) return { row: i + 1, raw, status: 'error', msgs, data }
-    if (data.legacyCode && seen.has('code:' + data.legacyCode)) return { row: i + 1, raw, status: 'duplicate', msgs: [`نفس الكود ${data.legacyCode} متكرر جوه الملف (سطر ${seen.get('code:' + data.legacyCode)})`], data }
+    // a source ID must identify one person: a repeated code is an error that cannot be forced through with «create anyway» (§216)
+    if (data.legacyCode && seen.has('code:' + data.legacyCode)) return { row: i + 1, raw, status: 'error', msgs: [`نفس الكود ${data.legacyCode} متكرر جوه الملف (سطر ${seen.get('code:' + data.legacyCode)})`], data }
     if (data.legacyCode) seen.set('code:' + data.legacyCode, i + 1)
     const byCode = data.legacyCode ? st.members.find((m) => m.legacyCode === data.legacyCode) : undefined
+    // matching never crosses families: a code that belongs to a member of another family is refused, not merged (§216)
+    if (byCode && R.familyOfClass(st, byCode.classId) !== R.familyOfClass(st, classId!)) return { row: i + 1, raw, status: 'error', msgs: [`الكود ${data.legacyCode} لمخدوم في أسرة تانية — مينفعش يتربط عبر الأسر`], data, matchId: byCode.id }
     if (byCode) return { row: i + 1, raw, status: 'update', msgs: [`موجود بالفعل بالكود ${data.legacyCode} (${byCode.name}) — هيتحدّث`], data, matchId: byCode.id }
     const fam = R.familyOfClass(st, classId!)
     const dup = st.members.find((m) => R.familyOfClass(st, m.classId) === fam && (norm(m.name) === norm(data.name) || (!!data.phone && m.phone === data.phone)))

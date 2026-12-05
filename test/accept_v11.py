@@ -482,7 +482,7 @@ async def main():
         st = await state(); after = next(m for m in st['members'] if m['id'] == fsm['id']); run = st['imports'][0]
         check(after.get('guardianPhone') != '01011112222' and run['updated'] == 0 and run['errors'] and 'برا نطاقك' in run['errors'][0]['msg'], f"PR6 [MUT] import cannot modify an existing member outside the actor's scope even when the destination class is in scope ({run['errors'][0]['msg'] if run['errors'] else ''})")
         sib = await ops("const g=s.members.find(m=>m.guardianPhone)?.guardianPhone;const r=O.checkRows(s,[{n:'أخ جديد',g:'ذكر',c:'أولى إعدادي بنين',p:g},{n:'أخ تاني',g:'ذكر',c:'أولى إعدادي بنين',p:g,x:'E1'},{n:'نفس الكود',g:'ذكر',c:'أولى إعدادي بنين',x:'E1'}],{name:'n',gender:'g',class:'c',guardianPhone:'p',legacyCode:'x'},{},'all');return r.map(x=>[x.status,x.msgs.join(' ')])")
-        check(sib[0][0] == 'new' and 'مشترك' in sib[0][1] and sib[2][0] == 'duplicate' and 'متكرر جوه الملف' in sib[2][1], f'PR7 [LOGIC] shared guardian numbers are not duplicates; repeated external id inside one file is caught (idempotent import) {sib}')
+        check(sib[0][0] == 'new' and 'مشترك' in sib[0][1] and sib[2][0] == 'error' and 'متكرر جوه الملف' in sib[2][1], f'PR7 [LOGIC] shared guardian numbers are not duplicates; repeated external id inside one file is refused as an error (0.12: stricter than duplicate — cannot be forced through) {sib}')
         st = await state(); cm = next(m for m in st['members'] if m['classId'] == 'c2' and m.get('active', True))
         await edit(f"const m=s.members.find(x=>x.id==='{cm['id']}');m.weeks=[...m.weeks.slice(0,-5).map(()=>7),0,0,0,0,0]  /* 4 complete absent weeks + the current week (not counted yet) */")
         await pg.wait_for_timeout(800); st = await state()

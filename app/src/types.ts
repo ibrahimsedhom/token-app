@@ -213,6 +213,8 @@ export interface State {
   followups: FollowUp[]
   notices: Notice[]
   audit: AuditEntry[]
+  /** demo responses in the Product Owner decision centre (§218) — never a final sign-off */
+  poDecisions?: Record<string, { choice: 'approve' | 'reject' | 'modify'; note: string; by: string; at: string }[]>
   awards: Award[]
   /** offline scans: pending → synced; transient failures stay for retry; suspicious items wait for manual review (never auto-accepted) */
   offlineQueue: { id: string; sessionId: string; code: string; at: string; savedAt?: string; status?: 'pending' | 'failed' | 'review'; reason?: string; tries?: number; memberId?: string }[]
