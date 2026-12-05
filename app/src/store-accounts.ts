@@ -34,9 +34,13 @@ export function privileged(st: State, id: string) {
   if (s.role === 'admin' || s.finance) return true
   return (['withdraw.approve', 'cash.record', 'budget.manage', 'reconcile.waive', 'ledger.reverse'] as Perm[]).some((p) => may(st, id, p))
 }
-const ctxOf = (st: State, x: Acct): Ctx | undefined => {
-  if (x.kind === 'member') return { memberId: x.a.id }
-  const fams = R.scopeOf(st, x.a.id).families; return fams.length === 1 ? { familyId: fams[0] } : undefined
+/** a staff account is checked in every family it belongs to (never with the navigation-only "anywhere" answer);
+ *  a church-wide account (no family) only by a church-wide actor */
+const allowedOnAccount = (st: State, actorId: string, perm: Perm, x: Acct, explicit = false) => {
+  if (x.kind === 'member') { const d = authorize(st, actorId, perm, { memberId: x.a.id }); return d.allowed && (!explicit || d.by?.kind === 'allow') }
+  const fams = R.scopeOf(st, x.a.id).families
+  if (!fams.length) return R.scopeOf(st, actorId).all && authorize(st, actorId, perm).allowed
+  return fams.every((f) => { const d = authorize(st, actorId, perm, { familyId: f }); return d.allowed && (!explicit || d.by?.kind === 'allow') })
 }
 /** one place for "may the actor manage this account with this permission?" */
 export function accountBlock(st: State, actorId: string, accountId: string, perm: Perm): string | null {
@@ -45,20 +49,29 @@ export function accountBlock(st: State, actorId: string, accountId: string, perm
   const sc = R.scopeOf(st, actorId)
   if (x.kind === 'member') { const d = authorize(st, actorId, perm, { memberId: x.a.id }); return d.allowed ? null : d.by?.kind === 'scope' ? 'المخدوم ده برا نطاقك' : 'مش من صلاحياتك' }
   // staff accounts
+  // General Admin accounts (§204): never an ordinary servant or family admin; another General Admin, or the designated
+  // backup administrator for password/session recovery only. No password is ever shown.
+  if (x.kind === 'staff' && x.a.general && /password|invite|suspend|reactivate|sessions/.test(perm)) {
+    const backup = secOf(st).backupAdminId
+    if (!(sc.general || (backup === actorId && /password\.reset\.issue|sessions\.revoke/.test(perm)))) return 'حساب أمين عام الخدمة بيسترجعه أمين عام تاني أو المسؤول الاحتياطي المعيّن بس'
+    return null
+  }
   if (!sc.general && !R.staffInScope(st, actorId, accountId)) return 'الحساب ده برا نطاقك'
   if (privileged(st, accountId) && /password|invite|suspend|reactivate|sessions/.test(perm) && !(sc.general || may(st, actorId, 'accounts.recovery.privileged'))) return 'ده حساب أمين أو حساب مالي — استرجاعه لأمين عام الخدمة أو صلاحية الاسترجاع المحمية'
   const asActor = st.staff.find((y) => y.id === actorId)
   if (!sc.general && asActor?.role !== 'admin') {
     // class admins / coordinators help servants only when explicitly delegated
-    const d = authorize(st, actorId, perm, ctxOf(st, x)); if (!d.allowed || d.by?.kind !== 'allow') return 'مساعدة حسابات الخدام محتاجة تفويض صريح'
+    if (!allowedOnAccount(st, actorId, perm, x, true)) return 'مساعدة حسابات الخدام محتاجة تفويض صريح'
     return null
   }
-  return authorize(st, actorId, perm, ctxOf(st, x)).allowed ? null : 'مش من صلاحياتك'
+  return allowedOnAccount(st, actorId, perm, x) ? null : 'مش من صلاحياتك'
 }
 export function deletionSnapshot(st: State, memberId: string) {
   const w = R.wallet(st.ledger, st.withdrawals, memberId)
   const reserved = st.bookings.filter((b) => b.memberId === memberId && ['pending_payment', 'partially_paid', 'waitlisted'].includes(b.status)).reduce((a, b) => a + (b.tokens ?? 0), 0)
-  return { available: w.available, reserved, pendingWithdrawals: st.withdrawals.filter((x) => x.memberId === memberId && x.status === 'pending').length, openBookings: st.bookings.filter((b) => b.memberId === memberId && ['pending_payment', 'partially_paid', 'waitlisted', 'confirmed'].includes(b.status)).length }
+  const reconcileOpen = st.reconciles.filter((r) => r.memberId === memberId && r.status === 'open').reduce((s, r) => s + (r.amount - r.applied), 0)
+  const cashDue = st.bookings.filter((b) => b.memberId === memberId && !['cancelled', 'refunded', 'rejected'].includes(b.status)).reduce((s, b) => s + Math.max(0, (b.cashDue ?? 0) - (b.cashPaid ?? 0)), 0)
+  return { reconcileOpen, cashDue, available: w.available, reserved, pendingWithdrawals: st.withdrawals.filter((x) => x.memberId === memberId && x.status === 'pending').length, openBookings: st.bookings.filter((b) => b.memberId === memberId && ['pending_payment', 'partially_paid', 'waitlisted', 'confirmed'].includes(b.status)).length }
 }
 export const PURPOSE_AR = { activation: 'تفعيل', reset: 'إعادة تعيين كلمة السر' }
 export const STATUS_AR: Record<Invite['status'], string> = { created: 'جاهز', sent: 'اتبعت', failed: 'فشل الإرسال', activated: 'اتستخدم', expired: 'خلص', revoked: 'اتلغى' }
@@ -128,6 +141,7 @@ export function accountActions({ cur, mut, genUser, notify, audit }: H) {
         const i = issue(d, accountId, 'reset')
         for (const r of d.recoveries) if (r.accountId === accountId && r.status === 'requested') { r.status = 'issued'; r.decidedBy = d.userId; r.decidedAt = nowISO(); r.inviteId = i.id }
         audit(d, 'رابط إعادة تعيين كلمة السر', `${x.a.name} — صالح ${secOf(d).resetMinutes} دقيقة`, privileged(d, accountId))
+        if (x.kind === 'staff' && x.a.general) { audit(d, 'استرجاع حساب أمين عام الخدمة', `${x.a.name} — بواسطة ${d.staff.find((y) => y.id === d.userId)?.name ?? ''}${secOf(d).backupAdminId === d.userId ? ' (المسؤول الاحتياطي)' : ''}`, true); for (const g of d.staff.filter((y) => y.general && y.active && y.id !== d.userId)) notify(d, g.id, { title: 'تنبيه أمني: استرجاع حساب أمين عام', body: x.a.name, kind: 'system', route: 'k-accounts' }) }
         if (x.kind === 'member' || x.kind === 'staff') notify(d, accountId, { title: 'اتعمل رابط لتغيير كلمة السر', body: 'لو ما طلبتش ده كلّم المسؤول عن حسابك.', kind: 'system', route: 'x-devices' })
         return { ok: true, msg: `رابط جديد صالح ${secOf(d).resetMinutes} دقيقة — أي رابط قديم اتلغى`, data: i.id }
       })
@@ -231,10 +245,12 @@ export function accountActions({ cur, mut, genUser, notify, audit }: H) {
       return mut((d) => { const y = d.deletions.find((z) => z.id === id)!; y.status = approve ? 'approved' : 'rejected'; y.decidedBy = d.userId; y.decidedAt = nowISO(); y.note = note.trim(); y.snapshot = deletionSnapshot(d, y.memberId); if (!approve) { const m = d.members.find((z) => z.id === y.memberId); if (m) m.deletionRequested = false } notify(d, y.memberId, { title: approve ? 'طلب حذف الحساب اتوافق عليه' : 'طلب حذف الحساب اترفض', body: note.trim(), kind: 'system', route: 'm-profile' }); audit(d, approve ? 'موافقة على حذف حساب' : 'رفض حذف حساب', `${name(d, y.memberId)} — ${note.trim()}`); return { ok: true, msg: approve ? 'اتوافق — قفل الحساب بيحتاج إن مفيش حجوزات أو سحب مستني' : 'اترفض' } })
     },
     /** closes an approved request: anonymizes personal data, keeps the ledger and audit; balance stays recorded until the owner-approved settlement policy */
-    closeAccount: (id: string): Result => {
+    closeAccount: (id: string, settlement: 'retain' = 'retain', note = ''): Result => {
       const st = cur(); const x = st.deletions.find((y) => y.id === id); if (!x || x.status !== 'approved') return { ok: false, msg: 'الطلب لازم يتوافق عليه الأول' }
       const b = accountBlock(st, st.userId, x.memberId, 'accounts.delete.review'); if (b) return { ok: false, msg: b }
       const snap = deletionSnapshot(st, x.memberId)
+      if (settlement !== 'retain') return { ok: false, msg: 'سياسة التسوية الوحيدة المتاحة دلوقتي: الاحتفاظ بالرصيد مسجّل لحد قرار صاحب المنتج' }
+      if (note.trim().length < 3) return { ok: false, msg: 'اكتب ملاحظة ملخص التسوية' }
       if (snap.openBookings || snap.pendingWithdrawals || snap.reserved) return { ok: false, msg: `فيه التزامات مفتوحة: ${snap.openBookings} حجز، ${snap.pendingWithdrawals} سحب، ${snap.reserved} توكن محجوزة — اقفلها الأول` }
       return mut((d) => {
         const y = d.deletions.find((z) => z.id === id)!; const m = d.members.find((z) => z.id === y.memberId)!
@@ -242,17 +258,24 @@ export function accountActions({ cur, mut, genUser, notify, audit }: H) {
         Object.assign(m, { name: tag, username: '', password: '', phone: undefined, guardianName: undefined, guardianPhone: undefined, address: undefined, addr: undefined, photo: undefined, active: false, suspended: true })
         for (const o of d.invites) if (o.memberId === m.id && live(o)) o.status = 'revoked'
         for (const dv of d.devices) if (dv.userId === m.id) dv.loggedOut = true
-        y.status = 'closed'; y.snapshot = snap
+        y.status = 'closed'; y.snapshot = snap; y.settlement = 'retain'; y.settlementNote = note.trim()
         audit(d, 'قفل حساب وإخفاء البيانات', `${tag} — الرصيد ${snap.available} توكن محفوظ في الدفتر لحد سياسة التسوية`, true)
         return { ok: true, msg: `الحساب اتقفل والبيانات الشخصية اتخفت. الرصيد (${snap.available}) محفوظ ومش متلغي.` }
       })
     },
     saveSecurity: (p: Partial<ReturnType<typeof secOf>>): Result => {
       const st = cur(); if (!R.scopeOf(st, st.userId).general) return { ok: false, msg: 'إعدادات الأمان لأمين عام الخدمة' }
+      if (p.backupAdminId !== undefined && p.backupAdminId !== '') { const b = st.staff.find((x) => x.id === p.backupAdminId); if (!b || b.role !== 'admin' || !b.active || b.suspended) return { ok: false, msg: 'المسؤول الاحتياطي لازم يكون أمين نشط' }; if (b.id === st.userId && !st.staff.some((x) => x.general && x.active && x.id !== st.userId)) return { ok: false, msg: 'اختار شخص تاني غيرك — الهدف إن الاسترجاع ما يعتمدش على شخص واحد' } }
       for (const [k, [lo, hi]] of Object.entries(SEC_LIMITS)) { const v = (p as Record<string, number>)[k]; if (v !== undefined && (v < lo || v > hi)) return { ok: false, msg: `القيمة لازم تكون بين ${lo} و ${hi}` } }
       return mut((d) => { d.config.security = { ...secOf(d), ...p }; audit(d, 'إعدادات أمان الحسابات', JSON.stringify(p), true); return { ok: true, msg: 'اتحفظت — بتتطبق على الروابط الجديدة بس' } })
     },
   }
+}
+/** General Admin recovery state (§204) for the security screen */
+export function gaRecoveryState(st: State) {
+  const gens = st.staff.filter((x) => x.general && x.active && !x.suspended)
+  const backup = st.staff.find((x) => x.id === secOf(st).backupAdminId && x.active && !x.suspended)
+  return { generals: gens.length, backup: backup?.name, singlePoint: gens.length < 2 && !backup, drill: secOf(st).emergencyDrill }
 }
 export type AccountActions = ReturnType<typeof accountActions>
 ;(globalThis as unknown as { __tokenAcct: unknown }).__tokenAcct = { accountBlock, checkToken, privileged, secOf, live }

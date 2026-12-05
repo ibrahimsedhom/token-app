@@ -159,7 +159,7 @@ function LiveHost({ param }: { param?: string }) {
             {q && <><p className="small" style={{ margin: '6px 0' }}>{q.text}</p><span className="tiny">الإجابة الصح (للمضيف بس): {q.options.filter((o) => q.correct.includes(o.id)).map((o) => o.text).join('، ')}</span>
               <span className="tiny mute">{p.phase === 'question' ? `جاوب ${L.answeredNow(s, c, p.idx, p.qElapsed)} من ${joins.length}` : p.phase === 'transition' && p.skipped ? 'السؤال ده اتلغى' : 'الإجابات اتقفلت'}</span></>}
           </>}
-          {['finished', 'published'].includes(c.status) && <span className="small">{c.status === 'finished' ? 'المسابقة خلصت — راجع النتايج وبعدين انشرها.' : `النتايج اتنشرت ${c.publishedAt?.replace('T', ' ').slice(0, 16)}`}</span>}
+          {['finished', 'published'].includes(c.status) && <span className="small">{c.status === 'finished' ? 'المسابقة خلصت — راجع النتايج وبعدين انشرها.' : `النتايج اتنشرت${c.publishedAt ? ' ' + c.publishedAt.replace('T', ' ').slice(0, 16) : ''}`}</span>}
           {c.status === 'cancelled' && <span className="small">المسابقة اتلغت.</span>}
         </div>
         <div className="row wrap" style={{ gap: 6, marginTop: 10 }}>
@@ -173,20 +173,23 @@ function LiveHost({ param }: { param?: string }) {
           {['live', 'paused'].includes(c.status) && <button className="btn sm sec" onClick={() => p.phase === 'done' ? t(st.finishLive(c.id)) : reason('إنهاء بدري', (r) => st.finishLive(c.id, r))}><Flag size={14} /> إنهاء</button>}
           {c.status === 'finished' && hasPerm(s, 'comp.results.publish') && <AsyncButton className="btn sm pri" busy="بننشر" onRun={() => st.publishLive(c.id)} onDone={t}><Send size={14} /> انشر النتايج</AsyncButton>}
           {!['finished', 'published', 'cancelled', 'archived'].includes(c.status) && hasPerm(s, 'comp.cancel') && <button className="btn sm danger" onClick={() => reason('إلغاء المسابقة', (r) => st.cancelLive(c.id, r))}><Ban size={14} /> إلغاء</button>}
-          {['published', 'cancelled', 'finished'].includes(c.status) && <AsyncButton className="btn sm sec" busy="بنأرشف" onRun={() => st.archiveLive(c.id)} onDone={t}><Archive size={14} /> أرشفة</AsyncButton>}
-          <AsyncButton className="btn sm sec" busy="بننسخ" onRun={() => st.duplicateLive(c.id)} onDone={(r) => { t(r); if (r.ok) nav.go('c-live-edit', r.data) }}><Copy size={14} /> نسخة</AsyncButton>
+          {['published', 'cancelled', 'finished'].includes(c.status) && hasPerm(s, 'comp.manage') && <AsyncButton className="btn sm sec" busy="بنأرشف" onRun={() => st.archiveLive(c.id)} onDone={t}><Archive size={14} /> أرشفة</AsyncButton>}
+          {hasPerm(s, 'comp.manage') && <AsyncButton className="btn sm sec" busy="بننسخ" onRun={() => st.duplicateLive(c.id)} onDone={(r) => { t(r); if (r.ok) nav.go('c-live-edit', r.data) }}><Copy size={14} /> نسخة</AsyncButton>}
         </div>
-        {c.results && <Section title="النتايج (للمسابقة دي بس — مفيش ترتيب دائم)"><div className="card" style={{ padding: '4px 10px' }}>
+        {c.results && !hasPerm(s, 'comp.results') && hasPerm(s, 'comp.results.aggregate') && <Section title="النتايج مجمّعة (من غير أسماء)"><div className="card stack" style={{ gap: 4 }} aria-label="نتايج مجمعة">{(() => { const real = c.results!.filter((r) => !r.sim); const avg = real.length ? (real.reduce((a, r) => a + r.correct, 0) / real.length).toFixed(1) : '0'; return <><span className="small">مشاركين حقيقيين: {real.length}</span><span className="small">متوسط الإجابات الصح: {avg} من {c.questions.length}</span><span className="small">عدد الفايزين: {real.filter((r) => r.winner).length}</span></> })()}</div></Section>}
+        {c.results && hasPerm(s, 'comp.results') && <Section title="النتايج (للمسابقة دي بس — مفيش ترتيب دائم)"><div className="card" style={{ padding: '4px 10px' }}>
           <div className="lv-res h"><span>#</span><span>الاسم</span><span>صح</span><span>الوقت</span><span>نقط</span><span>توكن</span></div>
           {!c.results.some((r) => !r.sim && r.rank === 1 && r.correct > 0) && <Warn tone="info">مفيش فايز: محدش من المشاركين الحقيقيين جاوب إجابة صح.</Warn>}
           {c.results.map((r) => <div key={r.memberId} className="lv-res"><span>{r.sim ? 'ت' + r.rank : r.rank}</span><span>{r.name}{r.sim && <Badge tone="mute">تجريبي</Badge>}</span><span>{r.correct}/{c.questions.length - (c.invalid?.length ?? 0) - Object.keys(c.run?.skips ?? {}).length}</span><span>{(r.totalMs / 1000).toFixed(1)}ث</span><span>{r.points}</span><span>{r.sim ? '—' : r.reward}</span></div>)}
         </div>
+          {c.status === 'published' && !c.winnersPublic && hasPerm(s, 'comp.winners.publish') && <AsyncButton className="btn sm pri" busy="بنعلن" onRun={() => st.publishWinners(c.id)} onDone={(r) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>اعلن الفايزين (بموافقتهم)</AsyncButton>}
+          {c.winnersPublic && <Badge tone="ok">الفايزين اتعلنوا</Badge>}
           {hasPerm(s, 'comp.regrade') && <button className="btn sm sec" style={{ marginTop: 8 }} onClick={() => ui.sheet({ title: 'إعادة التصحيح', body: <LiveRegrade id={c.id} /> })}><RotateCcw size={14} /> إعادة تصحيح سؤال</button>}
         </Section>}
         <TeamsPanel c={c} />
         {c.results && <QuestionAnalytics c={c} />}
         <button className="btn sm sec" onClick={() => nav.go('c-live-split', c.id)}>عرض مقسوم: المضيف ومشاركين (محاكاة)</button>
-        <Section title={`المشاركين (${joins.length})`}><div className="card stack" style={{ gap: 4 }}>{joins.length ? joins.map((j) => <span key={j.memberId} className="small row" style={{ gap: 6 }}>{j.sim ? j.name : s.members.find((m) => m.id === j.memberId)?.name}{j.sim && <Badge tone="mute">تجريبي</Badge>}</span>) : <span className="tiny mute">لسه محدش دخل</span>}</div></Section>
+        {!(hasPerm(s, 'comp.results') || hasPerm(s, 'comp.host') || hasPerm(s, 'comp.manage')) ? <Section title={`المشاركين (${joins.length})`}><span className="tiny mute">الأسماء مخفية — صلاحيتك على النتايج المجمّعة بس.</span></Section> :         <Section title={`المشاركين (${joins.length})`}><div className="card stack" style={{ gap: 4 }}>{joins.length ? joins.map((j) => <span key={j.memberId} className="small row" style={{ gap: 6 }}>{j.sim ? j.name : s.members.find((m) => m.id === j.memberId)?.name}{j.sim && <Badge tone="mute">تجريبي</Badge>}</span>) : <span className="tiny mute">لسه محدش دخل</span>}</div></Section>}
         <Section title="السجل"><div className="card stack" style={{ gap: 3 }}>{c.log.slice(0, 12).map((l, i) => <span key={i} className="tiny">{l.at.replace('T', ' ').slice(0, 16)} — {l.what}</span>)}</div></Section>
         <p className="tiny mute">العرض ده محاكاة على نفس الجهاز بساعة مشتركة. في التطبيق الحقيقي السيرفر هو اللي بيملك الوقت وحالة المسابقة، وكل الأجهزة بتتزامن معاه.</p>
       </div>
@@ -343,7 +346,7 @@ function LivePlay({ id }: { id: string }) {
   )
 }
 function LiveResultView({ c }: { c: LiveComp }) {
-  const { s } = useStore()
+  const st = useStore(); const { s } = st; const ui = useUI()
   const r = c.results?.find((x) => x.memberId === s.userId)
   const [k, setK] = useState(0)
   if (!r) return <Warn tone="info">ما شاركتش في المسابقة دي.</Warn>
@@ -356,7 +359,9 @@ function LiveResultView({ c }: { c: LiveComp }) {
       : winner ? <div className="lv-center"><Trophy size={44} className="gold" /><b>مبروك! إنت الفايز</b>{r.reward > 0 && <span className="small">{r.reward} توكن اتضافت لمحفظتك</span>}</div>
       : <div className="lv-center"><Heart size={38} className="gold" /><b>{L.ENCOURAGE}</b>{r.reward > 0 && <span className="small">{r.reward} توكن للمشاركة اتضافت لمحفظتك</span>}</div>}
     <div className="card stack" style={{ gap: 4 }}><span className="small">إجاباتك الصح: <b>{r.correct} من {total}</b></span><span className="small">نقطك: {r.points} (النقط للعرض بس، مش توكن)</span>{r.rank <= 3 && r.correct > 0 && <span className="small">المركز: {r.rank}{winners.length > 1 && r.rank === 1 ? ' (مشترك)' : ''}</span>}</div>
-    {winners.length > 0 && <div className="card stack" style={{ gap: 4 }}><b className="small">الفايزين</b>{winners.map((w) => <span key={w.memberId} className="small row" style={{ gap: 6 }}><Trophy size={13} className="gold" /> {w.name}{w.sim && <Badge tone="mute">تجريبي</Badge>}</span>)}</div>}
+    {winner && <div className="row between card"><span className="small">اظهر اسمي في إعلان الفايزين</span><Switch label="اظهر اسمي في إعلان الفايزين" on={!!c.winnerConsent?.[s.userId]} onChange={(v) => { const x = st.setWinnerConsent(c.id, v); ui.toast(x.msg, x.ok ? 'ok' : 'err') }} /></div>}
+    {c.winnersPublic && winners.length > 0 && <div className="card stack" style={{ gap: 4 }} aria-label="إعلان الفايزين"><b className="small">الفايزين</b>{winners.map((w) => <span key={w.memberId} className="small">{w.memberId === s.userId || c.winnerConsent?.[w.memberId] ? w.name : 'فايز (الاسم مخفي)'}</span>)}</div>}
+    {!c.winnersPublic && <span className="tiny mute">نتيجتك ليك إنت بس. أسماء الفايزين بتظهر لو اتعلنت وبموافقتهم.</span>}
   </div>
 }
 function Celebration({ c, reward, shared, onReplay }: { c: LiveComp; reward: number; shared: boolean; onReplay: () => void }) {

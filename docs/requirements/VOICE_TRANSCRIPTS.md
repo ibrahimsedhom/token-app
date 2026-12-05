@@ -16,3 +16,45 @@ Requirements that the specifications themselves attribute to the voice messages 
 
 ## Action requested from the Product Owner
 If a written transcript exists, please send it so it can be stored here verbatim.
+
+
+---
+
+## Source-derived summary supplied by the Product Owner (§199, 0.12.0)
+
+> Copied verbatim from §199 of `EXTENSION_196_220.md`. The Product Owner states it is "a faithful requirement summary,
+> not a claimed verbatim audio transcript". The audio transcripts themselves are still not stored.
+
+## 199. Recover Both Original Audio Requirements
+
+Archive the following source-derived requirement summary.
+
+Audio requirement 1:
+
+The exception switch must exist inside the member's own profile, not only inside each trip configuration.
+
+Audio requirement 2:
+
+Some members serve in another church meeting at the same time as their regular meeting. They cannot attend and earn sufficient attendance tokens.
+
+These members must not be excluded from trips merely because the trip requires a 25% token contribution or attendance eligibility.
+
+The approved member exception allows them to book with zero mandatory tokens and pay the entire event price in cash.
+
+Required behavior:
+
+- Profile-level exception.
+- Automatic application to eligible bookings.
+- Zero mandatory token contribution.
+- Full cash payment.
+- Normal payment approval.
+- No fabricated attendance.
+- No fabricated rewards.
+- No automatic wallet deduction.
+- Historical booking protection.
+- Other booking restrictions remain active.
+
+Keep voluntary token contribution configurable and off by default unless approved.
+
+The above is a faithful requirement summary, not a claimed verbatim audio transcript.
+

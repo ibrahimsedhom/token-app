@@ -1,18 +1,267 @@
 # Addendum — Sections 84–101 (Mobile architecture & integrations)
 
-> **Status: original text NOT recovered.**
+> **Status: consolidated restatement supplied by the Product Owner in §198 (0.12.0). The exact original text is still NOT recovered.**
+> The text below is copied verbatim from §198 of `EXTENSION_196_220.md`. The Product Owner labels it
+> "a consolidated restatement, not a verbatim copy of the missing original document". If the original text is found,
+> it will be archived here verbatim next to this restatement and compared with it (§101).
 
-The original text of sections 84–101 is not among the documents available in this working session (the uploaded attachments contain sections 1–83, 102–115, 116–135, 136–160 and 161–195, plus the original PDF requirements). It was probably sent as an inline chat message; the chat-history tools available here could not retrieve it. It is **not reconstructed** here to avoid fabricating the Product Owner's words.
+## Earlier evidence (unchanged)
+- Addendum 102–115 (§102) names "Flutter, Shorebird, Google Maps, Central Data Management, Bulk Onboarding, WhatsApp and Push Notifications sections 84–101".
 
-## What is known from other authoritative documents
-- Addendum 102–115 (§102) lists "Flutter, Shorebird, Google Maps, Central Data Management, Bulk Onboarding, WhatsApp and Push Notifications sections 84–101" and says they "must remain part of the complete product specification and must not be forgotten" (see `ADDENDUM_102_115.md`, lines 14–18 and 561–566).
-- Section titles as used in the 0.8.0–0.10.0 coverage table (team wording, not original text):
-  - 84–86 Flutter, Shorebird and release management
-  - 87–89 Addresses, Google Maps and visit location
-  - 90–95 Central data management, bulk onboarding and account provisioning
-  - 96–98 Bulk WhatsApp invitations and exports
-  - 99–101 Firebase notifications and settings
-- §136–160 (§137, §147–156) and §161–195 (§164, §176, §193) restate the main requirements of this range.
+---
 
-## Action requested from the Product Owner
-Please re-send the original text of sections 84–101 (a copy of the message or a file) so it can be stored here verbatim.
+## 198. Restore the Missing Mobile Architecture Requirements §§84–101
+
+The following is the recovered requirements scope from the Product Owner's previous mobile architecture discussion.
+
+This section is a consolidated restatement, not a verbatim copy of the missing original document.
+
+### §84 — Project continuity
+
+Continue the design-first approach.
+
+Preserve all existing functionality and the existing Artifact.
+
+### §85 — Future mobile architecture
+
+The final application will use Flutter and Dart for both Android and iOS from a shared codebase.
+
+Future production integrations:
+
+- Shorebird Code Push.
+- Firebase Cloud Messaging.
+- Apple Push Notification Service.
+- Google Maps Platform.
+- WhatsApp Business Cloud API.
+- Central Backend API.
+- Central Database.
+- Private media storage.
+
+Backend framework and database engine are not yet approved.
+
+### §86 — Native mobile UX
+
+Design for Android and iOS.
+
+Include:
+
+- Arabic RTL.
+- Safe areas.
+- Mobile navigation.
+- Bottom sheets.
+- Native-style forms.
+- Keyboard-aware inputs.
+- Back navigation.
+- Pull-to-refresh.
+- Light, dark and system themes.
+- Offline states.
+- Device permissions.
+- Tablet support.
+- Deep linking.
+
+### §87 — Shorebird OTA updates
+
+Design eligible Dart code updates without requiring a new store release for every compatible change.
+
+Distinguish OTA patches from native or store-required updates.
+
+Include checking, downloading, ready, restart, failure, retry, offline, optional update and minimum supported version states.
+
+Never interrupt an active competition, attendance operation, payment submission or unsaved form.
+
+### §88 — Release management
+
+Provide a technical release management screen.
+
+Include:
+
+- Android release.
+- iOS release.
+- Build number.
+- Patch number.
+- Release notes.
+- Minimum supported version.
+- Deployment environment.
+- Distribution status.
+- Patch history.
+- Rollback status where supported.
+
+Do not grant production publishing permissions to ordinary service administrators.
+
+### §89 — Structured addresses
+
+Support member and servant addresses:
+
+- Country.
+- Governorate.
+- City.
+- District.
+- Street.
+- Building.
+- Floor.
+- Apartment.
+- Landmark.
+- Postal code.
+- Additional notes.
+
+Allow configurable required fields.
+
+Allow text-only addresses when coordinates are unavailable.
+
+### §90 — Google Maps
+
+Provide a complete location picker:
+
+- Address search.
+- Search suggestions.
+- Current location with explicit permission.
+- Map pin.
+- Drag pin.
+- Paste Google Maps link.
+- Latitude and longitude.
+- Formatted address.
+- Place ID where available.
+- Reverse geocoding.
+- Open in Google Maps.
+- Navigation.
+
+Provide permission-denied, unavailable GPS, offline, invalid address, invalid link, loading and retry states.
+
+Support members, servants, churches, event venues and trip destinations.
+
+### §91 — Pastoral visit locations
+
+Authorized servants may use assigned members' locations for legitimate pastoral visits.
+
+Support scheduling visits, navigation, contact, outcomes and follow-up.
+
+No continuous tracking.
+
+No background tracking.
+
+No unauthorized map containing children's home locations.
+
+Audit sensitive location access.
+
+### §92 — Central data management
+
+The production database is the authoritative source of all records.
+
+Excel is not the operational database.
+
+Support approved existing database migration and structured data onboarding.
+
+Do not require Excel as the primary onboarding method.
+
+### §93 — Bulk onboarding
+
+Provide field mapping, preview, validation, duplicate detection, Arabic normalization, phone normalization, correction and import results.
+
+Do not silently overwrite records.
+
+Support controlled insert and update policies.
+
+A shared guardian phone number is not sufficient evidence of duplicate children.
+
+### §94 — Organizational assignment
+
+Support bulk assignment to families, classes, service years and responsible servants.
+
+Respect the established hierarchy.
+
+Family and service are the same entity.
+
+Prevent unauthorized cross-family assignments.
+
+### §95 — Bulk account provisioning
+
+Generate unique usernames and activation invitations for:
+
+- One member.
+- Selected members.
+- A class.
+- A family.
+- All eligible members.
+
+Do not recreate existing accounts.
+
+Preserve balances and history.
+
+Never expose or export existing passwords.
+
+### §96 — WhatsApp invitations
+
+Support personalized account activation and password reset messages.
+
+Include username, recipient name, church name, family, class, activation or reset link, expiry and app download links.
+
+Use secure single-use links.
+
+Support authorized individual and bulk actions.
+
+### §97 — WhatsApp distribution center
+
+Support filters, recipient selection, consent checks, preview, confirmation, retry and status tracking.
+
+Distinguish:
+
+- Prepared.
+- Opened in WhatsApp.
+- Queued.
+- Sent.
+- Delivered.
+- Read.
+- Failed.
+- Expired.
+
+Opening WhatsApp does not prove sending or delivery.
+
+Real automated bulk delivery is deferred to production.
+
+### §98 — Data export
+
+Support authorized filtered exports, including CSV, Excel where appropriate, printable PDF and structured migration formats.
+
+Never export plaintext passwords, password hashes, activation secrets or unnecessary sensitive information.
+
+Provide field selection, row counts and export auditing.
+
+### §99 — Firebase notifications
+
+Design Android FCM and iOS FCM/APNs notifications.
+
+Include:
+
+- Permission requests.
+- Notification preferences.
+- Notification center.
+- Unread badges.
+- Sounds.
+- Deep links.
+- Multiple devices.
+- Device revocation.
+
+Support attendance, token rewards, competitions, reading plans, trips, bookings, approvals, announcements and application updates.
+
+Revalidate authorization when opening a notification.
+
+Do not display sensitive information on lock-screen previews.
+
+### §100 — Settings integration
+
+Integrate address, location, import, export, account provisioning, WhatsApp, notification, device and application update settings into the central settings center.
+
+Every setting must affect actual prototype behavior where applicable.
+
+Do not create decorative settings.
+
+### §101 — Acceptance coverage
+
+Map all recovered requirements to screens, permissions and tests.
+
+Demonstrate individual and bulk onboarding, location privacy, secure invitations, notification deep links, OTA simulation, update errors and preservation of active critical operations.
+
+Do not claim that simulated external integrations are production-ready.
+
+If the exact original §§84–101 text becomes available, archive it verbatim and compare it with this consolidated restatement.
+

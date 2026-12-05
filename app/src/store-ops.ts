@@ -163,7 +163,10 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
     /* ----- bulk account provisioning: usernames + single-use expiring activation links (no plaintext passwords) ----- */
     provisionAccounts: (memberIds: string[], reissue = false): Result => {
       const st = cur(); if (!hasPerm(st, 'accounts.bulk.provision')) return { ok: false, msg: 'مش من صلاحياتك' }
-      const ids = memberIds.filter((id) => hasPerm(st, 'accounts.bulk.provision', { memberId: id }))
+      // all-or-nothing (§201/§216): an unauthorized member in the batch refuses the whole batch instead of being dropped silently
+      const bad = memberIds.filter((id) => !hasPerm(st, 'accounts.bulk.provision', { memberId: id }))
+      if (bad.length) return { ok: false, msg: `${bad.length} من المختارين برا صلاحيتك — شيلهم وكمّل`, data: { refused: bad } }
+      const ids = memberIds
       if (!ids.length) return { ok: false, msg: 'اختار مخدومين من نطاقك' }
       return mut((d) => {
         let made = 0, skipped = 0

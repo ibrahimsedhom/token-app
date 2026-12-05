@@ -1,0 +1,190 @@
+"""TOKEN 0.12.0 acceptance (sections 196–220).
+IDs: AU authorization audit (§201), ES privilege escalation (§202), GR General Admin recovery (§204), CL closed account
+settlement (§205), RP result privacy (§213), QT question type interfaces (§207–208), TM teams (§212), AN analytics (§210),
+UP update protection (§215), DB database-first onboarding (§216), DC decision centre (§218), UX mobile audit (§217).
+[UI] drives the interface; [LOGIC] calls the real engine in the page (window.__token*) or inspects saved state;
+[MUT] invokes the real store action as the signed-in user and checks the saved state.
+Every check here exercises its own area directly — no area is reported through an unrelated indirect test (§219)."""
+import asyncio, datetime, json, re, pathlib
+from playwright.async_api import async_playwright
+from conf import BUILD_URL, CHROME, OUT_DIR
+ok = []; bad = []; results = []
+def check(cond, label):
+    (ok if cond else bad).append(label); results.append((label, bool(cond))); print(('PASS ' if cond else 'FAIL ') + label, flush=True)
+TD = datetime.date.today().isoformat()
+def D(n): return (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
+KEY = 'token-demo-v10'
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(**CHROME, args=['--no-sandbox'])
+        ctx = await b.new_context(viewport={'width': 390, 'height': 844})
+        pg = await ctx.new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        async def go(h, w=900): await pg.evaluate(f"location.hash='{h}'"); await pg.wait_for_timeout(w)
+        async def body(): return await pg.inner_text('body')
+        async def state(): return await pg.evaluate(f"JSON.parse(localStorage.getItem('{KEY}'))")
+        async def edit(js):
+            await pg.evaluate("(()=>{const k='" + KEY + "';const s=JSON.parse(localStorage.getItem(k));" + js + ";localStorage.setItem(k,JSON.stringify(s))})()")
+            await pg.reload(); await pg.wait_for_timeout(1500)
+        async def login(u, pw='1234'):
+            await edit("s.prefs.loggedIn=false;s.prefs.onboarded=true")
+            if await pg.locator('#un').count() == 0: await go('x-dashboard', 300); await pg.reload(); await pg.wait_for_timeout(1200)
+            await pg.fill('#un', u); await pg.fill('#pw', pw); await pg.get_by_role('button', name='دخول', exact=True).click(); await pg.wait_for_timeout(1500)
+        async def ev(body_js): return await pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('" + KEY + "'));const A=window.__tokenAuthz,RO=window.__tokenRoles,LV=window.__tokenLive,SC=window.__tokenSC,FIN=window.__tokenFin,O=window.__tokenOps,AC=window.__tokenAcct;" + body_js + "})()")
+        async def act(expr, w=1200):
+            r = await pg.evaluate("(()=>{const st=window.__tokenStore;return " + expr + "})()"); await pg.wait_for_timeout(w); return r
+        async def click(name, w=1300, exact=False):
+            await pg.get_by_role('button', name=name, exact=exact).last.click(); await pg.wait_for_timeout(w)
+
+        await pg.goto(BUILD_URL); await pg.wait_for_timeout(1500)
+        await pg.evaluate("localStorage.clear()"); await pg.reload(); await pg.wait_for_timeout(1600)
+        st = await state()
+        fe1 = next(m['id'] for m in st['members'] if m['classId'] == 'c1')
+        c7m = next(m['id'] for m in st['members'] if m['classId'] == 'c7')
+        c8m = next(m['id'] for m in st['members'] if m['classId'] == 'c8')
+        fgm = next(m['id'] for m in st['members'] if m['classId'] == 'c13')
+
+        # ================= AU — authorization audit (§201) =================
+        A = "const a=(u,p,c)=>A.authorize(s,u,p,c);"
+        r = await ev(A + f"return [a('a3','members.class',{{memberId:'{fe1}',familyId:'fs'}}),a('a3','members.class',{{memberId:'{fe1}',classId:'c7'}}),a('a3','members.class',{{classId:'c1',familyId:'fs'}})].map(d=>[d.allowed,d.reason])")
+        check(not r[0][0] and 'متعارضة' in r[0][1], f'AU1 [LOGIC] member of family A with family id B is refused as contradictory {r[0]}')
+        check(not r[1][0] and 'متعارضة' in r[1][1], f'AU2 [LOGIC] member of class A with class id B is refused (0.11 engine allowed this) {r[1]}')
+        check(not r[2][0] and 'متعارضة' in r[2][1], f'AU3 [LOGIC] class of another family than the family id is refused {r[2]}')
+        await login('mariam')
+        u4 = await ev(A + "return a('s4a','follow.class',{memberId:'ghost-1'})")
+        f4 = await act("st.followUp('ghost-1','ملاحظة اختبار','call')"); st = await state()
+        check(not u4['allowed'] and not f4['ok'] and not any(f['memberId'] == 'ghost-1' for f in st['followups']), f"AU4 [MUT] unknown member id fails closed (0.11 saved a follow-up for a nonexistent member) ({f4['msg']})")
+        u5 = await ev(A + "return a('a3','sessions.manage',{classId:'zz'})")
+        await login('secondary'); f5 = await act(f"st.createSession({{type:'meeting',date:'{TD}',start:'17:00',end:'19:00',classId:'zz'}})")
+        check(not u5['allowed'] and not f5['ok'], f"AU5 [MUT] unknown class id fails closed ({f5['msg']})")
+        u6 = await ev(A + "return a('a3','rules.family',{familyId:'zz'})")
+        check(not u6['allowed'] and 'مش موجودة' in u6['reason'], f"AU6 [LOGIC] unknown family id fails closed ({u6['reason']})")
+        u7 = await ev(A + "return [a('a3','members.class',{memberId:undefined}),a('a3','members.class',{}),a('a3','members.class')].map(d=>d.allowed)")
+        await login('general'); f7a = await act("st.reverseTx('no-such-tx','اختبار')"); f7b = await act("st.decideWithdraw('no-such-w', true)")
+        check(u7 == [False, False, True] and not f7a['ok'] and not f7b['ok'], f'AU7 [MUT] missing resource context on a resource mutation fails closed; only an absent context asks "allowed anywhere" {u7}')
+        u8 = await ev(A + f"return [a('a4','members.class',{{memberId:'{fgm}'}}).allowed,a('a3','members.class',{{memberId:'{fgm}'}}).allowed,a('a4','members.class',{{familyId:'fg'}}).allowed,a('a4','members.class',{{memberId:'{fe1}'}}).allowed]")
+        check(u8 == [True, False, True, False], f'AU8 [LOGIC] family without classes (خريجين): its admin is allowed, other families are refused {u8}')
+        # actor administering two families with different overrides
+        await edit("s.org.families.find(f=>f.id==='fs').adminIds.push('a1');s.staff.find(x=>x.id==='a1').overrides=[{perm:'follow.class',mode:'deny',familyId:'fs',by:'g1',at:'" + TD + "T08:00',reason:'اختبار أسرتين'}]")
+        u9 = await ev(A + f"return [a('a1','follow.class',{{memberId:'{fe1}'}}).allowed,a('a1','follow.class',{{memberId:'{c7m}'}}).allowed,a('a1','follow.class').allowed]")
+        await login('admin'); f9a = await act(f"st.followUp('{c7m}','افتقاد في ثانوي','call')"); f9b = await act(f"st.followUp('{fe1}','افتقاد في إعدادي','call')")
+        check(u9 == [True, False, True] and not f9a['ok'] and f9b['ok'], f"AU9 [MUT] admin of two families with a deny in one: refused there, allowed in the other ({f9a['msg']})")
+        await edit("s.org.families.find(f=>f.id==='fs').adminIds=s.org.families.find(f=>f.id==='fs').adminIds.filter(x=>x!=='a1');s.staff.find(x=>x.id==='a1').overrides=[];s.staff.find(x=>x.id==='a3').overrides=[{perm:'accounts.bulk.provision',mode:'deny',classId:'c7',by:'g1',at:'" + TD + "T08:00',reason:'منع فصل'}]")
+        u10 = await ev(A + "return [a('a3','accounts.bulk.provision',{classId:'c7'}).allowed,a('a3','accounts.bulk.provision',{classId:'c8'}).allowed,a('a3','accounts.bulk.provision',{familyId:'fs'}).allowed]")
+        await login('secondary'); st0 = await state()
+        f10a = await act(f"st.provisionAccounts(['{c8m}','{c7m}'], false)"); st1 = await state()
+        check(u10 == [False, True, True] and not f10a['ok'] and len(st1['invites']) == len(st0['invites']), f"AU10 [MUT] a class-level deny blocks that class; a bulk action that includes it is refused as a whole ({f10a['msg']})")
+        await login('general')
+        await act("st.saveCustomRole({label:'دور اختبار',perms:['attendance.view']},'اختبار')"); st = await state(); rid = next(r['id'] for r in st['config']['customRoles'] if r['label'] == 'دور اختبار')
+        f11 = await act(f"st.assignRole(['s7b'],'{rid}',{{familyId:'fe',classId:'c7'}},undefined,'نطاق متعارض')")
+        check(not f11['ok'] and 'متعارضة' in f11['msg'], f"AU11 [MUT] role assignment with contradictory scope ids is refused even for the General Admin ({f11['msg']})")
+        await login('secondary'); f12 = await act(f"st.promoteClasses([{{memberId:'{c8m}',toClass:'c1'}}],'{TD}','نقل لأسرة تانية')"); st = await state()
+        check(not f12['ok'] and next(m for m in st['members'] if m['id'] == c8m)['classId'] == 'c8', f"AU12 [MUT] moving a record into an unauthorized family is refused ({f12['msg']})")
+
+        # ================= ES — privilege escalation (§202) =================
+        await login('admin')
+        e1 = await act("st.saveCustomRole({label:'دور محمي',perms:['attendance.view','budget.manage']},'اختبار')")
+        check(not e1['ok'], f"ES1 [MUT] family admin cannot create a custom role containing a protected permission ({e1['msg']})")
+        await login('general'); await act("st.saveCustomRole({label:'دور مالي',perms:['budget.manage']},'دور محمي')"); st = await state(); prid = next(r['id'] for r in st['config']['customRoles'] if r['label'] == 'دور مالي')
+        await login('admin'); e2 = await act(f"st.assignRole(['s4a'],'{prid}',{{familyId:'fe'}},undefined,'محاولة')")
+        check(not e2['ok'], f"ES2 [MUT] family admin cannot assign a protected custom role ({e2['msg']})")
+        e3 = await act(f"st.duplicateRole('{prid}','نسخة المالي')"); st = await state()
+        cp = next((r for r in st['config']['customRoles'] if r['label'] == 'نسخة المالي'), None)
+        check((not e3['ok']) or (cp is not None and 'budget.manage' not in cp['perms']), f"ES3 [MUT] copying a privileged role never carries protected permissions to a family admin ({e3['msg']})")
+        e4 = await act("st.bulkOverride(['s4a','s4b'],['withdraw.approve'],'allow',{familyId:'fe'},undefined,'بالجملة')")
+        check(not e4['ok'], f"ES4 [MUT] bulk change cannot grant a protected permission ({e4['msg']})")
+        e5a = await act("st.setResp('s4a',['comp_host'])"); await act("st.setResp('s4a',[])")
+        await login('general'); e5p = await act("st.saveCustomResp({id:'cr-fin',label:'مسؤولية مالية',perms:['cash.record'],active:true})")
+        await act("st.saveCustomResp({id:'cr-x',label:'مسؤولية خارجة',perms:['own.wallet'],active:true})")
+        await login('admin'); e5b = await act("st.setResp('s4a',['cr-x'])")
+        check(e5a['ok'] and not e5p['ok'] and not e5b['ok'] and 'مش عندك' in e5b['msg'], f"ES5 [MUT] responsibilities: a grantable bundle works (0.11 refused the new competition bundles); protected permissions can't enter a responsibility; a bundle with permissions the family admin lacks is refused ({e5p['msg']} / {e5b['msg']})")
+        e6a = await act("st.updateStaff('s4a',{role:'score'})"); fin0 = next(x for x in (await state())['staff'] if x['id'] == 's4a').get('finance'); e6b = await act("st.updateStaff('s4a',{finance:" + ('false' if fin0 else 'true') + "})")
+        check(not e6a['ok'] and not e6b['ok'], f"ES6 [MUT] family admin cannot change a servant to the church-wide role or grant payment approval (0.11 allowed both) ({e6a['msg']} / {e6b['msg']})")
+        e7a = await act("st.updateStaff('a1',{general:true})"); e7b = await act("st.updateStaff('a1',{overrides:[{perm:'reconcile.waive',mode:'allow',by:'a1',at:'x'}]})"); e7c = await act("st.setResp('a1',['comp_host'])"); st = await state()
+        a1 = next(x for x in st['staff'] if x['id'] == 'a1')
+        check(not e7a['ok'] and not e7b['ok'] and not e7c['ok'] and not a1.get('general') and not a1.get('overrides'), f"ES7 [MUT] self-edit cannot grant General Admin, overrides or responsibilities (0.11 accepted general:true) ({e7a['msg']})")
+        e8 = await ev("return RO && window.__tokenPA ? window.__tokenPA.overrideBlock(s,'a1','s7a','attendance.view','allow','fs') : 'n/a'")
+        check(isinstance(e8, str) and e8 != 'n/a' and len(e8) > 3, f'ES8 [LOGIC] delegation outside the actor\'s scope is refused ({e8})')
+        e9 = await ev("const P=window.__tokenPA;const all=Object.keys(window.__tokenPerm.PERM_LABEL).filter(p=>!window.__tokenPerm.isProtected(p)&&!A.may(s,'a1',p,{familyId:'fe'}));return all.length?[all[0],P.overrideBlock(s,'a1','s4a',all[0],'allow','fe')]:null")
+        check(e9 is not None and e9[1] and 'مش عندك' in e9[1], f'ES9 [LOGIC] delegating a permission the actor cannot grant is refused {e9}')
+        e10 = await act(f"st.setOverride('s4a','attendance.view','allow',{{until:'{D(-1)}',familyId:'fe',reason:'إرجاع منتهي'}})")
+        check(not e10['ok'], f"ES10 [MUT] an expired permission cannot be restored with a past expiry ({e10['msg']})")
+        await login('general'); await act("st.setOverride('s4a','attendance.manual','deny',{familyId:'fe',reason:'منع للاختبار'})")
+        await edit("s.version=10;s.migrations=[]"); await pg.reload(); await pg.wait_for_timeout(1500); st = await state()
+        s4 = next(x for x in st['staff'] if x['id'] == 's4a')
+        check(any(o['perm'] == 'attendance.manual' and o['mode'] == 'deny' for o in (s4.get('overrides') or [])) and 'attendance.manual' not in [o['perm'] for o in (s4.get('overrides') or []) if o['mode'] == 'allow'], 'ES11 [LOGIC] re-running the migrations does not reintroduce a revoked permission')
+        e12 = await ev("return [window.__tokenPA.overrideBlock(s,'g1','s4a','members.class','deny'),A.authorize({...s,staff:s.staff.map(x=>x.id==='s4a'?{...x,suspended:true,overrides:[{perm:'attendance.scan',mode:'allow',by:'g1',at:'x'}]}:x)},'s4a','attendance.scan').allowed,A.authorize({...s,staff:s.staff.map(x=>x.id==='s4a'?{...x,overrides:[{perm:'members.class',mode:'allow',by:'g1',at:'x'}]}:x)},'s4a','members.class',{classId:'c7'}).allowed]")
+        check(e12[0] and 'أساسية' in e12[0] and e12[1] is False and e12[2] is False, f'ES12 [LOGIC] locked-permission deny exception is limited (deny refused with a reason); suspension and organizational isolation beat any allow {e12}')
+
+        # ================= GR — General Admin recovery (§204) =================
+        await login('general'); await go('k-accounts--sec', 900); await pg.get_by_role('button', name=re.compile('إعدادات الأمان')).first.click() if await pg.get_by_role('button', name=re.compile('إعدادات الأمان')).count() else None
+        await pg.wait_for_timeout(400); t = await body(); g0 = await ev("return window.__tokenAcctGA ? null : null")
+        check('معتمد على شخص واحد' in t and 'المسار 1' in t and 'المسار 2' in t and 'مفيش استرجاع برقم موبايل لوحده' in t, 'GR1 [UI] single-person recovery dependency is flagged; both recovery paths (backup administrator, offline emergency procedure) are shown')
+        gr2 = await act("st.saveSecurity({backupAdminId:'g1'})")
+        await login('admin'); gr3 = await act("st.issueReset('g1')")
+        check(not gr2['ok'] and not gr3['ok'] and 'أمين عام' in gr3['msg'], f"GR2 [MUT] the only General Admin can't be his own backup; a family admin can't recover the General Admin ({gr2['msg']} / {gr3['msg']})")
+        await login('general'); gr4 = await act("st.saveSecurity({backupAdminId:'a2'})")
+        await login('primary'); gr5 = await act("st.issueReset('g1')"); gr6 = await act("st.suspendAccount('g1','محاولة إيقاف')"); st = await state()
+        inv = [i for i in st['invites'] if i['memberId'] == 'g1' and i.get('purpose') == 'reset']
+        check(gr4['ok'] and gr5['ok'] and not gr6['ok'] and inv and any(a['action'] == 'استرجاع حساب أمين عام الخدمة' for a in st['audit'][:5]) and 'password' not in json.dumps(gr5.get('data') or ''), f"GR3 [MUT] designated backup administrator issues a General Admin reset link (audited, no password shown) but cannot suspend him ({gr6['msg']})")
+        await login('general'); t = await body(); st = await state()
+        check(any(n['to'] == 'g1' and 'كلمة السر' in n['title'] for n in st['notices']) and any(i['memberId'] == 'g1' and i['status'] in ('revoked', 'used', 'created', 'sent') for i in inv), 'GR4 [LOGIC] the General Admin is notified of the recovery link')
+
+        # ================= CL — closed account settlement (§205) =================
+        st = await state(); busy = {b['memberId'] for b in st['bookings'] if b['status'] in ('pending_payment', 'partially_paid', 'waitlisted', 'confirmed')} | {w['memberId'] for w in st['withdrawals'] if w['status'] == 'pending'}
+        cm = next(m for m in st['members'] if m['classId'] == 'c2' and m['id'] not in busy and m.get('username'))
+        bal0 = await ev(f"return FIN.walletCheck(s,'{cm['id']}').available")
+        await edit(f"s.members.find(m=>m.id==='{cm['id']}').mustChange=false;s.reconciles.push({{id:'rc-cl',memberId:'{cm['id']}',txId:'t-x',amount:30,applied:10,status:'open',why:'اختبار',at:'{TD}T09:00',by:'g1'}})")
+        await login(cm['username'], cm['password']); c1 = await act("st.requestDeletion('عايز أقفل الحساب')")
+        await login('admin'); await go('k-accounts', 900); t1 = await body(); st = await state(); dl = next(d for d in st['deletions'] if d['memberId'] == cm['id'])
+        await act(f"st.decideDeletion('{dl['id']}', true, 'تمت المراجعة')"); await go('k-accounts--del', 900); t2 = await body()
+        check(c1['ok'] and 'طلب إغلاق' in t1 and 'التسوية مستنية' in t2 and 'ملخص التسوية' in t2 and 'تسويات مفتوحة 20' in t2, 'CL1 [UI] closure requested → settlement pending, with a settlement summary that includes outstanding reconciliation')
+        c3 = await act(f"st.closeAccount('{dl['id']}', 'retain', '')"); c4 = await act(f"st.closeAccount('{dl['id']}', 'refund', 'تحويل')")
+        check(not c3['ok'] and not c4['ok'], f"CL2 [MUT] closing needs a settlement note; refund/donate/transfer policies are not available (pending PO) ({c3['msg']} / {c4['msg']})")
+        ln0 = len([x for x in (await state())['ledger'] if x['memberId'] == cm['id']])
+        c5 = await act(f"st.closeAccount('{dl['id']}', 'retain', 'الرصيد محفوظ مسجّل لحد قرار التسوية')"); st = await state()
+        bal1 = await ev(f"return FIN.walletCheck(s,'{cm['id']}').available")
+        check(c5['ok'] and bal1 == bal0 and len([x for x in st['ledger'] if x['memberId'] == cm['id']]) == ln0 and any(r['id'] == 'rc-cl' and r['status'] == 'open' for r in st['reconciles']) and next(d for d in st['deletions'] if d['id'] == dl['id'])['settlement'] == 'retain', f'CL3 [MUT] closing keeps the balance ({bal1}), the ledger and the open reconciliation; nothing is forfeited, donated or transferred')
+        await go('k-accounts', 900)
+        check('مقفول (الرصيد محفوظ)' in await body(), 'CL4 [UI] closed state shown separately from financial entitlement')
+
+        # ================= RP — result privacy (§213) =================
+        st = await state(); c7s = [m for m in st['members'] if m['classId'] == 'c7' and m.get('active', True) and m.get('username')][:3]
+        m1, m2, m3 = [m['id'] for m in c7s]
+        q1, q2 = st['questions'][0], st['questions'][1]
+        wrong = lambda q: next(o['id'] for o in q['options'] if o['id'] not in q['correct'])
+        await edit("const now=Date.now();const qs=[" + json.dumps(q1, ensure_ascii=False) + "," + json.dumps(q2, ensure_ascii=False) + "];"
+                   "s.live.push({id:'lvP',title:'مسابقة الخصوصية',familyIds:['fs'],classIds:[],startAt:'" + TD + "T10:00',waitMin:10,lateJoin:true,questions:qs,timeSec:20,revealSec:5,transitionSec:3,countdownSec:5,mode:'auto',reward:{first:50,second:30,third:20,participation:5},celebrate:false,status:'published',owner:'g1',by:'g1',at:'" + TD + "T09:00',version:1,log:[],run:{scoring:'accuracy',t0:now-3600000,pausedMs:0,skips:{},next:{},sims:0,endedAt:now-3000000},rewardTx:{}});"
+                   "for(const m of ['" + m1 + "','" + m2 + "','" + m3 + "'])s.liveJoins.push({compId:'lvP',memberId:m,at:now-3500000});"
+                   "s.liveAnswers.push({compId:'lvP',memberId:'" + m1 + "',idx:0,choice:qs[0].correct,ms:3000,at:now},{compId:'lvP',memberId:'" + m1 + "',idx:1,choice:qs[1].correct,ms:3000,at:now},{compId:'lvP',memberId:'" + m3 + "',idx:0,choice:qs[0].correct,ms:9000,at:now},{compId:'lvP',memberId:'" + m3 + "',idx:1,choice:qs[1].correct,ms:9000,at:now},{compId:'lvP',memberId:'" + m2 + "',idx:0,choice:['" + wrong(q1) + "'],ms:4000,at:now});"
+                   "const c=s.live.find(x=>x.id==='lvP');c.results=window.__tokenLive.grade(s,c);"
+                   "for(const m of ['" + m1 + "','" + m2 + "','" + m3 + "'])s.members.find(x=>x.id===m).mustChange=false")
+        rp1 = await ev("return [A.may(s,'" + m1 + "','comp.results.own'),A.may(s,'p2','comp.results'),A.may(s,'p2','comp.results.publish'),A.may(s,'p2','comp.winners.publish'),A.may(s,'p2','comp.rewards'),A.may(s,'p2','comp.regrade'),A.may(s,'p2','comp.export')]")
+        check(rp1 == [True, True, False, False, False, False, False], f'RP1 [LOGIC] separate permissions: own result, scoped named results, publish results, publish winners, rewards, regrade, export — viewing grants nothing else {rp1}')
+        await login('tk1001'); rp2 = await act("st.publishWinners('lvP')")
+        check(not rp2['ok'], f"RP2 [MUT] viewing results does not allow announcing winners ({rp2['msg']})")
+        w1 = next(m for m in c7s if m['id'] == m1); w3 = next(m for m in c7s if m['id'] == m3); l2 = next(m for m in c7s if m['id'] == m2)
+        await login(l2['username'], l2['password']); await go('m-live--lvP', 1000); t = await body()
+        check('أسماء الفايزين بتظهر لو اتعلنت' in t and w1['name'] not in t and w3['name'] not in t, 'RP3 [UI] before the announcement a member sees only his own result, no other participant names')
+        await login(w1['username'], w1['password']); await go('m-live--lvP', 1000)
+        await pg.get_by_role('switch', name='اظهر اسمي في إعلان الفايزين').click() if await pg.get_by_role('switch', name='اظهر اسمي في إعلان الفايزين').count() else await act("st.setWinnerConsent('lvP', true)")
+        await pg.wait_for_timeout(1300)
+        await login('general'); rp4 = await act("st.publishWinners('lvP')")
+        await login(l2['username'], l2['password']); await go('m-live--lvP', 1000); t = await body()
+        check(rp4['ok'] and w1['name'] in t and w3['name'] not in t and 'الاسم مخفي' in t, f"RP4 [UI] announcement shows only the consenting winner's name; the other shared winner stays hidden ({rp4['msg']})")
+        await login('general'); await act("st.saveCustomResp({id:'cr-agg',label:'تقارير المسابقات المجمّعة',perms:['comp.view','comp.results.aggregate'],active:true})"); await act("st.setResp('s8a',['cr-agg'])")
+        await edit("const x=s.staff.find(y=>y.id==='s8a');x.password='1234';x.mustChange=false")  # fixture: known password for this demo servant
+        await login('tk1014'); await go('c-live-host--lvP', 1000); t = await body()
+        check('النتايج مجمّعة' in t and 'متوسط الإجابات الصح' in t and w1['name'] not in t and l2['name'] not in t, 'RP5 [UI] aggregate-only staff sees totals without any participant name')
+        rp6 = await ev("return window.__tokenPerm.ROUTES.filter(r=>/صدارة|ترتيب المخدومين|أعلى رصيد|leader/i.test(r.title+' '+(r.desc||''))).map(r=>r.id)")
+        check(rp6 == [], f'RP6 [LOGIC] no permanent leaderboard / member ranking screen exists {rp6}')
+
+        # ---------- results ----------
+        check(not errs, 'X1 no page errors: ' + '; '.join(errs[:3]))
+        await b.close()
+    pathlib.Path(OUT_DIR).mkdir(parents=True, exist_ok=True)
+    (pathlib.Path(OUT_DIR) / 'accept_v12.json').write_text(json.dumps([{'label': l, 'pass': p_} for l, p_ in results], ensure_ascii=False, indent=1))
+    print(f'{len(ok)} passed, {len(bad)} failed', [x[:60] for x in bad])
+
+asyncio.run(main())

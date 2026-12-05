@@ -49,7 +49,7 @@ export function liveActions({ cur, mut, addTx, notify, audit }: H) {
   const get = (st: State, id: string) => st.live.find((x) => x.id === id)
   /** every competition mutation: the specific permission, checked in each family the competition belongs to, plus structural scope */
   const famsOf = (st: State, c: Pick<LiveComp, 'familyIds' | 'classIds'>) => [...new Set([...c.familyIds, ...c.classIds.map((x) => R.familyOfClass(st, x)!)])]
-  const needIn = (st: State, c: Pick<LiveComp, 'familyIds' | 'classIds'>, p: Parameters<typeof hasPerm>[1]) => { const fs = famsOf(st, c); return (fs.length ? fs.every((f) => hasPerm(st, p, { familyId: f })) : hasPerm(st, p)) ? null : { ok: false, msg: 'مش من صلاحياتك' } }
+  const needIn = (st: State, c: Pick<LiveComp, 'familyIds' | 'classIds'>, p: Parameters<typeof hasPerm>[1]) => { const fs = famsOf(st, c); return (fs.length ? fs.every((f) => hasPerm(st, p, { familyId: f })) : hasPerm(st, p) && R.scopeOf(st, st.userId).all) ? null : { ok: false, msg: 'مش من صلاحياتك' } }
   const host = (id: string, perm: Parameters<typeof hasPerm>[1] = 'comp.host') => { const st = cur(); const c = get(st, id); if (!c) return { st, c, err: { ok: false, msg: 'المسابقة مش موجودة' } }; const den = needIn(st, c, perm); if (den) return { st, c, err: den }; if (!inScope(st, c)) return { st, c, err: { ok: false, msg: 'المسابقة برا نطاقك' } }; return { st, c, err: null } }
   return {
     saveLive: (c: LiveComp, mode: 'draft' | 'review' | 'schedule'): Result => {
@@ -218,6 +218,20 @@ export function liveActions({ cur, mut, addTx, notify, audit }: H) {
         audit(d, 'إعادة تصحيح مسابقة مباشرة', `${x.title}: ${reason.trim()}`, x.status === 'published')
         return { ok: true, msg: x.status === 'published' ? `اتصححت — ${changed} جايزة اتعدّلت` : 'اتصححت — النتايج اتحسبت من جديد' }
       })
+    },
+    /** announce winners (§213): separate from publishing results; names appear only for winners who consented */
+    publishWinners: (id: string): Result => {
+      const st = cur(); const c = get(st, id); if (!c) return { ok: false, msg: 'مش موجودة' }
+      { const den = needIn(st, c, 'comp.winners.publish') ?? (inScope(st, c) ? null : { ok: false, msg: 'المسابقة برا نطاقك' }); if (den) return den }
+      if (c.status !== 'published' || !c.results) return { ok: false, msg: 'إعلان الفايزين بعد نشر النتايج' }
+      if (!c.results.some((r) => r.winner)) return { ok: false, msg: 'مفيش فايز يتعلن' }
+      return mut((d) => { const x = get(d, id)!; x.winnersPublic = true; log(d, x, 'إعلان الفايزين'); audit(d, 'إعلان الفايزين', x.title); return { ok: true, msg: 'الفايزين اتعلنوا (الأسماء للي وافقوا بس)' } })
+    },
+    /** a winner chooses whether his name may appear in the announcement */
+    setWinnerConsent: (id: string, show: boolean): Result => {
+      const st = cur(); const c = get(st, id); if (!c?.results) return { ok: false, msg: 'مش موجودة' }
+      if (st.role !== 'member' || !c.results.some((r) => r.memberId === st.userId && r.winner)) return { ok: false, msg: 'ده اختيار الفايز نفسه' }
+      return mut((d) => { const x = get(d, id)!; x.winnerConsent = { ...(x.winnerConsent ?? {}), [d.userId]: show }; return { ok: true, msg: show ? 'اسمك هيظهر في إعلان الفايزين' : 'اسمك مش هيظهر' } })
     },
     /** TOKEN Teams reward: after results are published, each member of a winning team gets the «competition» rule amount
      *  (default 5 tokens) through the token rule engine — idempotent per competition (source reference). */

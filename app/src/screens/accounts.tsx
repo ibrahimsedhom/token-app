@@ -10,7 +10,7 @@ import { AsyncButton } from '../loading'
 import * as R from '../engine/rules'
 import { ROLE_LABEL } from '../engine/perm'
 import { scopeLabel } from '../engine/authz'
-import { acctOf, accountBlock, checkToken, linkOf, live, isSuspended, privileged, secOf, SEC_LIMITS, PURPOSE_AR, STATUS_AR, deletionSnapshot } from '../store-accounts'
+import { gaRecoveryState, acctOf, accountBlock, checkToken, linkOf, live, isSuspended, privileged, secOf, SEC_LIMITS, PURPOSE_AR, STATUS_AR, deletionSnapshot } from '../store-accounts'
 import { BulkAccounts } from './ops'
 import { copyText } from '../fileio'
 import type { State, Invite } from '../types'
@@ -20,6 +20,11 @@ const sName = (s: State, id?: string) => s.staff.find((x) => x.id === id)?.name 
 const when = (iso?: string) => (iso ? iso.replace('T', ' ').slice(0, 16) : '—')
 function acctStatus(s: State, id: string) {
   const x = acctOf(s, id)!; const inv = [...s.invites].reverse().find((i) => i.memberId === id && (i.purpose ?? 'activation') === 'activation')
+  // closure states (§205): account access and financial entitlement are separate — the balance stays recorded
+  const dl = s.deletions.find((d) => d.memberId === id && d.status !== 'rejected')
+  if (dl?.status === 'closed') return { key: 'closed', label: 'مقفول (الرصيد محفوظ)', tone: 'mute' as const }
+  if (dl?.status === 'approved') return { key: 'settlement', label: 'التسوية مستنية', tone: 'warn' as const }
+  if (dl?.status === 'requested') return { key: 'closure', label: 'طلب إغلاق', tone: 'warn' as const }
   if (isSuspended(x)) return { key: 'suspended', label: 'موقوف', tone: 'err' as const }
   if (x.a.password && !x.a.mustChange) return { key: 'active', label: 'مفعّل', tone: 'ok' as const }
   if (inv && live(inv)) return { key: 'invited', label: 'دعوة ' + STATUS_AR[inv.status], tone: 'gold' as const }
@@ -35,9 +40,9 @@ function inScopeAccounts(s: State) {
 
 function AccountsCenter({ param }: { param?: string }) {
   const { s } = useStore(); const nav = useNav()
-  const [tab, setTab] = useState<'list' | 'req' | 'del' | 'bulk' | 'sec'>(param === 'bulk' ? 'bulk' : param === 'del' ? 'del' : 'list')
+  const [tab, setTab] = useState<'list' | 'req' | 'del' | 'bulk' | 'sec'>(param === 'bulk' ? 'bulk' : param === 'del' ? 'del' : param === 'sec' ? 'sec' : 'list')
   const [f, setF] = useState<'all' | 'invited' | 'none' | 'suspended' | 'staff'>('all'); const [q, setQ] = useState('')
-  if (param && param !== 'bulk' && param !== 'del') return <AccountDetail id={param} />
+  if (param && param !== 'bulk' && param !== 'del' && param !== 'sec') return <AccountDetail id={param} />
   const all = inScopeAccounts(s)
   const rows = all.filter((a) => { const st = acctStatus(s, a.id).key; return (f === 'all' || (f === 'staff' ? a.kind === 'staff' : f === 'none' ? st === 'none' || st === 'temp' : st === f)) && (!q || a.name.includes(q) || (a.username ?? '').includes(q)) })
   const reqs = s.recoveries.filter((r) => r.status === 'requested' && !accountBlock(s, s.userId, r.accountId, 'accounts.password.reset.issue'))
@@ -77,9 +82,9 @@ function DeletionRequests() {
   if (!list.length) return <Empty icon={<KeyRound size={24} />} title="مفيش طلبات حذف" text="طلب الحذف بيوصل للمسؤول عن أسرة المخدوم. الرصيد مش بيتلغي تلقائي." />
   return <div className="stack" style={{ marginTop: 10 }}>{list.map((x) => { const sn = deletionSnapshot(s, x.memberId)
     return <div key={x.id} className="card stack" style={{ gap: 6 }} aria-label={'طلب حذف ' + sName(s, x.memberId)}>
-      <div className="row between"><b className="small">{sName(s, x.memberId)}</b><Badge tone={x.status === 'requested' ? 'warn' : x.status === 'rejected' ? 'mute' : 'ok'}>{{ requested: 'مستني', approved: 'اتوافق', rejected: 'اترفض', closed: 'اتقفل' }[x.status]}</Badge></div>
+      <div className="row between"><b className="small">{sName(s, x.memberId)}</b><Badge tone={x.status === 'requested' ? 'warn' : x.status === 'rejected' ? 'mute' : x.status === 'approved' ? 'warn' : 'ok'}>{{ requested: 'طلب إغلاق', approved: 'التسوية مستنية', rejected: 'اترفض', closed: 'اتقفل' }[x.status]}</Badge></div>
       <span className="tiny">{when(x.at)} — {x.reason}</span>
-      <span className="tiny">الرصيد المتاح {sn.available} · محجوز {sn.reserved} · حجوزات مفتوحة {sn.openBookings} · سحب مستني {sn.pendingWithdrawals}</span>
+      <div className="stack" style={{ gap: 2 }} aria-label="ملخص التسوية"><b className="tiny">ملخص التسوية</b><span className="tiny">الرصيد المتاح {sn.available} · محجوز {sn.reserved} · تسويات مفتوحة {sn.reconcileOpen} · كاش مطلوب {sn.cashDue}</span><span className="tiny">حجوزات مفتوحة {sn.openBookings} · سحب مستني {sn.pendingWithdrawals}</span></div>
       <span className="tiny mute">الرصيد مش بيتلغي تلقائي — التسوية قرار صاحب المنتج (مقترح، غير معتمد).</span>
       {x.status === 'requested' && <>
         <input className="input" aria-label="ملاحظة القرار" value={note[x.id] ?? ''} onChange={(e) => setNote({ ...note, [x.id]: e.target.value })} />
@@ -87,7 +92,9 @@ function DeletionRequests() {
           <button className="btn sm pri" onClick={() => { const r = st.decideDeletion(x.id, true, note[x.id] ?? ''); ui.toast(r.msg, r.ok ? 'ok' : 'err') }}>وافق</button>
           <button className="btn sm" onClick={() => { const r = st.decideDeletion(x.id, false, note[x.id] ?? ''); ui.toast(r.msg, r.ok ? 'ok' : 'err') }}>ارفض</button>
         </div></>}
-      {x.status === 'approved' && <button className="btn sm danger" onClick={() => ui.confirm({ title: 'تقفل الحساب وتخفي البيانات؟', body: 'البيانات الشخصية هتتخفي، وسجل التوكن هيفضل محفوظ والرصيد مش هيتلغي.', ok: 'اقفل الحساب', danger: true, onOk: () => { const r = st.closeAccount(x.id); ui.toast(r.msg, r.ok ? 'ok' : 'err') } })}>اقفل الحساب</button>}
+      {x.status === 'approved' && <input className="input" aria-label="ملاحظة التسوية" value={note[x.id] ?? ''} onChange={(e) => setNote({ ...note, [x.id]: e.target.value })} />}
+      {x.status === 'approved' && <button className="btn sm danger" onClick={() => ui.confirm({ title: 'تقفل الحساب وتخفي البيانات؟', body: 'البيانات الشخصية هتتخفي، وسجل التوكن هيفضل محفوظ والرصيد مش هيتلغي.', ok: 'اقفل الحساب', danger: true, onOk: () => { const r = st.closeAccount(x.id, 'retain', note[x.id] || 'الرصيد محفوظ مسجّل لحد قرار التسوية'); ui.toast(r.msg, r.ok ? 'ok' : 'err') } })}>اقفل الحساب (الرصيد يفضل مسجّل)</button>}
+      {x.status === 'closed' && <span className="tiny">التسوية: الرصيد محفوظ مسجّل — {x.settlementNote}</span>}
     </div> })}</div>
 }
 function SecuritySettings() {
@@ -100,7 +107,29 @@ function SecuritySettings() {
     <div className="row between"><span className="small">إنهاء كل الجلسات بعد تغيير كلمة السر برابط</span><Switch label="إنهاء الجلسات" on={v.revokeSessionsOnReset} onChange={(x) => general && setV({ ...v, revokeSessionsOnReset: x })} /></div>
     {general && <AsyncButton className="btn pri block" busy="بنحفظ" onRun={() => st.saveSecurity(v)} onDone={(r) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>احفظ</AsyncButton>}
     <p className="tiny mute">قيم مقترحة مستنية اعتماد صاحب المنتج: التفعيل 72 ساعة، تغيير كلمة السر 30 دقيقة.</p>
+    <GaRecovery />
   </div>
+}
+/** §204: two recovery paths for the General Admin — a designated backup administrator and an offline emergency procedure */
+function GaRecovery() {
+  const st = useStore(); const { s } = st; const ui = useUI(); const g = gaRecoveryState(s); const general = R.scopeOf(s, s.userId).general
+  const [b, setB] = useState(secOf(s).backupAdminId ?? '')
+  const admins = s.staff.filter((x) => x.role === 'admin' && x.active && !x.suspended)
+  return <Section title="استرجاع حساب أمين عام الخدمة"><div className="card stack" style={{ gap: 6 }} aria-label="استرجاع أمين عام الخدمة">
+    {g.singlePoint ? <Warn tone="err">الاسترجاع معتمد على شخص واحد: مفيش أمين عام تاني ولا مسؤول احتياطي. عيّن مسؤول احتياطي.</Warn> : <Warn tone="ok">مسارات الاسترجاع: {g.generals} أمين عام{g.backup ? ` + المسؤول الاحتياطي ${g.backup}` : ''}.</Warn>}
+    <b className="small">المسار 1: مسؤول احتياطي موثوق</b>
+    <span className="tiny mute">يقدر يعمل رابط تغيير كلمة سر لأمين عام الخدمة وينهي جلساته بس — من غير ما يشوف كلمة السر، وكل أمين عام بيوصله تنبيه أمني.</span>
+    {general && <><select id="ga-b" className="input" aria-label="المسؤول الاحتياطي" value={b} onChange={(e) => setB(e.target.value)}><option value="">— مفيش —</option>{admins.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+      <AsyncButton className="btn sm sec" busy="بنحفظ" onRun={() => st.saveSecurity({ backupAdminId: b })} onDone={(r) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>احفظ المسؤول الاحتياطي</AsyncButton></>}
+    <b className="small">المسار 2: إجراء طوارئ برا التطبيق (موثّق)</b>
+    <ol className="tiny" style={{ paddingInlineStart: 18, margin: 0 }}>
+      <li>اتنين من مجلس الكنيسة المعتمدين يتأكدوا من هوية الأمين العام شخصيًا.</li>
+      <li>المسؤول الفني يفتح أداة الاسترجاع على السيرفر (في الإنتاج بس) بمفتاح طوارئ محفوظ في ظرف مختوم.</li>
+      <li>بيتعمل رابط تغيير كلمة سر لمرة واحدة، وكل الجلسات بتتقفل، وبيتسجل محضر بالأسماء والتاريخ.</li>
+      <li>بعدها يتغير مفتاح الطوارئ ويتحفظ في ظرف جديد.</li>
+    </ol>
+    <span className="tiny mute">ده وصف لإجراء مقترح مستني اعتماد صاحب المنتج؛ التحقق من الهوية والمفاتيح والسيرفر للإنتاج بس. مفيش استرجاع برقم موبايل لوحده.</span>
+  </div></Section>
 }
 
 function AccountDetail({ id }: { id: string }) {

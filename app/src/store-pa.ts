@@ -6,7 +6,7 @@ import * as TR from './engine/tokrules'
 import { hasPerm } from './store-comp'
 import { isProtected, PERM_LABEL, LOCKED, type Perm } from './engine/perm'
 import { generalAdmins } from './engine/eff'
-import { authorize, may, ovKey, scopeLabel, effectiveFor, type Ctx } from './engine/authz'
+import { authorize, may, ovKey, scopeLabel, effectiveFor, type Ctx, checkCtx } from './engine/authz'
 
 type Result = { ok: boolean; msg: string; data?: any } // eslint-disable-line @typescript-eslint/no-explicit-any
 interface H {
@@ -29,6 +29,7 @@ export function overrideBlock(st: State, actorId: string, targetId: string, perm
   const sc = R.scopeOf(st, actorId)
   const fam = familyId ?? (classId ? R.familyOfClass(st, classId) : undefined)
   if (classId && familyId && R.familyOfClass(st, classId) !== familyId) return 'الفصل مش تبع الأسرة دي'
+  if (classId || familyId) { const ck = checkCtx(st, { familyId, classId }); if (ck.error) return ck.error }
   if (!sc.general) {
     if (!R.staffInScope(st, actorId, targetId)) return 'الخادم ده مش ضمن أسرتك'
     if (target.role === 'admin') return 'أمناء الأسر بيديرهم أمين عام الخدمة'

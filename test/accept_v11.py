@@ -379,7 +379,7 @@ async def main():
         check(dl and dl[0]['status'] == 'requested' and dl[0].get('reviewer') == 'a1' and 'هتتلغي' not in t1 and 'مش بيتلغي تلقائي' in t1, f"FN15 [UI] account deletion request routed to the member's family admin (a1, not a hardcoded ID) with no automatic forfeiture wording ({dl[0].get('reviewer') if dl else None})")
         await login('mariam'); d1 = await act(f"st.decideDeletion('{dl[0]['id']}', true, 'موافق')")
         await login('admin'); d2 = await act(f"st.decideDeletion('{dl[0]['id']}', true, 'تمت المراجعة')"); await pg.wait_for_timeout(1200)
-        d3 = await act(f"st.closeAccount('{dl[0]['id']}')"); await pg.wait_for_timeout(1500); st = await state()
+        d3 = await act(f"st.closeAccount('{dl[0]['id']}', 'retain', 'الرصيد محفوظ مسجّل')")  # 0.12: closing needs a settlement note (§205); await pg.wait_for_timeout(1500); st = await state()
         mm = next(m for m in st['members'] if m['id'] == dm['id'])
         check(not d1['ok'] and d2['ok'] and d3['ok'] and mm['name'].startswith('حساب مغلق') and len([x for x in st['ledger'] if x['memberId'] == dm['id']]) == ln_before and await ev(f"return FIN.walletCheck(s,'{dm['id']}').available") == bal_before, f"FN16 [MUT] deletion review: servant refused, family admin approves, closing anonymizes personal data and keeps ledger and balance ({d3.get('msg', '')[:60]})")
 

@@ -1,4 +1,5 @@
 /* Competition actions for the shared simulated store. Every action re-checks permissions and scope (not only the UI). */
+import { respPerms, isProtected } from './engine/perm'
 import type { State, Question, Competition, Attempt, Tx, CompConfig, Resp, Notice } from './types'
 import * as R from './engine/rules'
 import * as C from './engine/comp'
@@ -61,6 +62,12 @@ export function autoSubmitClosed(d: State): number {
 export function compActions(cur: () => State, mut: (fn: (d: State) => Result) => Result) {
   const audit = (d: State, action: string, detail: string) => d.audit.unshift({ id: nid('l'), at: nowISO(), by: d.userId, action, detail })
   const need = (p: Perm): Result | null => (hasPerm(cur(), p) ? null : { ok: false, msg: 'العملية دي مش ضمن صلاحياتك' })
+  /** record-level check (§201): the permission in every family of the competition; a church-wide competition needs a church-wide actor */
+  const needC = (p: Perm, c: Competition): Result | null => {
+    const st = cur(); const fs = [...new Set([...(c.familyIds ?? []), ...(c.classIds ?? []).map((x) => R.familyOfClass(st, x)).filter(Boolean) as string[]])]
+    const ok = fs.length ? fs.every((f) => hasPerm(st, p, { familyId: f })) : hasPerm(st, p) && R.scopeOf(st, st.userId).all
+    return ok ? null : { ok: false, msg: 'العملية دي مش ضمن صلاحياتك في نطاق المسابقة دي' }
+  }
   const log = (c: Competition, by: string, what: string) => c.log.unshift({ at: nowISO(), by, what })
   return {
     /* ----- question bank ----- */
@@ -98,6 +105,8 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
     /* ----- competitions ----- */
     saveCompetition: (c: Competition, intent: 'draft' | 'schedule'): Result => {
       const st = cur(); const den = need('comp.manage'); if (den) return den
+      // destination families and, when editing, the stored record's families must both be authorized (no moving a competition out of or into another family)
+      { const old = st.competitions.find((x) => x.id === c.id); const d2 = needC('comp.manage', c) ?? (old ? needC('comp.manage', old) : null); if (d2) return d2 }
       if (!c.title.trim()) return { ok: false, msg: 'اكتب عنوان المسابقة' }
       if (!canTouchComp(st, c)) return { ok: false, msg: 'الجمهور برّه نطاقك. اختار أسرتك أو فصولك' }
       const existing = st.competitions.find((x) => x.id === c.id)
@@ -125,6 +134,7 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
     approveCompetition: (id: string): Result => {
       const den = need('comp.approve'); if (den) return den
       const st = cur(); const c = st.competitions.find((x) => x.id === id); if (!c || c.status !== 'review') return { ok: false, msg: 'مش مستنية مراجعة' }
+      { const d2 = needC('comp.approve', c); if (d2) return d2 }
       const issues = C.compIssues(c, C.cfgOf(st)); if (issues.length) return { ok: false, msg: issues[0] }
       return mut((d) => { const x = d.competitions.find((y) => y.id === id)!; x.status = 'scheduled'; log(x, d.userId, 'اتراجعت واتجدولت'); audit(d, 'اعتماد مسابقة', x.title); return { ok: true, msg: 'اتجدولت' } })
     },
@@ -140,6 +150,7 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
     deleteCompetition: (id: string): Result => {
       const st = cur(); const den = need('comp.manage'); if (den) return den
       const c = st.competitions.find((x) => x.id === id); if (!c) return { ok: false, msg: 'مش موجودة' }
+      { const d2 = needC('comp.manage', c); if (d2) return d2 }
       if (c.status !== 'draft') return { ok: false, msg: 'المسح للمسودات بس. المجدولة بتتلغي أو تتأرشف' }
       if (st.attempts.some((a) => a.compId === id)) return { ok: false, msg: 'فيه مشاركات' }
       if (!canTouchComp(st, c)) return { ok: false, msg: 'برّه نطاقك' }
@@ -148,6 +159,7 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
     duplicateCompetition: (id: string, date: string): Result => {
       const st = cur(); const den = need('comp.manage'); if (den) return den
       const c = st.competitions.find((x) => x.id === id); if (!c) return { ok: false, msg: 'مش موجودة' }
+      { const d2 = needC('comp.manage', c); if (d2) return d2 }
       return mut((d) => { const x: Competition = { ...structuredClone(c), id: nid('cp'), date, status: 'draft', resultsPublished: false, version: 1, owner: d.userId, by: d.userId, at: nowISO(), log: [{ at: nowISO(), by: d.userId, what: 'نسخة من ' + c.title }] }; d.competitions.unshift(x); audit(d, 'نسخ مسابقة', `${c.title} ← ${date}`); return { ok: true, msg: 'اتعملت مسودة جديدة ليوم ' + R.fmtDate(date), data: x.id } })
     },
     /** bulk: fill missing days with drafts from the bank (never auto-schedules; a human reviews first) */
@@ -208,6 +220,7 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
     publishResults: (compId: string): Result => {
       const den = need('comp.results.publish'); if (den) return den
       const st = cur(); const c = st.competitions.find((x) => x.id === compId); if (!c) return { ok: false, msg: 'مش موجودة' }
+      { const d2 = needC('comp.results.publish', c); if (d2) return d2 }
       if (C.liveStatus(c, C.simNow(st)) !== 'closed') return { ok: false, msg: 'النتايج بتتنشر بعد القفل' }
       return mut((d) => {
         autoSubmitClosed(d)
@@ -220,6 +233,7 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
     regrade: (compId: string, qid: string, correct: string[], reason: string): Result => {
       const den = need('comp.regrade'); if (den) return den
       const st = cur(); const c = st.competitions.find((x) => x.id === compId); if (!c) return { ok: false, msg: 'مش موجودة' }
+      { const d2 = needC('comp.regrade', c); if (d2) return d2 }
       if (reason.trim().length < 3) return { ok: false, msg: 'اكتب سبب إعادة التصحيح' }
       const q = c.questions.find((x) => x.id === qid); if (!q) return { ok: false, msg: 'سؤال مش موجود' }
       const issues = C.questionIssues({ ...q, correct }); if (issues.length) return { ok: false, msg: issues[0] }
@@ -260,7 +274,14 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
       if (staffId === st.userId) return { ok: false, msg: 'مش هتقدر تدّي نفسك صلاحيات' }
       if (!R.staffInScope(st, st.userId, staffId)) return { ok: false, msg: 'الخادم ده برّه أسرتك' }
       const f = st.staff.find((x) => x.id === staffId); if (!f || f.role === 'admin') return { ok: false, msg: 'المسؤوليات للخدام' }
-      if (resp.some((r) => !['competitions', 'comp_publish', 'exceptions'].includes(r) && !(st.config.customResp ?? []).some((c) => c.id === r && c.active))) return { ok: false, msg: 'مسؤولية مش معروفة' }
+      const GRANTABLE = ['competitions', 'comp_publish', 'comp_host', 'comp_results', 'comp_regrade', 'exceptions']
+      if (resp.some((r) => !GRANTABLE.includes(r) && !(st.config.customResp ?? []).some((c) => c.id === r && c.active))) return { ok: false, msg: 'مسؤولية مش معروفة' }
+      // delegation (§202): a family admin may only add a bundle whose permissions he holds himself in that servant's families, never protected ones
+      if (!R.scopeOf(st, st.userId).general) {
+        const added = resp.filter((r) => !(f.resp ?? []).includes(r)); const fams = R.scopeOf(st, staffId).families
+        for (const r of added) { const ps = respPerms(r); if (ps.some(isProtected)) return { ok: false, msg: 'المسؤولية دي فيها صلاحيات محمية — يمنحها أمين عام الخدمة بس' }
+          const miss = ps.filter((p) => !fams.every((fm) => hasPerm(st, p as Perm, { familyId: fm }))); if (miss.length) return { ok: false, msg: 'مينفعش تدّي مسؤولية فيها صلاحيات مش عندك في نفس النطاق' } }
+      }
       return mut((d) => { const x = d.staff.find((y) => y.id === staffId)!; const before = x.resp ?? []; x.resp = resp; audit(d, 'تغيير مسؤوليات', `${x.name}: ${before.join('، ') || 'من غير'} ← ${resp.join('، ') || 'من غير'}`); return { ok: true, msg: 'المسؤوليات اتحدثت' } })
     },
   }

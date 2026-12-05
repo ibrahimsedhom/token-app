@@ -83,6 +83,8 @@ export function upgrade10(s0: State): State {
   const add: Record<string, string[]> = {}
   if (!done.has('v11-accounts')) for (const [r, ps] of Object.entries(NEW11)) add[r] = [...(add[r] ?? []), ...ps]
   if (!done.has('v11-comp-split')) add.admin = [...(add.admin ?? []), ...NEW11_COMP]
+  // 0.12 result privacy (§213): separate own / aggregate / winners permissions
+  if (!done.has('v12-result-privacy')) { add.admin = [...(add.admin ?? []), 'comp.results.aggregate', 'comp.winners.publish']; add.member = [...(add.member ?? []), 'comp.results.own'] }
   const perms = Object.fromEntries(Object.entries(s.perms).map(([r, ps]) => [r, ren([...(ps as string[]), ...(add[r] ?? [])])])) as State['perms']
   // custom roles that could publish competitions keep the ability to approve (old comp.publish covered approval); results publishing is NOT implied
   const customRoles = (s.config.customRoles ?? []).map((cr) => done.has('v11-comp-split') || !cr.perms.includes('comp.publish' as never) || cr.perms.includes('comp.approve' as never) ? cr : { ...cr, perms: [...cr.perms, 'comp.approve' as never] })
@@ -92,7 +94,7 @@ export function upgrade10(s0: State): State {
   const compResp = (x: State['staff'][number]) => done.has('v11-comp-split') ? x.resp : [...new Set([...(x.resp ?? []), ...((x.role === 'score' || x.resp?.includes('competitions') || x.resp?.includes('comp_publish')) ? ['comp_host'] : []), ...(x.resp?.includes('comp_publish') ? ['comp_results'] : [])])]
   const staff = s.staff.map((x) => ({ ...x, resp: compResp(x), overrides: x.overrides?.map((o) => ({ ...o, perm: RENAME11[o.perm] ?? o.perm })) }))
   const invites = (s.invites ?? []).map((i) => ({ ...i, purpose: i.purpose ?? 'activation' as const }))
-  return { ...s, version: 10, perms, staff, invites, config: { ...s.config, customRoles }, recoveries: s.recoveries ?? [], inbox: s.inbox ?? [], deletions: s.deletions ?? [], migrations: [...new Set([...done, 'v11-accounts', 'v11-comp-split'])] }
+  return { ...s, version: 10, perms, staff, invites, config: { ...s.config, customRoles }, recoveries: s.recoveries ?? [], inbox: s.inbox ?? [], deletions: s.deletions ?? [], migrations: [...new Set([...done, 'v11-accounts', 'v11-comp-split', 'v12-result-privacy'])] }
 }
 /** additive patch for data saved by earlier 0.10 milestones (same storage version): new modules get empty collections, nothing is removed */
 function patch9(s: State): State {
@@ -823,9 +825,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return { ok: true, msg: 'الحساب اتعمل', data: id }
         })
       },
-      updateStaff: (id, p) => {
+      updateStaff: (id, p0) => {
         const den = deny('users.manage'); if (den) return den
         const st = cur()
+        // runtime whitelist (§202): TypeScript types are not enforced at runtime, so only these fields can change here;
+        // general, overrides, role assignments and responsibilities have their own guarded actions
+        const ALLOWED = ['name', 'role', 'classId', 'active', 'phone', 'finance'] as const
+        if (Object.keys(p0).some((k) => !(ALLOWED as readonly string[]).includes(k))) return { ok: false, msg: 'الحقل ده مش بيتعدّل من هنا' }
+        const p = p0
+        const genActor = R.scopeOf(st, st.userId).general
+        const tgt0 = st.staff.find((x) => x.id === id); if (!tgt0) return { ok: false, msg: 'الحساب مش موجود' }
+        const changed = (k: string) => (p as Record<string, unknown>)[k] !== undefined && (p as Record<string, unknown>)[k] !== (tgt0 as unknown as Record<string, unknown>)[k] && !(k === 'finance' && !!p.finance === !!tgt0.finance)
+        if (id === st.userId && ['role', 'classId', 'active', 'finance'].some(changed)) return { ok: false, msg: 'من حسابك تقدر تعدّل الاسم والموبايل بس' }
+        if (!genActor && changed('role')) return { ok: false, msg: 'تغيير الدور بيعمله أمين عام الخدمة بس' }
+        if (!genActor && changed('finance')) return { ok: false, msg: 'تفويض اعتماد المدفوعات صلاحية مالية محمية — بيمنحها أمين عام الخدمة بس' }
         if (id !== st.userId && !R.staffInScope(st, st.userId, id)) return { ok: false, msg: 'الخادم ده برا نطاقك' }
         const admins = st.staff.filter((x) => x.role === 'admin' && x.active)
         const target = st.staff.find((x) => x.id === id)!
@@ -983,6 +996,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const st = cur(); if (!can(st.role, 'promotion.manage')) return { ok: false, msg: 'العملية دي مش ضمن صلاحيات دورك' }
         if (!items.length) return { ok: false, msg: 'مفيش مخدومين مختارين' }
         if (reason.trim().length < 3) return { ok: false, msg: 'اكتب السبب' }
+        // record level (§201): the member's current class and the destination class must both be authorized
+        for (const it of items) { const den = deny('promotion.manage', { memberId: it.memberId }) ?? deny('promotion.manage', { classId: it.toClass }); if (den) return den }
         for (const it of items) { const m = st.members.find((x) => x.id === it.memberId)!; const e = orgCheck(st, st.userId, { personId: it.memberId, personKind: 'member', kind: 'promotion', fromClass: m.classId, toClass: it.toClass, effective, reason }); if (e) return { ok: false, msg: `${m.name}: ${e}` } }
         return mut((d) => {
           const sched = effective.slice(0, 10) > today().slice(0, 10)
@@ -996,6 +1011,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!memberIds.length) return { ok: false, msg: 'مفيش مخدومين مختارين' }
         if (reason.trim().length < 3) return { ok: false, msg: 'اكتب السبب' }
         if (memberIds.some((id) => !R.memberInScope(st, st.userId, id))) return { ok: false, msg: 'فيه مخدوم برّه نطاقك' }
+        for (const id of memberIds) { const den = deny('promotion.manage', { memberId: id }); if (den) return den }
         return mut((d) => {
           memberIds.forEach((id) => { const m = d.members.find((x) => x.id === id)!; m.graduated = effective.slice(0, 10)
             d.orgHistory.unshift({ id: nid('oh'), personId: id, personKind: 'member', kind: 'graduate', fromClass: m.classId, toClass: m.classId, fromFamily: R.familyOfClass(d, m.classId), toFamily: R.familyOfClass(d, m.classId), effective, reason, by: d.userId, at: nowISO(), status: 'done' } as OrgEvent) })

@@ -156,7 +156,7 @@ export interface Award { id: string; at: string; by: string; memberId: string; a
 export interface Config {
   famComp?: Record<string, Partial<FamComp>>
   customRoles?: CustomRole[]
-  security?: { activationHours: number; resetMinutes: number; revokeSessionsOnReset: boolean; maxResetPerHour: number }
+  security?: { activationHours: number; resetMinutes: number; revokeSessionsOnReset: boolean; maxResetPerHour: number; backupAdminId?: string; emergencyDrill?: string }
   inviteTemplates?: { id: string; label: string; text: string }[]
   customResp?: CustomResp[]
   exc?: Partial<ExcConfig>
@@ -326,6 +326,7 @@ export interface LiveComp {
   status: LiveStatus; owner: string; by: string; at: string; version: number; log: { at: string; by: string; what: string }[]
   run?: LiveRun; results?: LiveResult[]; rewardTx?: Record<string, string>; publishedAt?: string; invalid?: string[]
   /** TOKEN Teams: assignment editable before start, frozen into run.teams at start */ teams?: { id: string; name: string; memberIds: string[] }[]; teamTx?: Record<string, string>
+  /** result privacy (§213): winners are announced only after «إعلان الفايزين», and only the names of winners who agreed */ winnersPublic?: boolean; winnerConsent?: Record<string, boolean>
   /** scoring mode chosen before start and frozen into run.scoring when the competition starts */ scoring?: ScoringMode
 }
 export type ScoringMode = 'accuracy_speed' | 'accuracy' | 'points'
@@ -364,4 +365,4 @@ export interface RecoveryRequest { id: string; accountId: string; by: string; at
 /** simulated messages delivered to an account's verified contact (stands in for WhatsApp/SMS; never a real message) */
 export interface InboxMsg { id: string; to: string; at: string; channel: 'whatsapp' | 'sms'; text: string; link?: string; purpose: 'activation' | 'reset' | 'notice' }
 /** account closure / personal data deletion review (no automatic forfeiture of tokens) */
-export interface DeletionRequest { id: string; memberId: string; by: string; at: string; reason: string; status: 'requested' | 'approved' | 'rejected' | 'closed'; reviewer?: string; decidedBy?: string; decidedAt?: string; note?: string; settlement?: 'keep_balance' | 'refund_cash' | 'pending_owner'; snapshot?: { available: number; reserved: number; pendingWithdrawals: number; openBookings: number } }
+export interface DeletionRequest { id: string; memberId: string; by: string; at: string; reason: string; status: 'requested' | 'approved' | 'rejected' | 'closed'; reviewer?: string; decidedBy?: string; decidedAt?: string; note?: string; settlement?: 'retain' | 'keep_balance' | 'refund_cash' | 'pending_owner'; settlementNote?: string; snapshot?: { available: number; reserved: number; pendingWithdrawals: number; openBookings: number; reconcileOpen?: number; cashDue?: number } }

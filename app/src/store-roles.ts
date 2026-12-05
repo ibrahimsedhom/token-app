@@ -2,7 +2,7 @@
 import type { State, Notice, Tx, CustomRole, RoleAssignment, PermOverride } from './types'
 import * as R from './engine/rules'
 import { isProtected, PERM_LABEL, type Perm } from './engine/perm'
-import { authorize, may, ovKey, scopeLabel, customRolePerms, rolePerms } from './engine/authz'
+import { authorize, may, ovKey, scopeLabel, customRolePerms, rolePerms, checkCtx } from './engine/authz'
 import { overrideBlock } from './store-pa'
 import * as O from './engine/org'
 
@@ -32,6 +32,8 @@ export function assignBlock(st: State, actorId: string, targetId: string, roleId
   if (!may(st, actorId, 'perms.manage')) return 'تعيين الأدوار لأمين الأسرة أو أمين عام الخدمة'
   if (actorId === targetId) return 'مينفعش تدّي نفسك دور'
   const t = st.staff.find((x) => x.id === targetId); if (!t) return 'الحساب مش موجود'
+  // scope identifiers are validated for every actor, General Admin included (§201): unknown or contradictory ids are refused
+  if (sc.classId || sc.familyId) { const ck = checkCtx(st, sc); if (ck.error) return ck.error }
   const asc = R.scopeOf(st, actorId)
   if (!asc.general) {
     if (!R.staffInScope(st, actorId, targetId) || t.role === 'admin') return `${t.name}: برا نطاقك`

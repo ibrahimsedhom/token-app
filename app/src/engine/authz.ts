@@ -30,14 +30,34 @@ const famName = (st: State, f?: string) => st.org.families.find((x) => x.id === 
 const clsName = (st: State, c?: string) => st.classes.find((x) => x.id === c)?.name ?? c ?? ''
 export const scopeLabel = (st: State, o: { familyId?: string; classId?: string }) => o.classId ? 'فصل ' + clsName(st, o.classId) : o.familyId ? famName(st, o.familyId) : 'كل النطاق'
 
-/** fill in the family/class of a resource from the member or class */
-export function resolveCtx(st: State, ctx?: Ctx): Ctx {
-  if (!ctx) return {}
-  const out: Ctx = { ...ctx }
-  if (out.memberId && !out.classId) out.classId = st.members.find((m) => m.id === out.memberId)?.classId
-  if (out.classId && !out.familyId) out.familyId = R.familyOfClass(st, out.classId)
-  return out
+/** Authoritative resource scope (§201). The member's class and the class's family are always taken from the
+ *  application state, never trusted from the caller. Fail closed: a context that was passed but names no resource,
+ *  an unknown member/class/family, or identifiers that contradict each other → error (the request is refused).
+ *  `undefined` (no context at all) is the only way to ask the navigation question "allowed anywhere?". */
+export function checkCtx(st: State, ctx?: Ctx): { ctx: Ctx; error?: string } {
+  if (ctx === undefined) return { ctx: {} }
+  if (!ctx.memberId && !ctx.classId && !ctx.familyId) return { ctx: {}, error: 'المورد مش محدد' }
+  const out: Ctx = {}
+  if (ctx.memberId) {
+    const m = st.members.find((x) => x.id === ctx.memberId)
+    if (!m) return { ctx: {}, error: 'المخدوم مش موجود' }
+    if (ctx.classId && ctx.classId !== m.classId) return { ctx: {}, error: 'بيانات متعارضة: المخدوم مش في الفصل ده' }
+    out.memberId = m.id; out.classId = m.classId
+  }
+  const cid = out.classId ?? ctx.classId
+  if (cid) {
+    const c = st.classes.find((x) => x.id === cid)
+    if (!c) return { ctx: {}, error: 'الفصل مش موجود' }
+    if (ctx.familyId && c.familyId && ctx.familyId !== c.familyId) return { ctx: {}, error: 'بيانات متعارضة: الفصل مش في الأسرة دي' }
+    out.classId = c.id; out.familyId = c.familyId ?? ctx.familyId
+  } else if (ctx.familyId) {
+    if (!st.org.families.some((f) => f.id === ctx.familyId)) return { ctx: {}, error: 'الأسرة مش موجودة' }
+    out.familyId = ctx.familyId
+  }
+  return { ctx: out }
 }
+/** kept for callers that only need the derived ids (previews); invalid contexts resolve to an empty object */
+export function resolveCtx(st: State, ctx?: Ctx): Ctx { return checkCtx(st, ctx).ctx }
 const hasCtx = (c: Ctx) => !!(c.familyId || c.classId || c.memberId)
 /** does a scoped record (override / role assignment) apply to the resource? */
 function applies(rec: { familyId?: string; classId?: string }, c: Ctx, anywhere: boolean) {
@@ -58,9 +78,10 @@ export function rolePerms(st: State, role: Role): string[] { return (st.perms?.[
 export function customRolePerms(st: State, roleId: string): string[] { const r = st.config.customRoles?.find((x) => x.id === roleId && x.active); return r ? r.perms : [] }
 
 export function authorize(st: State, actorId: string, perm: Perm | string, ctx0?: Ctx): Decision {
-  const ctx = resolveCtx(st, ctx0); const anywhere = !hasCtx(ctx)
+  const chk = checkCtx(st, ctx0); const ctx = chk.ctx; const anywhere = ctx0 === undefined
   const p = perm as Perm; const sources: Src[] = []
   const deny = (reason: string, by: Src | null = null): Decision => ({ allowed: false, reason, by, sources, ctx })
+  if (chk.error) return deny(chk.error, { kind: 'scope', label: chk.error })
   const allow = (by: Src): Decision => ({ allowed: true, reason: by.label, by, sources, ctx })
   // members: own data only, role template only
   // ids are unique per kind; the signed-in member is a member, every other actor asked about here is staff
