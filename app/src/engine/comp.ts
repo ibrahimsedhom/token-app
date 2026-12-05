@@ -1,5 +1,6 @@
 /* Daily competition engine: validation, schedule status, deterministic grading, reward policy, import parsing.
    Pure functions only, so every rule is testable and the UI never calculates rewards by itself. */
+import * as QT from './qtypes'
 import type { State, Question, Competition, CompConfig, Attempt, Tx } from '../types'
 
 export const DEFAULT_COMP: CompConfig = {
@@ -30,6 +31,8 @@ export interface QIssue { qid: string; n: number; msg: string }
 export function questionIssues(q: Question): string[] {
   const out: string[] = []
   if (!q.text?.trim()) out.push('نص السؤال فاضي')
+  if (!['single', 'multi', 'tf', 'audio', undefined].includes(q.type)) return [...out, ...QT.typeIssues(q)]
+  if (q.type === 'audio' && !q.audio?.label?.trim()) out.push('اكتب وصف المقطع الصوتي (محاكاة)')
   const ids = new Set(q.options.map((o) => o.id))
   if (q.type === 'tf') {
     if (q.options.length !== 2) out.push('صح وغلط لازم يبقى فيه اختيارين')
@@ -111,8 +114,11 @@ export function gradeQuestion(q: Question, ans: string[] | undefined, cfg: CompC
       const right = given.filter((g) => key.has(g)).length, wrong = given.length - right
       if (cfg.multiScoring === 'all') got = right === key.size && wrong === 0 ? q.score : 0
       else got = Math.max(0, (right - wrong) / key.size) * q.score
-    } else got = given.length === 1 && key.has(given[0]) ? q.score : 0
+    } else if (q.type === 'order' || q.type === 'match' || q.type === 'short' || q.type === 'verse') got = QT.isRight(q, ans) ? q.score : 0
+    else got = given.length === 1 && key.has(given[0]) ? q.score : 0
   }
+  // polls are unscored: no max, never correct, never unanswered
+  if (!QT.isScored(q)) return { qid: q.id, got: 0, max: 0, correct: false, answered: true }
   return { qid: q.id, got, max: q.score, correct: got === q.score, answered }
 }
 export function grade(questions: Question[], answers: Record<string, string[]>, cfg: CompConfig) {

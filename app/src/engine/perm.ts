@@ -148,6 +148,8 @@ export const ROUTES: RouteDef[] = [
   { id: 'c-live-host', title: 'إدارة المسابقة المباشرة', role: 'admin', perm: 'comp.view', desc: 'غرفة الانتظار والبداية والإيقاف والتخطي والنشر' },
   { id: 'c-live-split', title: 'عرض مقسوم للمسابقة المباشرة', role: 'admin', perm: 'comp.view', desc: 'المضيف ومشاركين اتنين وساعة مشتركة — محاكاة على جهاز واحد' },
   { id: 'c-qtypes', title: 'أنواع الأسئلة وإحصائيات البنك', role: 'admin', perm: 'comp.view', desc: 'عقود التصحيح (منفذ/مقترح/مؤجل) والاستخدام ونسبة الصح والتكرار' },
+  { id: 'c-analytics', title: 'تحليلات التعلّم', role: 'admin', perm: 'comp.view', desc: 'أصعب الأسئلة والمواضيع والمشاركة ومراجعة المساعد — مجمّعة من غير أسماء' },
+  { id: 'm-learning', title: 'تقدّمي في التعلّم', role: 'member', perm: 'comp.results.own', tab: 'm-events', desc: 'تقدّمك إنت بس — من غير ترتيب' },
   { id: 'm-practice', title: 'تدريب ومراجعة', role: 'member', perm: 'comp.take', tab: 'm-events', desc: 'أسئلة للتدريب من غير توكن ومن غير ترتيب' },
   { id: 'c-fam', title: 'إعدادات المسابقات للأسر', role: 'admin', perm: 'comp.view', desc: 'اليومية والمباشرة لكل أسرة' },
   { id: 'm-live', title: 'المسابقات المباشرة', role: 'member', perm: 'comp.take', tab: 'm-events', desc: 'غرفة الانتظار والأسئلة المتزامنة والنتيجة' },

@@ -58,5 +58,19 @@ export function compSeed(today: string, yearStart: string, members: Member[], ad
       attempts.push({ id: `at-${c.id}-${mid}`, compId: c.id, memberId: mid, answers, order: shuffled(c.questions.map((q) => q.id), mid + c.id), startedAt: `${c.date}T22:0${mi % 9}:00`, submittedAt: at, score: g.score, max: g.max, pct: g.pct, correct: g.correct, reward, txId: t?.id, gradedVersion: 1 })
     })
   })
-  return { questions, competitions: comps, attempts }
+  const extra = extraQuestions(yearStart)
+  return { questions: [...questions, ...extra], competitions: comps, attempts }
+}
+/** 0.12 (§207): one reviewed demo question for each new type, appended to the bank only (seed competitions keep their questions).
+    The complete-the-verse sample is a PLACEHOLDER from an unapproved demo source — it contains no Bible text. */
+export function extraQuestions(yearStart: string): Question[] {
+  const by = 'p1', at = yearStart, base = { score: 1, version: 1, bank: true, by, at }
+  return [
+    { ...base, id: 'qt-order', type: 'order', text: 'رتّب أول 3 أسفار في الكتاب المقدس', options: [{ id: 'qto1', text: 'التكوين' }, { id: 'qto2', text: 'الخروج' }, { id: 'qto3', text: 'اللاويين' }], correct: ['qto1', 'qto2', 'qto3'], category: 'الكتاب المقدس', ref: 'فهرس العهد القديم', explanation: 'التكوين ثم الخروج ثم اللاويين.' },
+    { ...base, id: 'qt-match', type: 'match', text: 'وصّل كل شخصية بالحدث', options: [{ id: 'qtm1', text: 'نوح' }, { id: 'qtm2', text: 'داود' }, { id: 'qtm3', text: 'يونان' }], matches: [{ id: 'qtr1', text: 'الفلك' }, { id: 'qtr2', text: 'جليات' }, { id: 'qtr3', text: 'الحوت' }], pairs: { qtm1: 'qtr1', qtm2: 'qtr2', qtm3: 'qtr3' }, correct: [], category: 'الكتاب المقدس', ref: 'تكوين 6، 1 صموئيل 17، يونان 1', explanation: 'نوح والفلك، داود وجليات، يونان والحوت.' },
+    { ...base, id: 'qt-short', type: 'short', text: 'كام عدد التلاميذ اللي اختارهم المسيح؟ (اكتب الرقم أو الكلمة)', options: [], correct: [], accepted: ['12', '١٢', 'اتناشر', 'اثنا عشر', 'اثنى عشر'], category: 'الكتاب المقدس', ref: 'متى 10:1-4', explanation: 'اتنين وعشر تلميذ — ١٢.' },
+    { ...base, id: 'qt-poll', type: 'poll', text: 'تحب المسابقة الجاية تبقى عن إيه؟', options: [{ id: 'qtp1', text: 'العهد القديم' }, { id: 'qtp2', text: 'العهد الجديد' }, { id: 'qtp3', text: 'القديسين' }], correct: [], category: 'استطلاع' },
+    { ...base, id: 'qt-verse', type: 'verse', text: 'كمّل الآية (عينة تجريبية من غير نص كتابي)', options: [], correct: [], accepted: ['الكلمة'], verse: { sourceId: 'src-demo', book: 'يوحنا', chapter: 1, verse: '1', prompt: '[هنا بيتحط نص الآية من الترجمة المعتمدة، والكلمة الناقصة مكانها ___ ]', reviewedBy: 'p1' }, category: 'كمّل الآية', ref: 'يوحنا 1:1', explanation: 'عينة لتجربة الواجهة بس — النص الحقيقي من المصدر اللي الكنيسة تعتمده.' },
+    { ...base, id: 'qt-audio', type: 'audio', text: 'اسمع المقطع (محاكاة) واختار رقم المقطع اللي اتشغّل', options: [{ id: 'qta1', text: 'المقطع 1' }, { id: 'qta2', text: 'المقطع 2' }, { id: 'qta3', text: 'المقطع 3' }], correct: ['qta2'], audio: { label: 'المقطع 2 (محاكاة — مفيش ملف صوت)', seconds: 12 }, category: 'تجربة الواجهة', explanation: 'سؤال تجريبي لواجهة الصوت بس.' },
+  ]
 }

@@ -8,6 +8,8 @@ import { AsyncButton } from '../loading'
 import * as R from '../engine/rules'
 import * as L from '../engine/live'
 import * as SC from '../engine/smartcomp'
+import * as QT from '../engine/qtypes'
+import { AnswerInput } from './qtypes'
 import * as C from '../engine/comp'
 import { hasPerm } from '../store-comp'
 import { famCompOf } from '../store-live'
@@ -317,19 +319,20 @@ function LivePlay({ id }: { id: string }) {
       return <div className="stack">{head}
         <div className="lv-bar" aria-hidden="true"><i style={{ width: `${(p.left / L.qTime(c, p.idx)) * 100}%` }} /></div>
         <p className="lv-q">{q.text}</p>
+        {!['single', 'multi', 'tf', 'poll'].includes(q.type) ? <><AnswerInput q={q} value={pick} onChange={setPick} seed={s.userId} /><button className="btn pri block" disabled={!pick.length} onClick={() => send(pick)}>ابعت الإجابة</button></> :
         <div className={'lv-grid' + (q.options.length <= 2 ? ' two' : '')}>{q.options.map((o, k) => { const on = pick.includes(o.id)
-          return <button key={o.id} className={`lv-ans a${k % 4}` + (on ? ' on' : '')} aria-pressed={q.type === 'multi' ? on : undefined} aria-label={`${L.SHAPE_AR[k % 4]}: ${o.text}`} onClick={() => q.type === 'multi' ? setPick(on ? pick.filter((x) => x !== o.id) : [...pick, o.id]) : send([o.id])}><Shape k={k} /><span>{o.text}</span></button> })}</div>
+          return <button key={o.id} className={`lv-ans a${k % 4}` + (on ? ' on' : '')} aria-pressed={q.type === 'multi' ? on : undefined} aria-label={`${L.SHAPE_AR[k % 4]}: ${o.text}`} onClick={() => q.type === 'multi' ? setPick(on ? pick.filter((x) => x !== o.id) : [...pick, o.id]) : send([o.id])}><Shape k={k} /><span>{o.text}</span></button> })}</div>}
         {q.type === 'multi' && <button className="btn pri block" disabled={!pick.length} onClick={() => send(pick)}>ابعت الإجابة ({pick.length})</button>}
       </div>
     }
     // locked: reveal / host / transition
     if (p.phase === 'transition' && (p.skipped || c.run?.skips[p.idx])) return <div className="stack">{head}<div className="lv-center"><SkipForward size={36} /><b>السؤال ده اتلغى من الحساب</b><span className="tiny mute">{c.run?.skips[p.idx]?.reason}</span></div></div>
-    const right = mine && L.sameSet(mine.choice, q.correct)
+    const right = mine && QT.isRight(q, mine.choice)
     return <div className="stack">{head}
-      <div className={'lv-feedback ' + (mine ? (right ? 'ok' : 'bad') : 'none')} role="status">
-        <b>{mine ? (right ? 'إجابة صح!' : 'إجابة غلط') : 'ما لحقتش تجاوب'}</b>
+      <div className={'lv-feedback ' + (q.type === 'poll' ? 'none' : mine ? (right ? 'ok' : 'bad') : 'none')} role="status">
+        <b>{q.type === 'poll' ? (mine ? 'اتسجل رأيك — استطلاع من غير درجة' : 'استطلاع') : mine ? (right ? 'إجابة صح!' : 'إجابة غلط') : 'ما لحقتش تجاوب'}</b>
         {mine && right && <span className="small">+{L.pointsFor(c, p.idx, mine.ms)} نقطة في {(mine.ms / 1000).toFixed(1)} ثانية</span>}
-        <span className="small">الإجابة الصح: {q.options.filter((o) => q.correct.includes(o.id)).map((o) => o.text).join('، ')}</span>
+        {q.type !== 'poll' && <span className="small">الإجابة الصح: {QT.modelAnswer(q)}</span>}
         {q.explanation && <span className="tiny">{q.explanation}</span>}
       </div>
       <span className="tiny mute" style={{ textAlign: 'center' }}>{p.phase === 'host' ? 'مستنيين المضيف يفتح السؤال الجاي' : p.phase === 'transition' ? (p.idx + 1 < c.questions.length ? 'السؤال الجاي…' : 'النتيجة جاية…') : ''}</span>
@@ -350,7 +353,7 @@ function LiveResultView({ c }: { c: LiveComp }) {
   const r = c.results?.find((x) => x.memberId === s.userId)
   const [k, setK] = useState(0)
   if (!r) return <Warn tone="info">ما شاركتش في المسابقة دي.</Warn>
-  const total = c.questions.length - (c.invalid?.length ?? 0) - Object.keys(c.run?.skips ?? {}).length
+  const total = c.questions.filter((q, i) => QT.isScored(q) && !(c.invalid ?? []).includes(q.id) && !c.run?.skips?.[i]).length
   if (c.status === 'finished') return <div className="lv-center"><Trophy size={36} className="gold" /><b>خلصت!</b><span className="small">جاوبت صح {r.correct} من {total} — {r.points} نقطة</span><span className="tiny mute">النتايج النهائية والجوايز بتتنشر بعد مراجعة المسؤول.</span></div>
   const winner = !r.sim && r.rank === 1 && r.correct > 0
   const winners = c.results!.filter((x) => !x.sim && x.rank === 1 && x.correct > 0)
@@ -413,17 +416,43 @@ function TeamsPanel({ c }: { c: LiveComp }) {
   const t = (r: { ok: boolean; msg: string }) => ui.toast(r.msg, r.ok ? 'ok' : 'err')
   const scores = teams && c.results ? SC.teamScores(teams, c.results) : null
   return <Section title="TOKEN Teams"><div className="card stack" style={{ gap: 6 }} aria-label="الفرق">
+    {!c.run && hasPerm(s, 'comp.manage') && <button className="btn sm sec" onClick={() => ui.sheet({ title: 'توزيع الفرق يدوي', body: <ManualTeams c={c} /> })}>توزيع يدوي (أسماء وألوان وأعضاء)</button>}
     {!c.run && hasPerm(s, 'comp.manage') && <div className="row wrap" style={{ gap: 6 }}>{[0, 2, 3, 4].map((k) => <button key={k} className="chip" aria-pressed={(teams?.length ?? 0) === k} onClick={() => t(st.setTeams(c.id, k))}>{k ? `${k} فرق` : 'من غير فرق'}</button>)}</div>}
-    {teams?.length ? teams.map((tm) => { const sc = scores?.find((x) => x.id === tm.id); return <div key={tm.id} className="row between small"><span>{tm.name} ({tm.memberIds.length})</span><span>{sc ? <>{sc.score} متوسط صح{sc.winner && <Badge tone="ok">كسب</Badge>}</> : c.run ? 'متثبت' : 'قابل للتعديل'}</span></div> }) : <span className="tiny mute">المسابقة دي فردي.</span>}
+    {teams?.length ? teams.map((tm) => { const sc = scores?.find((x) => x.id === tm.id); return <div key={tm.id} className="row between small"><span><i aria-hidden="true" style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 5, background: tm.color ?? 'var(--mute)', marginInlineEnd: 6 }} />{tm.name} ({tm.memberIds.length})</span><span>{sc ? <>{sc.score} متوسط صح{sc.winner && <Badge tone="ok">كسب</Badge>}</> : c.run ? 'متثبت' : 'قابل للتعديل'}</span></div> }) : <span className="tiny mute">المسابقة دي فردي.</span>}
     {teams?.length ? <span className="tiny mute">الدرجة = مجموع الإجابات الصح ÷ عدد أعضاء الفريق المتوزعين (الغايب بيتحسب صفر)، فالفريق الكبير مالوش ميزة. التوزيع بيتقفل لما المسابقة تبدأ. المشاركين التجريبيين مش بيتحسبوا.</span> : null}
     {scores && c.status === 'published' && hasPerm(s, 'comp.rewards') && <AsyncButton className="btn sm pri" busy="بنضيف" onRun={() => st.awardTeams(c.id)} onDone={t}>وزّع جايزة الفريق الفايز (قاعدة «فوز في مسابقة»)</AsyncButton>}
   </div></Section>
+}
+function ManualTeams({ c }: { c: LiveComp }) {
+  const st = useStore(); const { s } = st; const ui = useUI()
+  const elig = s.members.filter((m) => L.liveEligible(s, c, m))
+  const [teams, setTeams] = useState<SC.Team[]>(() => structuredClone(c.teams?.length ? c.teams : SC.autoTeams(elig.map((m) => ({ id: m.id, name: m.name })), 2)))
+  const [absent, setAbsent] = useState(!!c.teamRewardAbsent)
+  const v = SC.teamPlanIssues(teams, elig.map((m) => m.id))
+  const teamOf = (mid: string) => teams.find((t) => t.memberIds.includes(mid))?.id ?? ''
+  const move = (mid: string, tid: string) => setTeams(teams.map((t) => ({ ...t, memberIds: t.id === tid ? [...t.memberIds.filter((x) => x !== mid), mid] : t.memberIds.filter((x) => x !== mid) })))
+  return <div className="stack" style={{ gap: 8 }} aria-label="توزيع الفرق يدوي">
+    {teams.map((tm, i) => <div key={tm.id} className="row" style={{ gap: 6 }}>
+      <input className="input grow" aria-label={'اسم الفريق ' + (i + 1)} value={tm.name} onChange={(e) => setTeams(teams.map((x) => (x.id === tm.id ? { ...x, name: e.target.value } : x)))} />
+      <span className="row" style={{ gap: 4 }}>{SC.TEAM_COLORS.map((col) => <button key={col} className="btn sm ghost" aria-label={'لون ' + (i + 1) + ' ' + col} aria-pressed={tm.color === col} style={{ width: 32, height: 32, padding: 0, borderRadius: 16, background: col, outline: tm.color === col ? '2px solid var(--ink)' : 'none' }} onClick={() => setTeams(teams.map((x) => (x.id === tm.id ? { ...x, color: col } : x)))} />)}</span>
+      {teams.length > 2 && <button className="btn sm ghost" aria-label={'شيل الفريق ' + (i + 1)} onClick={() => setTeams(teams.filter((x) => x.id !== tm.id))}>×</button>}
+    </div>)}
+    {teams.length < 4 && <button className="link tiny" style={{ justifySelf: 'start' }} onClick={() => setTeams([...teams, { id: 't' + Date.now().toString(36), name: 'فريق ' + (teams.length + 1), memberIds: [], color: SC.TEAM_COLORS[teams.length % 4] }])}>+ فريق</button>}
+    <div className="list" aria-label="الأعضاء">{elig.map((m) => <label key={m.id} className="li row between" style={{ gap: 8 }}><span className="small">{m.name}</span>
+      <select className="input" style={{ maxWidth: '45%' }} aria-label={'فريق ' + m.name} value={teamOf(m.id)} onChange={(e) => move(m.id, e.target.value)}><option value="">— من غير فريق —</option>{teams.map((tm) => <option key={tm.id} value={tm.id}>{tm.name}</option>)}</select></label>)}</div>
+    <div className="card stack" style={{ gap: 4 }} aria-label="معاينة الفرق"><b className="small">معاينة</b>{teams.map((tm) => <span key={tm.id} className="small">{tm.name}: {tm.memberIds.length} عضو</span>)}
+      <span className="tiny mute">الدرجة = مجموع الإجابات الصح ÷ عدد أعضاء الفريق. الغايب بيتحسب صفر. الجايزة: 5 توكن لكل عضو في الفريق الفايز من قاعدة «فوز في مسابقة».</span>
+      {v.warn && <Warn tone="info">{v.warn}</Warn>}{v.errors.map((e) => <span key={e} className="tiny errc">✗ {e}</span>)}</div>
+    <div className="row between"><span className="small">ادّي الجايزة كمان للأعضاء الغايبين (مقترح: لأ)</span><Switch label="جايزة للغايبين" on={absent} onChange={setAbsent} /></div>
+    <button className="btn pri" disabled={v.errors.length > 0} onClick={() => { const r = st.saveTeams(c.id, teams, absent); ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) ui.closeSheet() }}>احفظ التوزيع</button>
+  </div>
 }
 function QuestionAnalytics({ c }: { c: LiveComp }) {
   const { s } = useStore()
   const real = new Set((c.results ?? []).filter((r) => !r.sim).map((r) => r.memberId))
   return <Section title="تحليل الأسئلة (المشاركين الحقيقيين بس)"><div className="card stack" style={{ gap: 4 }}>{c.questions.map((q, i) => {
-    const as = s.liveAnswers.filter((a) => a.compId === c.id && a.idx === i && real.has(a.memberId)); const ok = as.filter((a) => a.choice.length === q.correct.length && q.correct.every((v) => a.choice.includes(v))).length
+    const as = s.liveAnswers.filter((a) => a.compId === c.id && a.idx === i && real.has(a.memberId)); const ok = as.filter((a) => QT.isRight(q, a.choice)).length
+    if (q.type === 'poll') return <div key={q.id} className="stack" style={{ gap: 2 }}><span className="tiny">{i + 1}. {q.text.slice(0, 60)} <Badge tone="mute">استطلاع</Badge></span><span className="tiny mute">{q.options.map((o) => `${o.text}: ${as.filter((a) => a.choice.includes(o.id)).length}`).join(' · ')}</span></div>
     const pct = as.length ? Math.round((ok / as.length) * 100) : 0
     return <div key={q.id} className="stack" style={{ gap: 2 }}><span className="tiny">{i + 1}. {q.text.slice(0, 60)}</span><div className="row" style={{ gap: 6 }}><div className="grow" style={{ height: 6, background: 'var(--line)', borderRadius: 3 }}><div style={{ width: pct + '%', height: 6, background: 'var(--ok)', borderRadius: 3 }} /></div><span className="tiny num">{as.length ? pct + '%' : '—'}</span></div></div> })}
     <span className="tiny mute">نسب للتحسين بس — مفيش ترتيب عام ولا لوحة صدارة دائمة.</span>

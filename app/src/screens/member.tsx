@@ -547,6 +547,7 @@ function Profile() {
           <button className="btn sec" onClick={() => nav.go('m-plans')}><BookOpen size={18} /> خطط القراءة</button>
           <button className="btn sec" onClick={() => nav.go('m-live')}><Radio size={18} /> المسابقات المباشرة</button>
           <button className="btn sec" onClick={() => nav.go('m-practice')}><BookOpen size={18} /> تدريب ومراجعة (من غير توكن)</button>
+          <button className="btn sec" onClick={() => nav.go('m-learning')}><BookOpen size={18} /> تقدّمي في التعلّم</button>
           <button className="btn sec" onClick={() => nav.go('x-address')}><MapPin size={18} /> عنواني</button>
           <button className="btn sec" onClick={() => nav.go('x-devices')}><Bell size={18} /> الإشعارات والأجهزة</button>
           <button className="btn sec" onClick={() => nav.go('x-updates')}><RefreshCw size={18} /> تحديث التطبيق</button>

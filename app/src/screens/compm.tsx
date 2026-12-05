@@ -1,6 +1,8 @@
 /* المسابقة اليومية — member side */
 import { useEffect, useMemo, useState } from 'react'
 import { Trophy, Clock, ChevronLeft, ChevronRight, CircleCheck, CircleX, CircleDashed, Send, History } from 'lucide-react'
+import * as QT from '../engine/qtypes'
+import { AnswerInput } from './qtypes'
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
 import { useUI, Section, Empty, Warn, Row, Badge, IconTile, Img } from '../ui'
@@ -74,9 +76,10 @@ export function MemberComp({ param }: { param?: string }) {
             <b style={{ fontSize: 17, lineHeight: 1.6 }}>{q.text}</b>
             {q.image && <Img src={q.image} style={{ width: '100%', borderRadius: 12 }} />}
             {q.type === 'multi' && <span className="tiny mute">اختار كل الإجابات الصح</span>}
-            <div className="stack" role={q.type === 'multi' ? 'group' : 'radiogroup'} aria-label={'اختيارات السؤال ' + (i + 1)} style={{ gap: 8 }}>
+            {['single', 'multi', 'tf', 'poll'].includes(q.type) ? <div className="stack" role={q.type === 'multi' ? 'group' : 'radiogroup'} aria-label={'اختيارات السؤال ' + (i + 1)} style={{ gap: 8 }}>
+              {q.type === 'poll' && <span className="tiny mute">استطلاع — مفيش إجابة صح ومش بيتحسب في الدرجة</span>}
               {opts.map((o) => <button key={o.id} role={q.type === 'multi' ? 'checkbox' : 'radio'} aria-checked={mine.includes(o.id)} className={'opt' + (mine.includes(o.id) ? ' on' : '')} onClick={() => pick(o.id)}>{o.text}</button>)}
-            </div>
+            </div> : <AnswerInput q={q} value={mine} seed={s.userId} onChange={(v) => { const r = st.saveAnswer(a!.id, q.id, v); if (!r.ok) ui.toast(r.msg, 'err') }} />}
             {a!.savedAt && <span className="tiny mute">إجاباتك بتتحفظ أول بأول — لو خرجت هتلاقيها.</span>}
           </div>
           {cfg.navigate && <div className="chips" style={{ marginTop: 10, flexWrap: 'wrap' }} role="group" aria-label="الأسئلة">{qs.map((x, j) => <button key={x.id} className="chip num" aria-pressed={j === i} aria-label={`السؤال ${j + 1}${a!.answers[x.id]?.length ? '' : ' — من غير إجابة'}`} style={{ minWidth: 38, opacity: a!.answers[x.id]?.length ? 1 : 0.6 }} onClick={() => setI(j)}>{j + 1}</button>)}</div>}
@@ -125,8 +128,8 @@ export function MemberComp({ param }: { param?: string }) {
           <div className="list">{c.questions.map((q, j) => { const g = C.gradeQuestion(q, a.answers[q.id], cfg)
             return <div key={q.id} className="li" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 4 }}>
               <span className="small row" style={{ gap: 6 }}>{cfg.perQuestion && reveal ? (g.correct ? <CircleCheck size={16} style={{ color: 'var(--ok)' }} /> : g.answered ? <CircleX size={16} className="errc" /> : <CircleDashed size={16} className="mute" />) : null}<b>{j + 1}.</b> {q.text}</span>
-              <span className="tiny">إجابتك: {q.options.filter((o) => a.answers[q.id]?.includes(o.id)).map((o) => o.text).join('، ') || 'من غير إجابة'}</span>
-              {reveal && <span className="tiny" style={{ color: 'var(--ok)' }}>الصح: {q.options.filter((o) => q.correct.includes(o.id)).map((o) => o.text).join('، ')}{cfg.explanations && q.explanation ? ` — ${q.explanation}` : ''}</span>}
+              <span className="tiny">إجابتك: {QT.answerText(q, a.answers[q.id])}</span>
+              {reveal && <span className="tiny" style={{ color: 'var(--ok)' }}>الصح: {QT.modelAnswer(q)}{cfg.explanations && q.explanation ? ` — ${q.explanation}` : ''}</span>}
             </div> })}</div>
         </Section>}
         <button className="btn sec block" style={{ marginTop: 12 }} onClick={() => nav.go('m-comps')}><History size={16} /> مسابقاتي</button>

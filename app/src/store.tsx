@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Attendance, State, Role, ActivityKey, Booking, EventItem, Session, Tx, Config, Notice, Payment, Member, Staff, ClassRoom, ContentItem, OrgEvent, Family, FamilyOverrides, SoundPrefs, BookingDecision } from './types'
+import { extraQuestions } from './data/compseed'
 import { createSeed, DEMO } from './data/seed'
 import { can, setPerms, setFeatures, setExtra, setCustom, setOverrides, setCanImpl, LOCKED, type Perm } from './engine/perm'
 import { may, authorize, type Ctx } from './engine/authz'
@@ -94,7 +95,9 @@ export function upgrade10(s0: State): State {
   const compResp = (x: State['staff'][number]) => done.has('v11-comp-split') ? x.resp : [...new Set([...(x.resp ?? []), ...((x.role === 'score' || x.resp?.includes('competitions') || x.resp?.includes('comp_publish')) ? ['comp_host'] : []), ...(x.resp?.includes('comp_publish') ? ['comp_results'] : [])])]
   const staff = s.staff.map((x) => ({ ...x, resp: compResp(x), overrides: x.overrides?.map((o) => ({ ...o, perm: RENAME11[o.perm] ?? o.perm })) }))
   const invites = (s.invites ?? []).map((i) => ({ ...i, purpose: i.purpose ?? 'activation' as const }))
-  return { ...s, version: 10, perms, staff, invites, config: { ...s.config, customRoles }, recoveries: s.recoveries ?? [], inbox: s.inbox ?? [], deletions: s.deletions ?? [], migrations: [...new Set([...done, 'v11-accounts', 'v11-comp-split', 'v12-result-privacy'])] }
+  // 0.12 (§207): add the demo question for each new type to saved banks once
+  const questions = done.has('v12-qtypes') ? s.questions : [...s.questions, ...extraQuestions(s.questions[0]?.at ?? R.localISO(new Date()).slice(0, 10)).filter((q) => !s.questions.some((x) => x.id === q.id))]
+  return { ...s, questions, version: 10, perms, staff, invites, config: { ...s.config, customRoles }, recoveries: s.recoveries ?? [], inbox: s.inbox ?? [], deletions: s.deletions ?? [], migrations: [...new Set([...done, 'v11-accounts', 'v11-comp-split', 'v12-result-privacy', 'v12-qtypes'])] }
 }
 /** additive patch for data saved by earlier 0.10 milestones (same storage version): new modules get empty collections, nothing is removed */
 function patch9(s: State): State {

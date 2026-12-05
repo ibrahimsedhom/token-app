@@ -121,6 +121,7 @@ export function liveActions({ cur, mut, addTx, notify, audit }: H) {
       const now = L.clockNow(st); const p = L.project(c, now)
       if (p.phase !== 'question' || p.idx !== idx) return { ok: false, msg: 'الوقت خلص — الإجابة اتقفلت' }
       if (!choice.length) return { ok: false, msg: 'اختار إجابة' }
+      if (choice.length > 12 || choice.some((x) => typeof x !== 'string' || x.length > 200)) return { ok: false, msg: 'إجابة مش صالحة' }
       if (st.liveAnswers.some((a) => a.compId === id && a.memberId === st.userId && a.idx === idx)) return { ok: false, msg: 'إجابتك اتسجلت قبل كده' }
       return mut((d) => { d.liveAnswers.push({ compId: id, memberId: d.userId, idx, choice, ms: Math.round(p.qElapsed), at: now }); return { ok: true, msg: 'اتسجلت إجابتك' } })
     },
@@ -244,7 +245,9 @@ export function liveActions({ cur, mut, addTx, notify, audit }: H) {
       if (!win.length) return { ok: false, msg: 'مفيش فريق فايز (كل الفرق صفر)' }
       return mut((d) => {
         const x = get(d, id)!; x.teamTx = x.teamTx ?? {}; let n = 0; const ref = 'team:' + id
-        for (const mid of win.flatMap((w) => w.memberIds)) {
+        // proposed default (pending approval): only assigned members who actually took part are rewarded
+        const played = new Set(d.liveJoins.filter((j) => j.compId === id && !j.sim).map((j) => j.memberId))
+        for (const mid of win.flatMap((w) => w.memberIds).filter((m) => x.teamRewardAbsent || played.has(m))) {
           if (x.teamTx[mid]) continue
           const ck = R.checkAward(d, mid, 'competition', nowISO(), ref); if (!ck.ok || ck.amount <= 0) continue
           const t = addTx(d, { memberId: mid, at: nowISO(), item: 'competition', amount: ck.amount, kind: 'earn', by: d.userId, source: 'فوز الفريق — ' + x.title, ref })
@@ -254,6 +257,14 @@ export function liveActions({ cur, mut, addTx, notify, audit }: H) {
         log(d, x, `جوايز الفرق: ${n} عضو في ${win.map((w) => w.name).join(' و ')}`); audit(d, 'جوايز فرق المسابقة', `${x.title} — ${n} عضو`)
         return { ok: true, msg: n ? `اتضافت جايزة الفريق لـ ${n} عضو` : 'الجوايز اتسجلت قبل كده' }
       })
+    },
+    /** manual team plan (§212): names, colours and members chosen by the host before the start */
+    saveTeams: (id: string, teams: SC.Team[], rewardAbsent = false): Result => {
+      const { st, c, err } = host(id, 'comp.manage'); if (err) return err
+      if (c!.run) return { ok: false, msg: 'توزيع الفرق بيتقفل لما المسابقة تبدأ' }
+      const elig = st.members.filter((m) => L.liveEligible(st, c!, m)).map((m) => m.id)
+      const v = SC.teamPlanIssues(teams, elig); if (v.errors.length) return { ok: false, msg: v.errors[0], data: v }
+      return mut((d) => { const x = get(d, id)!; x.teams = teams.map((t) => ({ ...t, name: t.name.trim() })); x.teamRewardAbsent = rewardAbsent; log(d, x, `توزيع يدوي: ${teams.map((t) => `${t.name} (${t.memberIds.length})`).join('، ')}`); return { ok: true, msg: 'اتحفظ توزيع الفرق' + (v.warn ? ' — ' + v.warn : '') } })
     },
     setTeams: (id: string, k: number): Result => {
       const { st, c, err } = host(id, 'comp.manage'); if (err) return err

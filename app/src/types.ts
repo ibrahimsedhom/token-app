@@ -156,6 +156,7 @@ export interface Award { id: string; at: string; by: string; memberId: string; a
 export interface Config {
   famComp?: Record<string, Partial<FamComp>>
   customRoles?: CustomRole[]
+  /** approved Bible text sources for complete-the-verse questions (§208) — the demo ships only a placeholder */ bibleSources?: BibleSource[]
   security?: { activationHours: number; resetMinutes: number; revokeSessionsOnReset: boolean; maxResetPerHour: number; backupAdminId?: string; emergencyDrill?: string }
   inviteTemplates?: { id: string; label: string; text: string }[]
   customResp?: CustomResp[]
@@ -247,8 +248,14 @@ export interface State {
 /* ===== daily competitions ===== */
 export type Resp = 'competitions' | 'comp_publish' | 'exceptions' | (string & Record<never, never>)
 export interface QOption { id: string; text: string }
+export interface BibleSource { id: string; name: string; approved: boolean; note?: string }
 export interface Question {
-  id: string; text: string; type: 'single' | 'multi' | 'tf'; options: QOption[]; correct: string[]; score: number
+  id: string; text: string; type: 'single' | 'multi' | 'tf' | 'order' | 'match' | 'short' | 'poll' | 'verse' | 'audio'; options: QOption[]; correct: string[]; score: number
+  /** match: right-hand items and the model pairs (left option id → right id) */ matches?: QOption[]; pairs?: Record<string, string>
+  /** short / verse: accepted answers (compared after Arabic normalization) */ accepted?: string[]
+  /** complete-the-verse: approved source + reference + prompt with ___ ; reviewedBy is the human review */ verse?: { sourceId: string; book: string; chapter: number; verse: string; prompt: string; reviewedBy?: string }
+  /** audio (simulation in the artifact): label and duration only, no file */ audio?: { label: string; seconds: number }
+  /** earlier versions (kept on edit) */ history?: { version: number; at: string; by?: string; text: string; type: string }[]
   explanation?: string; ref?: string; image?: ImgRef; version: number; category?: string; book?: string; chapter?: string
   bank?: boolean; archived?: boolean; by?: string; at?: string
   /** drafted by the simulated smart builder — must be reviewed by a person before use */ aiDraft?: boolean; tags?: string[]; difficulty?: 1 | 2 | 3
@@ -316,7 +323,7 @@ export interface TokenRule {
 
 /* ===== TOKEN Live ===== */
 export type LiveStatus = 'draft' | 'review' | 'approved' | 'scheduled' | 'waiting' | 'countdown' | 'live' | 'paused' | 'grading' | 'finished' | 'published' | 'cancelled' | 'archived'
-export interface LiveRun { scoring?: ScoringMode; teams?: { id: string; name: string; memberIds: string[] }[]; t0: number; pausedMs: number; pausedAt?: number; skips: Record<number, { e: number; reason: string; by: string }>; next: Record<number, number>; sims: number; endedAt?: number }
+export interface LiveRun { scoring?: ScoringMode; teams?: { id: string; name: string; memberIds: string[]; color?: string }[]; t0: number; pausedMs: number; pausedAt?: number; skips: Record<number, { e: number; reason: string; by: string }>; next: Record<number, number>; sims: number; endedAt?: number }
 export interface LiveResult { memberId: string; name: string; sim: boolean; winner?: boolean; correct: number; answered: number; totalMs: number; points: number; rank: number; reward: number }
 export interface LiveComp {
   id: string; title: string; desc?: string; familyIds: string[]; classIds: string[]
@@ -325,7 +332,7 @@ export interface LiveComp {
   mode: 'auto' | 'host'; reward: { first: number; second: number; third: number; participation: number }; celebrate: boolean
   status: LiveStatus; owner: string; by: string; at: string; version: number; log: { at: string; by: string; what: string }[]
   run?: LiveRun; results?: LiveResult[]; rewardTx?: Record<string, string>; publishedAt?: string; invalid?: string[]
-  /** TOKEN Teams: assignment editable before start, frozen into run.teams at start */ teams?: { id: string; name: string; memberIds: string[] }[]; teamTx?: Record<string, string>
+  /** TOKEN Teams: assignment editable before start, frozen into run.teams at start */ teams?: { id: string; name: string; memberIds: string[]; color?: string }[]; teamTx?: Record<string, string>; /** proposed default false: absent assigned members are not rewarded */ teamRewardAbsent?: boolean
   /** result privacy (§213): winners are announced only after «إعلان الفايزين», and only the names of winners who agreed */ winnersPublic?: boolean; winnerConsent?: Record<string, boolean>
   /** scoring mode chosen before start and frozen into run.scoring when the competition starts */ scoring?: ScoringMode
 }

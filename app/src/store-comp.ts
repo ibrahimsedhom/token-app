@@ -3,6 +3,7 @@ import { respPerms, isProtected } from './engine/perm'
 import type { State, Question, Competition, Attempt, Tx, CompConfig, Resp, Notice } from './types'
 import * as R from './engine/rules'
 import * as C from './engine/comp'
+import * as QT from './engine/qtypes'
 import { type Perm } from './engine/perm'
 import { may, type Ctx } from './engine/authz'
 import * as F from './engine/fin'
@@ -77,8 +78,9 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
       return mut((d) => {
         const i = d.questions.findIndex((x) => x.id === q.id)
         if (i >= 0) {
-          const old = d.questions[i]; const changed = JSON.stringify({ ...old, version: 0, at: '' }) !== JSON.stringify({ ...q, version: 0, at: '' })
-          d.questions[i] = { ...q, version: changed ? old.version + 1 : old.version, at: nowISO(), by: d.userId }
+          const old = d.questions[i]; const changed = JSON.stringify({ ...old, version: 0, at: '', history: 0 }) !== JSON.stringify({ ...q, version: 0, at: '', history: 0 })
+          const history = changed ? [{ version: old.version, at: old.at ?? '', by: old.by, text: old.text, type: old.type }, ...(old.history ?? [])].slice(0, 10) : old.history
+          d.questions[i] = { ...q, history, version: changed ? old.version + 1 : old.version, at: nowISO(), by: d.userId }
           audit(d, 'تعديل سؤال', `${q.text.slice(0, 40)} — نسخة ${d.questions[i].version}`)
           return { ok: true, msg: changed ? `اتحفظ (نسخة ${d.questions[i].version}). النتايج القديمة مش هتتغير` : 'مفيش تغيير' }
         }
@@ -115,6 +117,7 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
       let status: Competition['status'] = 'draft'
       if (intent === 'schedule') {
         const issues = C.compIssues(c, cfg); if (issues.length) return { ok: false, msg: 'مينفعش تتجدول: ' + issues[0] }
+        { const pv = c.questions.flatMap((q) => QT.publishIssues(q, QT.sourcesOf(st.config))); if (pv.length) return { ok: false, msg: 'مينفعش تتجدول: ' + pv[0] } }
         if (c.date < C.dateOf(C.simNow(st))) return { ok: false, msg: 'اليوم ده عدّى' }
         const clash = st.competitions.find((x) => x.id !== c.id && x.date === c.date && ['scheduled', 'review'].includes(x.status) && x.open < c.close && c.open < x.close && overlap(st, x, c))
         if (clash) return { ok: false, msg: `فيه تعارض مع «${clash.title}» في نفس اليوم والميعاد لنفس الجمهور` }
@@ -204,6 +207,7 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
       const c = st.competitions.find((x) => x.id === a.compId)!
       if (C.liveStatus(c, C.simNow(st)) !== 'active') return { ok: false, msg: 'المسابقة اتقفلت' }
       if (!c.questions.some((q) => q.id === qid)) return { ok: false, msg: 'سؤال مش موجود' }
+      if (ans.length > 12 || ans.some((x) => typeof x !== 'string' || x.length > 200)) return { ok: false, msg: 'إجابة مش صالحة' }
       if (!C.cfgOf(st).change && a.answers[qid]?.length) return { ok: false, msg: 'تغيير الإجابة مقفول' }
       return mut((d) => { const x = d.attempts.find((y) => y.id === attemptId)!; x.answers[qid] = ans; x.savedAt = C.simNow(d); return { ok: true, msg: 'اتحفظ' } })
     },

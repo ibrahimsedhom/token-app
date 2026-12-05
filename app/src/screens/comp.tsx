@@ -1,4 +1,6 @@
 import { QualityCard } from './live'
+import * as QT from '../engine/qtypes'
+import { TypeEditor, QPreview, retype } from './qtypes'
 /* المسابقة اليومية — management side: dashboard, calendar, wizard, question bank, import, results, settings */
 import { useMemo, useRef, useState } from 'react'
 import { Radio, Plus, Upload, BookOpen, CalendarDays, Settings, Trophy, CircleCheck, CircleAlert, ArrowUp, ArrowDown, Trash2, Pencil, Copy, Archive, RotateCcw, Eye, Download, Clock, Users, FileText, ListChecks, Send, Ban, Wand2 } from 'lucide-react'
@@ -69,6 +71,7 @@ export function CompHome() {
     hasPerm(s, 'comp.import') && { t: 'رفع ملف أسئلة', i: <Upload size={15} />, go: () => nav.go('c-import') },
     { t: 'بنك الأسئلة', i: <BookOpen size={15} />, go: () => nav.go('c-bank') },
     { t: 'أنواع الأسئلة والإحصائيات', i: <BookOpen size={15} />, go: () => nav.go('c-qtypes') },
+    { t: 'تحليلات التعلّم', i: <BookOpen size={15} />, go: () => nav.go('c-analytics') },
     { t: 'جدول المسابقات', i: <CalendarDays size={15} />, go: () => nav.go('c-cal') },
     { t: 'إعدادات الأسر', i: <Settings size={15} />, go: () => nav.go('c-fam') },
     hasPerm(s, 'comp.settings') && { t: 'إعدادات المسابقات', i: <Settings size={15} />, go: () => nav.go('c-settings') },
@@ -158,27 +161,32 @@ const blankQ = (): Question => ({ id: 'new', text: '', type: 'single', options: 
 export function QuestionForm({ q0, onSave, saveLabel = 'احفظ السؤال' }: { q0?: Question; onSave: (q: Question) => { ok: boolean; msg: string } | void; saveLabel?: string }) {
   const [q, setQ] = useState<Question>(() => structuredClone(q0 ?? blankQ()))
   const issues = C.questionIssues(q)
-  const setType = (t: Question['type']) => setQ(t === 'tf' ? { ...q, type: t, options: [{ id: q.id + 't', text: 'صح' }, { id: q.id + 'f', text: 'غلط' }], correct: [] } : { ...q, type: t, correct: t === 'single' ? q.correct.slice(0, 1) : q.correct, options: q.type === 'tf' ? blankQ().options : q.options })
+  const setType = (t: Question['type']) => setQ(retype(q, t))
+  const [pv, setPv] = useState(false)
+  const choice = ['single', 'multi', 'tf', 'audio', 'poll'].includes(q.type)
   const toggle = (id: string) => setQ({ ...q, correct: q.type === 'multi' ? (q.correct.includes(id) ? q.correct.filter((x) => x !== id) : [...q.correct, id]) : [id] })
   return (
     <div className="stack">
       <Field label="نص السؤال" id="qf-t"><textarea id="qf-t" className="input" rows={2} value={q.text} onChange={(e) => setQ({ ...q, text: e.target.value })} /></Field>
-      <Seg label="نوع السؤال" value={q.type} onChange={setType} items={[{ id: 'single', label: 'اختيار واحد' }, { id: 'tf', label: 'صح وغلط' }, { id: 'multi', label: 'أكتر من إجابة' }]} />
-      <div className="stack" style={{ gap: 6 }} role="group" aria-label="الاختيارات والإجابة النموذجية">
-        <span className="small"><b>الاختيارات</b> — اختار الإجابة النموذجية{q.type === 'multi' ? ' (واحدة أو أكتر)' : ''}</span>
+      <label className="field"><span className="label">نوع السؤال</span><select id="qf-type" className="input" value={q.type} onChange={(e) => setType(e.target.value as Question['type'])}>{(Object.keys(QT.QTYPE_AR) as Question['type'][]).map((k) => <option key={k} value={k}>{QT.QTYPE_AR[k]}</option>)}</select></label>
+      <TypeEditor q={q} setQ={setQ} />
+      {choice && <div className="stack" style={{ gap: 6 }} role="group" aria-label="الاختيارات والإجابة النموذجية">
+        <span className="small"><b>الاختيارات</b>{q.type === 'poll' ? ' — استطلاع من غير إجابة صح ومش بيتحسب' : ' — اختار الإجابة النموذجية' + (q.type === 'multi' ? ' (واحدة أو أكتر)' : '')}</span>
         {q.options.map((o, i) => <div key={o.id} className="row" style={{ gap: 6 }}>
-          <input type={q.type === 'multi' ? 'checkbox' : 'radio'} name={'qc' + q.id} aria-label={'إجابة صحيحة: ' + (o.text || 'اختيار ' + (i + 1))} checked={q.correct.includes(o.id)} onChange={() => toggle(o.id)} />
+          {q.type !== 'poll' && <input type={q.type === 'multi' ? 'checkbox' : 'radio'} name={'qc' + q.id} aria-label={'إجابة صحيحة: ' + (o.text || 'اختيار ' + (i + 1))} checked={q.correct.includes(o.id)} onChange={() => toggle(o.id)} />}
           <input className="input grow" aria-label={'اختيار ' + (i + 1)} value={o.text} disabled={q.type === 'tf'} onChange={(e) => setQ({ ...q, options: q.options.map((x) => (x.id === o.id ? { ...x, text: e.target.value } : x)) })} />
           {q.type !== 'tf' && q.options.length > 2 && <button className="btn sm ghost" aria-label={'شيل اختيار ' + (i + 1)} onClick={() => setQ({ ...q, options: q.options.filter((x) => x.id !== o.id), correct: q.correct.filter((x) => x !== o.id) })}><Trash2 size={15} /></button>}
         </div>)}
         {q.type !== 'tf' && q.options.length < 6 && <button className="link tiny" style={{ justifySelf: 'start' }} onClick={() => setQ({ ...q, options: [...q.options, { id: 'o' + Math.random().toString(36).slice(2, 7), text: '' }] })}>+ اختيار</button>}
-      </div>
+      </div>}
       <div className="grid2" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
         <Field label="الدرجة" id="qf-s"><input id="qf-s" className="input num" type="number" min={0.5} step={0.5} value={q.score} onChange={(e) => setQ({ ...q, score: Number(e.target.value) })} /></Field>
         <Field label="المرجع" id="qf-r"><input id="qf-r" className="input" value={q.ref ?? ''} onChange={(e) => setQ({ ...q, ref: e.target.value })} placeholder="مثلًا: يوحنا 1:1" /></Field>
       </div>
       <Field label="الشرح (بيظهر بعد القفل)" id="qf-e"><input id="qf-e" className="input" value={q.explanation ?? ''} onChange={(e) => setQ({ ...q, explanation: e.target.value })} /></Field>
       {issues.length > 0 ? <Warn tone="err"><CircleAlert size={14} style={{ verticalAlign: -2 }} /> {issues.join(' — ')}</Warn> : <Warn tone="ok"><CircleCheck size={14} style={{ verticalAlign: -2 }} /> السؤال كامل وليه إجابة نموذجية</Warn>}
+      <button className="btn sm sec" onClick={() => setPv(!pv)}>{pv ? 'اقفل المعاينة' : 'معاينة المشارك'}</button>
+      {pv && <QPreview q={q} />}
       <AsyncButton disabled={issues.length > 0} delay={250} busy="بنحفظ" onRun={() => onSave(q) ?? { ok: true, msg: '' }}>{saveLabel}</AsyncButton>
     </div>
   )
@@ -352,7 +360,7 @@ export function QuestionBank() {
         {!ready ? <SectionLoader /> : list.length === 0 ? <Empty icon={<BookOpen size={26} />} title={q ? 'مفيش نتايج' : 'مفيش أسئلة هنا'} /> : <div className="list" style={{ marginTop: 10 }}>{list.map((x) => { const bad = C.questionIssues(x)
           return <div key={x.id} className="li" style={{ gap: 8 }}>
             {bad.length ? <CircleAlert size={18} className="errc" /> : <CircleCheck size={18} style={{ color: 'var(--ok)' }} />}
-            <button className="grow" style={{ background: 'none', border: 0, textAlign: 'start', padding: 0 }} onClick={() => open(x)}><div className="small">{x.text}</div><div className="tiny mute">{{ single: 'اختيار واحد', tf: 'صح وغلط', multi: 'أكتر من إجابة' }[x.type]} — {x.score} درجة — {x.ref ?? 'من غير مرجع'} — نسخة {x.version}{bad.length ? ' — ' + bad[0] : ''}</div></button>
+            <button className="grow" style={{ background: 'none', border: 0, textAlign: 'start', padding: 0 }} onClick={() => open(x)}><div className="small">{x.text}</div><div className="tiny mute">{QT.QTYPE_AR[x.type]} — {x.score} درجة — {x.ref ?? 'من غير مرجع'} — نسخة {x.version}{bad.length ? ' — ' + bad[0] : ''}</div>{(x.history?.length ?? 0) > 0 && <div className="tiny mute" aria-label={'تاريخ نسخ السؤال ' + x.text.slice(0, 20)}>نسخ سابقة: {x.history!.map((h) => `${h.version} (${h.at.slice(0, 10)})`).join('، ')}</div>}</button>
             <button className="btn sm ghost" aria-label={'نسخة من ' + x.text} onClick={() => { const r = st.duplicateQuestion(x.id); ui.toast(r.msg, r.ok ? 'ok' : 'err') }}><Copy size={15} /></button>
             <button className="btn sm ghost" aria-label={(x.archived ? 'استرجاع ' : 'أرشفة ') + x.text} onClick={() => { const r = st.archiveQuestion(x.id, !x.archived); ui.toast(r.msg, r.ok ? 'ok' : 'err') }}>{x.archived ? <RotateCcw size={15} /> : <Archive size={15} />}</button>
           </div> })}</div>}

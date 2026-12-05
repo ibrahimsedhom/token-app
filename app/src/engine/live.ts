@@ -1,6 +1,7 @@
 /* TOKEN Live — synchronized live competition engine (pure functions).
    Everything participants see is derived from one run record and the clock, so every device computes the same question,
    phase and remaining time. In production the server owns the clock and the run record (server-authoritative timing). */
+import * as QT from './qtypes'
 import type { ScoringMode, State, LiveComp, LiveStatus, LiveResult, Question, Member } from '../types'
 import * as R from './rules'
 import { questionIssues } from './comp'
@@ -112,7 +113,7 @@ export function grade(st: State, c: LiveComp): LiveResult[] {
   const rows: LiveResult[] = st.liveJoins.filter((j) => j.compId === c.id).map((j) => {
     const ans = answersOf(st, c, j.memberId, !!j.sim)
     let correct = 0, answered = 0, totalMs = 0, points = 0
-    c.questions.forEach((q, i) => { if (invalid.has(q.id)) return; const a = ans[i]; if (!a) return; answered++; if (sameSet(a.choice, q.correct)) { correct++; totalMs += a.ms; points += pointsFor(c, i, a.ms) } })
+    c.questions.forEach((q, i) => { if (invalid.has(q.id) || !QT.isScored(q)) return; const a = ans[i]; if (!a) return; answered++; if (QT.isRight(q, a.choice)) { correct++; totalMs += a.ms; points += pointsFor(c, i, a.ms) } })
     const name = j.sim ? j.name ?? 'مشارك تجريبي' : st.members.find((m) => m.id === j.memberId)?.name ?? j.memberId
     return { memberId: j.memberId, name, sim: !!j.sim, correct, answered, totalMs, points, rank: 0, reward: 0, winner: false }
   })
@@ -132,6 +133,7 @@ export function liveIssues(st: State, c: LiveComp, now: number) {
   const out: string[] = []
   if (!c.title.trim()) out.push('اكتب اسم المسابقة')
   if (!c.familyIds.length && !c.classIds.length) out.push('اختار الأسر أو الفصول المشاركة')
+  for (const q of c.questions) for (const x of QT.publishIssues(q, QT.sourcesOf(st.config))) if (!out.includes(x)) out.push(x)
   if (!c.questions.length) out.push('ضيف سؤال واحد على الأقل')
   c.questions.forEach((q, i) => { const iss = questionIssues(q); if (iss.length) out.push(`سؤال ${i + 1}: ${iss[0]}`) })
   if (c.timeSec < 5 || c.timeSec > 300) out.push('وقت السؤال لازم يكون بين 5 و 300 ثانية')
@@ -151,4 +153,4 @@ export function newLive(by: string, startAt: string, fam: string[]): LiveComp {
   return { id: '', title: '', familyIds: fam, classIds: [], startAt, waitMin: 10, lateJoin: true, questions: [], timeSec: 20, revealSec: 5, transitionSec: 3, countdownSec: 5, mode: 'auto', reward: { first: 30, second: 20, third: 10, participation: 5 }, celebrate: true, status: 'draft', owner: by, by, at: '', version: 1, log: [] }
 }
 export type { Question }
-;(globalThis as unknown as { __tokenLive: unknown }).__tokenLive = { project, grade, simAnswer, pointsFor, liveIssues, shownStatus, elapsedOf }
+;(globalThis as unknown as { __tokenLive: unknown }).__tokenLive = { project, grade, simAnswer, pointsFor, liveIssues, shownStatus, elapsedOf, liveEligible }

@@ -8,6 +8,7 @@
    answers and chapter-level references. */
 import type { Question, State, LiveComp, LiveResult, Competition } from '../types'
 import { questionIssues } from './comp'
+import * as QT from './qtypes'
 
 // ---------- Arabic normalization (for short-text answers and duplicate detection) ----------
 const DIAC = /[ً-ْٰـ]/g // tashkeel + superscript alef + tatweel
@@ -22,18 +23,18 @@ export function normAr(s: string) {
 
 // ---------- question types & grading contracts ----------
 export type QKind = 'single' | 'multi' | 'tf' | 'image' | 'order' | 'match' | 'verse' | 'short' | 'audio' | 'poll'
-export type ContractStatus = 'implemented' | 'engine_only' | 'proposed' | 'deferred'
+export type ContractStatus = 'implemented' | 'simulated' | 'policy'
 export const QTYPES: { kind: QKind; label: string; status: ContractStatus; grading: string }[] = [
   { kind: 'single', label: 'اختيار واحد', status: 'implemented', grading: 'صح لو الاختيار = الإجابة النموذجية الوحيدة' },
-  { kind: 'multi', label: 'اختيار متعدد', status: 'implemented', grading: 'صح لو مجموعة الاختيارات = مجموعة الإجابات النموذجية بالظبط (مفيش درجة جزئية)' },
+  { kind: 'multi', label: 'اختيار متعدد', status: 'implemented', grading: 'صح لو مجموعة الاختيارات = مجموعة الإجابات النموذجية بالظبط (المسابقة اليومية فيها إعداد للدرجة الجزئية)' },
   { kind: 'tf', label: 'صح وغلط', status: 'implemented', grading: 'اختيارين بالظبط وإجابة نموذجية واحدة' },
   { kind: 'image', label: 'سؤال بصورة', status: 'implemented', grading: 'نفس عقد الاختيار الواحد/المتعدد والصورة جزء من السؤال' },
-  { kind: 'order', label: 'رتّب', status: 'engine_only', grading: 'صح لو الترتيب مطابق بالكامل — عقد التصحيح مختبر، واجهة السحب مؤجلة' },
-  { kind: 'match', label: 'وصّل', status: 'engine_only', grading: 'صح لو كل الأزواج صح — عقد التصحيح مختبر، واجهة التوصيل مؤجلة' },
-  { kind: 'short', label: 'إجابة قصيرة', status: 'engine_only', grading: 'مطابقة بعد توحيد الحروف العربية والتشكيل مع أي إجابة مقبولة من قائمة يعتمدها المسؤول' },
-  { kind: 'verse', label: 'كمّل الآية', status: 'proposed', grading: 'مقترح: محتاج نص كتابي معتمد من صاحب المنتج — مش هنولّد آيات' },
-  { kind: 'audio', label: 'سؤال صوتي', status: 'deferred', grading: 'مؤجل للإنتاج: محتاج تخزين ملفات صوت وتشغيل موثوق على كل الأجهزة' },
-  { kind: 'poll', label: 'استطلاع بدون تصحيح', status: 'engine_only', grading: 'من غير درجة ومن غير مكافأة ومش بيدخل في الترتيب' },
+  { kind: 'order', label: 'رتّب', status: 'implemented', grading: 'صح لو الترتيب مطابق بالكامل — المشارك بيرتّب بأزرار طلّع/نزّل' },
+  { kind: 'match', label: 'وصّل', status: 'implemented', grading: 'صح لو كل الأزواج صح — المشارك بيختار مقابل كل عنصر' },
+  { kind: 'short', label: 'إجابة قصيرة', status: 'implemented', grading: 'مطابقة بعد توحيد الحروف العربية والتشكيل مع أي صيغة من الإجابات المقبولة' },
+  { kind: 'verse', label: 'كمّل الآية', status: 'policy', grading: 'الواجهة والتصحيح شغالين؛ النشر محتاج مصدر كتابي تعتمده الكنيسة — المصدر التجريبي مكان فاضي من غير نص' },
+  { kind: 'audio', label: 'سؤال صوتي', status: 'simulated', grading: 'محاكاة: وصف ومدة من غير ملف، والتصحيح زي الاختيار الواحد' },
+  { kind: 'poll', label: 'استطلاع بدون تصحيح', status: 'implemented', grading: 'من غير درجة ومن غير مكافأة ومش بيدخل في الدقة ولا الفوز' },
 ]
 export type AnyAnswer = { choice?: string[]; order?: string[]; pairs?: Record<string, string>; text?: string }
 export type GradingSpec = { kind: QKind; correct?: string[]; order?: string[]; pairs?: Record<string, string>; accepted?: string[] }
@@ -85,18 +86,19 @@ export function bankStats(st: State) {
   // correct rate from real live answers (simulated participants excluded) and daily attempts
   const rate = new Map<string, { n: number; ok: number }>()
   const bump = (k: string, ok: boolean) => { const r = rate.get(k) ?? { n: 0, ok: 0 }; r.n++; if (ok) r.ok++; rate.set(k, r) }
-  for (const a of st.liveAnswers) { const c = st.live.find((x) => x.id === a.compId); const q = c?.questions[a.idx]; if (q) bump(normAr(q.text), q.correct.length === a.choice.length && q.correct.every((v) => a.choice.includes(v))) }
-  for (const at of st.attempts ?? []) { const c = st.competitions.find((x) => x.id === at.compId); for (const q of c?.questions ?? []) { const ans = at.submittedAt ? at.answers?.[q.id] : undefined; if (ans) bump(normAr(q.text), q.correct.length === ans.length && q.correct.every((v) => ans.includes(v))) } }
+  for (const a of st.liveAnswers) { const c = st.live.find((x) => x.id === a.compId); const q = c?.questions[a.idx]; const sim = st.liveJoins.some((j) => j.compId === a.compId && j.memberId === a.memberId && j.sim); if (q && q.type !== 'poll' && !sim) bump(normAr(q.text), !!QT.isRight(q, a.choice)) }
+  for (const at of st.attempts ?? []) { const c = st.competitions.find((x) => x.id === at.compId); for (const q of c?.questions ?? []) { const ans = at.submittedAt ? at.answers?.[q.id] : undefined; if (ans && q.type !== 'poll') bump(normAr(q.text), !!QT.isRight(q, ans)) } }
   return [...byText.entries()].map(([k, v]) => { const r = rate.get(k); return { id: v.q.id, text: v.q.text, category: v.q.category, version: v.q.version, usage: v.uses.filter((u) => u !== 'bank').length, duplicate: v.uses.filter((u) => u === 'bank').length > 1, attempts: r?.n ?? 0, correctRate: r && r.n ? Math.round((r.ok / r.n) * 100) : null } })
 }
 
 // ---------- TOKEN Teams ----------
-export type Team = { id: string; name: string; memberIds: string[] }
+export type Team = { id: string; name: string; memberIds: string[]; color?: string }
+export const TEAM_COLORS = ['#2f5d9c', '#2e7d4f', '#b8862b', '#a3273a']
 /** deterministic balanced split (alternating by name order) — the host can review before start; frozen at start */
 export function autoTeams(memberIds: { id: string; name: string }[], k: number): Team[] {
   const names = ['الفريق الأزرق', 'الفريق الأخضر', 'الفريق الذهبي', 'الفريق الأحمر']
   const sorted = [...memberIds].sort((a, b) => a.name.localeCompare(b.name, 'ar'))
-  const teams: Team[] = Array.from({ length: Math.max(2, Math.min(4, k)) }, (_, i) => ({ id: 't' + (i + 1), name: names[i], memberIds: [] }))
+  const teams: Team[] = Array.from({ length: Math.max(2, Math.min(4, k)) }, (_, i) => ({ id: 't' + (i + 1), name: names[i], memberIds: [], color: TEAM_COLORS[i] }))
   sorted.forEach((m, i) => teams[i % teams.length].memberIds.push(m.id))
   return teams
 }
@@ -133,5 +135,71 @@ export function builderDraft(topic: string, count: number, maxDiff: 1 | 2 | 3, b
   }))
   return { questions: qs, note: pool.length < count ? `المحاكاة عندها ${pool.length} سؤال بس في الموضوع ده` : '' }
 }
+/** validation of a manual team plan (§212) */
+export function teamPlanIssues(teams: Team[], eligible: string[]) {
+  const out: string[] = []
+  if (teams.length < 2) out.push('لازم فريقين على الأقل')
+  if (teams.some((t) => !t.name.trim())) out.push('فيه فريق من غير اسم')
+  if (new Set(teams.map((t) => t.name.trim())).size !== teams.length) out.push('فيه فريقين بنفس الاسم')
+  const all = teams.flatMap((t) => t.memberIds)
+  if (new Set(all).size !== all.length) out.push('فيه مخدوم في أكتر من فريق')
+  if (all.some((m) => !eligible.includes(m))) out.push('فيه مخدوم مش من جمهور المسابقة')
+  const un = eligible.filter((m) => !all.includes(m)); if (un.length) out.push(`${un.length} مخدوم من غير فريق — وزّعهم الأول`)
+  if (teams.some((t) => !t.memberIds.length)) out.push('فيه فريق فاضي')
+  const sizes = teams.map((t) => t.memberIds.length); const warn = Math.max(...sizes) - Math.min(...sizes) > 1 ? 'أحجام الفرق مختلفة — الدرجة بتتقسم على عدد أعضاء كل فريق فالمقارنة عادلة، بس الفريق الصغير كل عضو فيه بيأثر أكتر' : ''
+  return { errors: out, warn, unassigned: un }
+}
+/* ---------- smart assistant review (§209, deterministic simulation) ---------- */
+export type Advice = { qid: string; text: string; kind: 'duplicate' | 'ambiguous' | 'missing' | 'alternatives' | 'difficulty'; why: string; suggestion?: string }
+export function assistantReview(qs: Question[]): Advice[] {
+  const out: Advice[] = []; const seen = new Map<string, string>()
+  for (const q of qs) {
+    const k = normAr(q.text)
+    if (seen.has(k)) out.push({ qid: q.id, text: q.text, kind: 'duplicate', why: 'نفس السؤال موجود قبل كده', suggestion: 'شيل التكرار أو غيّر الصياغة' }); else seen.set(k, q.id)
+    if (QT.isScored(q) && questionIssues(q).length) out.push({ qid: q.id, text: q.text, kind: 'missing', why: questionIssues(q)[0], suggestion: 'كمّل الإجابة النموذجية قبل النشر' })
+    const opts = q.options.map((o) => normAr(o.text))
+    if (opts.some((o) => /كل ما سبق|لا شيء مما سبق|كل اللي فات/.test(o))) out.push({ qid: q.id, text: q.text, kind: 'ambiguous', why: 'اختيار «كل ما سبق» بيخلّي السؤال ملتبس', suggestion: 'استخدم «أكتر من إجابة» بدل كده' })
+    if (/\b(ليس|مش|لا يوجد)\b/.test(q.text) && !/[«(].*(ليس|مش).*[»)]/.test(q.text)) out.push({ qid: q.id, text: q.text, kind: 'ambiguous', why: 'السؤال فيه نفي ممكن يتفهم غلط', suggestion: 'وضّح النفي أو اكتبه بصيغة إيجابية' })
+    for (let i = 0; i < opts.length; i++) for (let j = i + 1; j < opts.length; j++) if (opts[i] && opts[j] && (opts[i].includes(opts[j]) || opts[j].includes(opts[i])) && opts[i] !== opts[j]) { out.push({ qid: q.id, text: q.text, kind: 'ambiguous', why: `اختيارين قريبين جدًا: «${q.options[i].text}» و«${q.options[j].text}»` }); i = opts.length; break }
+    if ((q.type === 'short' || q.type === 'verse') && (q.accepted ?? []).length) { const alt = suggestAlternatives(q.accepted ?? []); if (alt.length) out.push({ qid: q.id, text: q.text, kind: 'alternatives', why: 'صيغ تانية ممكن المشارك يكتبها', suggestion: alt.join(' / ') }) }
+  }
+  return out
+}
+/** spelling variants an approver may add (never added automatically) */
+export function suggestAlternatives(accepted: string[]) {
+  const have = new Set(accepted.map(normAr)); const out = new Set<string>()
+  const dig = '٠١٢٣٤٥٦٧٨٩'
+  for (const a of accepted) {
+    const v = [a.replace(/[0-9]/g, (d) => dig[+d]), a.replace(/[٠-٩]/g, (d) => String(dig.indexOf(d))), a.startsWith('ال') ? a.slice(2) : 'ال' + a]
+    for (const x of v) if (x && !have.has(normAr(x)) && x !== a) out.add(x)
+  }
+  return [...out].slice(0, 4)
+}
+/** topics with few questions in the bank (coverage gaps) */
+export function coverageGaps(st: State, min = 3) {
+  const cats = new Map<string, number>()
+  for (const q of st.questions.filter((x) => !x.archived)) cats.set(q.category ?? 'من غير تصنيف', (cats.get(q.category ?? 'من غير تصنيف') ?? 0) + 1)
+  return [...cats.entries()].map(([cat, n]) => ({ cat, n })).sort((a, b) => a.n - b.n).filter((x) => x.n < min)
+}
+/** deterministic daily schedule draft: N days, k questions a day, no repeats until the bank is used up */
+export function scheduleDraft(st: State, startISO: string, days: number, perDay: number) {
+  const pool = st.questions.filter((q) => !q.archived && QT.isScored(q) && !questionIssues(q).length).sort((a, b) => a.id.localeCompare(b.id))
+  const out: { date: string; qids: string[] }[] = []; let k = 0
+  for (let i = 0; i < days; i++) { const d = new Date(startISO + 'T12:00:00'); d.setDate(d.getDate() + i); out.push({ date: d.toISOString().slice(0, 10), qids: Array.from({ length: Math.min(perDay, pool.length) }, () => pool[k++ % pool.length].id) }) }
+  return out
+}
+
+/* ---------- learning analytics (§210): no spiritual scores, no personal ranking ---------- */
+export function learningStats(st: State, memberId?: string) {
+  const rows = new Map<string, { qid: string; text: string; category: string; n: number; ok: number; blank: number }>()
+  const bump = (q: Question, ans: string[] | undefined) => { if (!QT.isScored(q)) return; const r = rows.get(q.id) ?? { qid: q.id, text: q.text, category: q.category ?? 'من غير تصنيف', n: 0, ok: 0, blank: 0 }; r.n++; if (!ans?.length) r.blank++; else if (QT.isRight(q, ans)) r.ok++; rows.set(q.id, r) }
+  for (const a of st.attempts) { if (!a.submittedAt || (memberId && a.memberId !== memberId)) continue; const c = st.competitions.find((x) => x.id === a.compId); for (const q of c?.questions ?? []) bump(q, a.answers?.[q.id]) }
+  for (const c of st.live.filter((x) => x.results)) { const real = (c.results ?? []).filter((r) => !r.sim && (!memberId || r.memberId === memberId)); for (const r of real) c.questions.forEach((q, i) => bump(q, st.liveAnswers.find((a) => a.compId === c.id && a.memberId === r.memberId && a.idx === i)?.choice)) }
+  const list = [...rows.values()].map((r) => ({ ...r, rate: r.n ? Math.round((r.ok / r.n) * 100) : 0, level: !r.n ? '—' : r.ok / r.n >= 0.8 ? 'سهل' : r.ok / r.n >= 0.5 ? 'متوسط' : 'صعب' }))
+  const cats = new Map<string, { n: number; ok: number }>(); for (const r of list) { const c = cats.get(r.category) ?? { n: 0, ok: 0 }; c.n += r.n; c.ok += r.ok; cats.set(r.category, c) }
+  const topics = [...cats.entries()].map(([cat, v]) => ({ cat, rate: v.n ? Math.round((v.ok / v.n) * 100) : 0, n: v.n })).sort((a, b) => a.rate - b.rate)
+  const weeks = new Map<string, number>(); for (const a of st.attempts) { if (!a.submittedAt || (memberId && a.memberId !== memberId)) continue; const w = a.submittedAt.slice(0, 7); weeks.set(w, (weeks.get(w) ?? 0) + 1) }
+  return { questions: list, hardest: [...list].filter((r) => r.n).sort((a, b) => a.rate - b.rate).slice(0, 5), unanswered: list.filter((r) => r.blank).sort((a, b) => b.blank - a.blank).slice(0, 5), topics, trend: [...weeks.entries()].sort(), revision: topics.filter((t) => t.n && t.rate < 60).map((t) => t.cat) }
+}
 export function liveWithTeamsFrozen(c: LiveComp) { return c.run?.teams ?? c.teams ?? [] }
-;(globalThis as unknown as { __tokenSC: unknown }).__tokenSC = { normAr, gradeAnswer, qualityCheck, bankStats, autoTeams, teamScores, builderDraft, QTYPES }
+;(globalThis as unknown as { __tokenSC: unknown }).__tokenSC = { normAr, gradeAnswer, qualityCheck, bankStats, autoTeams, teamScores, builderDraft, QTYPES, assistantReview, suggestAlternatives, coverageGaps, scheduleDraft, learningStats, teamPlanIssues }

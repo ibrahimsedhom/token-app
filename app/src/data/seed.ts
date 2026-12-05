@@ -346,7 +346,7 @@ export function createSeed(): State {
     regRequests, corrections, reconciles: [], tokenRules: seedRules(DEFAULT_CONFIG.values, yearStart.slice(0, 10)), ...ls, ...planSeed(today, members), invites: [], recoveries: [], inbox: [], deletions: [], imports: [], devices: [], notifPrefs: {}, releases: releaseSeed(T), client: { version: '0.9.0', patch: 0, update: { state: 'idle', progress: 0 } },
     exceptions, excReasons: DEFAULT_REASONS.map((r) => ({ ...r })),
     questions: cs.questions, competitions: cs.competitions, attempts: cs.attempts, clockOffsetMin: 0,
-    version: 10, migrations: ['v11-accounts', 'v11-comp-split', 'v12-result-privacy'], now: T, classes, members, staff, sessions, attendance, ledger, withdrawals, events, bookings,
+    version: 10, migrations: ['v11-accounts', 'v11-comp-split', 'v12-result-privacy', 'v12-qtypes'], now: T, classes, members, staff, sessions, attendance, ledger, withdrawals, events, bookings,
     followups, notices, audit, awards: [], offlineQueue: [], online: true,
     config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
     prefs: { theme: 'system', notify: { token: true, event: true, withdraw: true, streak: true, booking: true }, onboarded: false, loggedIn: false },
