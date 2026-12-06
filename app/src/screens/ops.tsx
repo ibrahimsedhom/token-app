@@ -2,6 +2,7 @@
    exports, notifications & devices, app updates, version management */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as PO from '../engine/decisions'
+import * as XL from '../engine/xlsx'
 import { MapPin, LocateFixed, Search, Link2, Database, UserPlus, Send, Copy, Download, Printer, Bell, Smartphone, RefreshCw, Rocket, LogOut, KeyRound, FileJson, CheckCircle2, AlertTriangle, WifiOff } from 'lucide-react'
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
@@ -69,7 +70,7 @@ function AddressForm({ m, onDone }: { m: Member; onDone?: () => void }) {
 }
 export function AddressCard({ m }: { m: Member }) {
   const { s } = useStore(); const ui = useUI(); const nav = useNav()
-  const can = (s.role === 'member' && s.userId === m.id) || (s.role !== 'member' && R.memberInScope(s, s.userId, m.id) && hasPerm(s, 'members.address'))
+  const can = (s.role === 'member' && s.userId === m.id) || (s.role !== 'member' && R.memberInScope(s, s.userId, m.id) && hasPerm(s, 'members.address', { memberId: m.id }))
   if (!can) return <div className="card tiny mute">العنوان خاص ومش ظاهر لحسابك.</div>
   return <div className="card stack" style={{ gap: 6 }}>
     {m.addr ? <><span className="small"><MapPin size={13} /> {M.addressLine(m.addr)}</span>{m.addr.landmark && <span className="tiny">علامة: {m.addr.landmark}</span>}{m.addr.lat !== undefined && <MapSim lat={m.addr.lat} lng={m.addr.lng} height={150} />}</> : <span className="tiny mute">{m.address ? `عنوان قديم (نص): ${m.address}` : 'مفيش عنوان منظم لسه'}</span>}
@@ -208,17 +209,22 @@ function Exports() {
   const [ds, setDs] = useState<Dataset>('members'); const [fam, setFam] = useState(''); const [cls, setCls] = useState('')
   const defs = DATASETS[ds].fields as readonly { id: string; label: string; sensitive?: boolean }[]
   const [fields, setFields] = useState<string[]>(defs.filter((f) => !f.sensitive).map((f) => f.id))
-  const [fmt, setFmt] = useState<'csv' | 'json' | 'print'>('csv'); const [printing, setPrinting] = useState(false)
+  const [fmt, setFmt] = useState<'csv' | 'xlsx' | 'json' | 'print'>('csv'); const [printing, setPrinting] = useState(false)
+  const [mem, setMem] = useState(''); const [stat, setStat] = useState('')
+  const canJson = hasPerm(s, 'data.import') || sc.general
   const [from, setFrom] = useState(''); const [to, setTo] = useState('')
-  const ex = buildExport(s, ds, { familyId: fam || undefined, classId: cls || undefined, from: from || undefined, to: to || undefined }, fields)
+  const ex = buildExport(s, ds, { familyId: fam || undefined, classId: cls || undefined, from: from || undefined, to: to || undefined, memberId: mem || undefined, status: stat || undefined }, fields)
+  const memOpts = s.members.filter((m) => m.active !== false && (sc.all || sc.classes.includes(m.classId)) && (!cls || m.classId === cls) && (!fam || R.familyOfClass(s, m.classId) === fam))
   const canSens = hasPerm(s, 'export.sensitive')
   const text = fmt === 'json' ? JSON.stringify(ex.rows.map((r) => Object.fromEntries(ex.cols.map((c) => [c.label, r[c.id] ?? '']))), null, 2) : DF.toCSV(ex.rows, ex.cols)
-  const name = `token-${ds}-${R.localISO(new Date()).slice(0, 10)}.${fmt === 'json' ? 'json' : 'csv'}`
+  const name = `token-${ds}-${R.localISO(new Date()).slice(0, 10)}.${fmt === 'json' ? 'json' : fmt === 'xlsx' ? 'xlsx' : 'csv'}`
   const go = async (how: 'file' | 'copy') => {
+    if (fmt === 'json' && !canJson) { ui.toast('JSON للنقل التقني بس — محتاج صلاحية نقل البيانات', 'err'); return }
     const lg = st.logExport(ds, ex.rows.length, ex.sensitive, how === 'copy' ? 'نسخ ' + fmt : fmt); if (!lg.ok) { ui.toast(lg.msg, 'err'); return }
     if (fmt === 'print') { setPrinting(true); setTimeout(() => { try { window.print() } catch { /* */ } }, 300); return }
     if (how === 'copy') { ui.toast(await copyText(text) ? `اتنسخ ${ex.rows.length} سطر — الصقه في أي برنامج` : 'النسخ مش متاح في المتصفح ده', 'ok'); return }
-    const r = await saveFile(name, text, fmt === 'json' ? 'application/json' : 'text/csv')
+    const data = fmt === 'xlsx' ? new Blob([XL.buildXlsx(DATASETS[ds].label, ex.cols.map((c) => c.label), ex.rows.map((r) => ex.cols.map((c) => r[c.id] ?? '')))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) : text
+    const r = await saveFile(name, data, fmt === 'json' ? 'application/json' : fmt === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv')
     ui.toast(r === 'saved' || r === 'link' ? 'الملف اتحفظ' : r === 'declined' ? 'اتلغى الحفظ' : 'الحفظ مش متاح هنا — استخدم «انسخ»', r === 'failed' ? 'err' : 'ok')
   }
   if (printing) return <div className="print-sheet"><div className="no-print row" style={{ gap: 6, padding: 10 }}><button className="btn sm sec" onClick={() => setPrinting(false)}>رجوع</button><button className="btn sm pri" onClick={() => window.print()}><Printer size={14} /> اطبع / حفظ PDF</button></div>
@@ -233,11 +239,14 @@ function Exports() {
     <b className="tiny">الحقول</b>
     <div className="row wrap" style={{ gap: 10 }}>{defs.map((f) => <label key={f.id} className="row tiny" style={{ gap: 4 }}><input type="checkbox" aria-label={'حقل ' + f.label} disabled={!!f.sensitive && !canSens} checked={fields.includes(f.id)} onChange={() => setFields(fields.includes(f.id) ? fields.filter((x) => x !== f.id) : [...fields, f.id])} /> {f.label}{f.sensitive ? ' 🔒' : ''}</label>)}</div>
     {ex.sensitive && <Warn>التصدير فيه بيانات حساسة وهيتسجل في سجل التدقيق. احفظ الملف في مكان آمن ومتشاركهوش.</Warn>}
-    <Seg label="الصيغة" value={fmt} onChange={setFmt} items={[{ id: 'csv', label: 'CSV' }, { id: 'print', label: 'طباعة / PDF' }, { id: 'json', label: 'JSON' }]} />
+    <div className="row" style={{ gap: 6 }}><select className="input" aria-label="المخدوم" value={mem} onChange={(e) => setMem(e.target.value)}><option value="">كل المخدومين</option>{memOpts.slice(0, 400).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+      {ex.statuses.length > 0 && <select className="input" aria-label="الحالة" value={stat} onChange={(e) => setStat(e.target.value)}><option value="">كل الحالات</option>{ex.statuses.map((x) => <option key={x} value={x}>{x}</option>)}</select>}</div>
+    <Seg label="الصيغة" value={fmt} onChange={setFmt} items={[{ id: 'csv', label: 'CSV' }, { id: 'xlsx', label: 'Excel ‎(.xlsx)' }, { id: 'print', label: 'طباعة / PDF من المتصفح' }, ...(canJson ? [{ id: 'json' as const, label: 'JSON (نقل تقني)' }] : [])]} />
+    <span className="tiny mute">{fmt === 'csv' ? 'CSV: نص مفصول بفواصل — بيفتح في Excel لكنه مش ملف Excel.' : fmt === 'xlsx' ? 'ملف Excel حقيقي (.xlsx) — كل الخلايا نص أو أرقام، مفيش معادلات.' : fmt === 'print' ? 'مفيش ملف PDF متولد في النموذج: بتفتح صفحة طباعة وتختار «حفظ كـ PDF» من المتصفح. ملف PDF متولد هيبقى من السيرفر في الإنتاج.' : 'JSON للنقل التقني لقاعدة البيانات — للمسؤولين عن نقل البيانات بس.'}</span>
     <Section title={`معاينة (${ex.rows.length} سطر — الملف فيه كل السطور)`}><div className="card" style={{ overflowX: 'auto' }}><table className="ex-tbl"><thead><tr>{ex.cols.map((c) => <th key={c.id}>{c.label}</th>)}</tr></thead><tbody>{ex.rows.slice(0, 8).map((r, i) => <tr key={i}>{ex.cols.map((c) => <td key={c.id}>{String(r[c.id] ?? '')}</td>)}</tr>)}</tbody></table></div></Section>
     <div className="row" style={{ gap: 6 }}>
-      <button className="btn pri grow" disabled={!ex.cols.length || !ex.rows.length} onClick={() => go('file')}>{fmt === 'print' ? <><Printer size={15} /> اعرض للطباعة</> : <><Download size={15} /> {fmt === 'json' ? 'حفظ JSON' : 'حفظ CSV'}</>}</button>
-      {fmt !== 'print' && <button className="btn sec grow" disabled={!ex.cols.length || !ex.rows.length} onClick={() => go('copy')}><Copy size={15} /> انسخ</button>}
+      <button className="btn pri grow" disabled={!ex.cols.length || !ex.rows.length} onClick={() => go('file')}>{fmt === 'print' ? <><Printer size={15} /> اعرض للطباعة</> : <><Download size={15} /> {fmt === 'json' ? 'حفظ JSON' : fmt === 'xlsx' ? 'حفظ Excel' : 'حفظ CSV'}</>}</button>
+      {fmt !== 'print' && fmt !== 'xlsx' && <button className="btn sec grow" disabled={!ex.cols.length || !ex.rows.length} onClick={() => go('copy')}><Copy size={15} /> انسخ</button>}
     </div>
     <p className="tiny mute">{inArtifact() ? 'جوه عارض Claude الحفظ بيطلب تأكيدك؛ لو مش متاح استخدم «انسخ».' : 'الملف بيتحفظ على جهازك مباشرة.'} مفيش كلمات سر في أي تصدير.</p>
   </div></>
@@ -312,10 +321,11 @@ function Decisions() {
   }
   return <><TopBar title="مركز قرارات صاحب المنتج" back sub={`${PO.DECISIONS.length} قرار — ${answered} عليه رد تجريبي`} /><div className="scroll-area stack">
     <Warn tone="info"><b>ردود تجريبية بس.</b> أي موافقة هنا بتتسجل جوه المعاينة ومبتغيّرش سلوك التطبيق. الاعتماد النهائي بيكون من صاحب المنتج برا التطبيق، ومفيش حاجة هنا اسمها «معتمد نهائيًا».</Warn>
+    <span className="tiny">«اختاره صاحب المنتج للنموذج» معناه إن صاحب المنتج اختار السلوك ده للنموذج في 0.13 — مش موافقة على الشكل النهائي ولا بداية للإنتاج.</span>
     <Chips label="الحالة" value={f} onChange={(v) => setF(v as typeof f)} items={[{ id: 'all', label: 'الكل' }, ...(Object.keys(PO.STATUS_AR) as PO.DecisionStatus[]).map((k) => ({ id: k, label: PO.STATUS_AR[k] }))]} />
     {list.map((d) => { const h = s.poDecisions?.[d.id] ?? []; const last = h[0]
       return <div key={d.id} className="card stack" style={{ gap: 6 }} aria-label={'قرار ' + d.id}>
-        <b>{d.title}</b><div className="row" style={{ gap: 6 }}><Badge tone={d.status === 'unresolved' ? 'warn' : d.status === 'production' ? 'info' : 'gold'}>{PO.STATUS_AR[d.status]}</Badge><span className="tiny mute">{d.id}</span></div>
+        <b>{d.title}</b><div className="row" style={{ gap: 6 }}><Badge tone={d.status === 'selected' ? 'ok' : d.status === 'unresolved' ? 'warn' : d.status === 'production' ? 'info' : 'gold'}>{PO.STATUS_AR[d.status]}</Badge><span className="tiny mute">{d.id}</span></div>
         <span className="small">{d.explain}</span>
         <span className="small"><b>دلوقتي في المعاينة:</b> {d.current}</span>
         <span className="small"><b>البدائل:</b> {d.alternatives.join('، ')}</span>

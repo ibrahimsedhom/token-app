@@ -466,3 +466,4 @@ export function cfgFor<K extends keyof NonNullable<import('../types').FamilyOver
   return (key === 'defaultPayDays' ? st.config.booking.defaultPayDays : (st.config as unknown as Record<string, unknown>)[key]) as never
 }
 ;(globalThis as unknown as { __tokenQR: unknown }).__tokenQR = { qrCode, qrWindow, parseQr }
+;(globalThis as unknown as { __tokenCfg: unknown }).__tokenCfg = { DEFAULT_CONFIG }

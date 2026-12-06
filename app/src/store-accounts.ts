@@ -251,7 +251,7 @@ export function accountActions({ cur, mut, genUser, notify, audit }: H) {
       const snap = deletionSnapshot(st, x.memberId)
       if (settlement !== 'retain') return { ok: false, msg: 'سياسة التسوية الوحيدة المتاحة دلوقتي: الاحتفاظ بالرصيد مسجّل لحد قرار صاحب المنتج' }
       if (note.trim().length < 3) return { ok: false, msg: 'اكتب ملاحظة ملخص التسوية' }
-      if (snap.openBookings || snap.pendingWithdrawals || snap.reserved) return { ok: false, msg: `فيه التزامات مفتوحة: ${snap.openBookings} حجز، ${snap.pendingWithdrawals} سحب، ${snap.reserved} توكن محجوزة — اقفلها الأول` }
+      if (snap.openBookings || snap.pendingWithdrawals || snap.reserved || snap.reconcileOpen || snap.cashDue) return { ok: false, msg: `فيه التزامات مفتوحة: ${snap.openBookings} حجز، ${snap.pendingWithdrawals} سحب، ${snap.reserved} توكن محجوزة، ${snap.reconcileOpen} تسوية، ${snap.cashDue} ج كاش مستحق — اقفلها الأول` }
       return mut((d) => {
         const y = d.deletions.find((z) => z.id === id)!; const m = d.members.find((z) => z.id === y.memberId)!
         const tag = 'حساب مغلق ' + m.id.slice(-4)

@@ -111,6 +111,25 @@ export function excActions(cur: () => State, mut: (fn: (d: State) => Result) => 
         notifyMember(d, y.memberId)
         return { ok: true, msg: 'الاستثناء اتلغى. الحجوزات الجاية هترجع للشروط العادية' + (k ? ` — ${k} حجز مستني محتاج مراجعة` : '') } })
     },
+    /** restore a revoked exception (§227): a new version of the same record, active from today, routed through approval
+        exactly like a new exception; the revoked period and its history stay as they were. Past bookings are not rewritten. */
+    restoreException: (id: string, why: string, to?: string): Result => {
+      const st = cur(); const x = st.exceptions.find((y) => y.id === id); if (!x) return { ok: false, msg: 'مش موجود' }
+      if (!canExc(st, x.memberId, 'members.exceptions.edit') && !canExc(st, x.memberId, 'members.exceptions.create')) return { ok: false, msg: 'العملية دي مش ضمن صلاحياتك' }
+      if (x.status !== 'revoked') return { ok: false, msg: 'الاسترجاع للاستثناء الملغي بس' }
+      if (why.trim().length < 3) return { ok: false, msg: 'اكتب سبب الاسترجاع' }
+      const today = nowISO().slice(0, 10); if (to && to < today) return { ok: false, msg: 'التاريخ عدّى' }
+      if (st.exceptions.some((y) => y.id !== id && y.memberId === x.memberId && ['active', 'expiring', 'scheduled', 'pending'].includes(X.excLive(st, y, nowISO())))) return { ok: false, msg: 'المخدوم عنده استثناء تاني شغال' }
+      const fam = R.familyOfClass(st, st.members.find((m) => m.id === x.memberId)!.classId)
+      const approvalNeeded = X.needsApproval(st, fam) && !hasPerm(st, 'members.exceptions.approve')
+      return mut((d) => { const y = d.exceptions.find((v) => v.id === id)!; const at = nowISO()
+        y.status = approvalNeeded ? 'pending' : 'active'; y.from = today; y.duration = to ? 'range' : 'manual'; y.to = to; y.eventId = undefined; y.revokedAt = undefined; y.revokedBy = undefined
+        y.version += 1; y.updatedAt = at; y.updatedBy = d.userId; y.by = d.userId; y.reminded = false; y.expiredLogged = false
+        y.history.unshift({ at, by: d.userId, what: 'اترجع (نسخة جديدة): ' + why.trim() })
+        audit(d, 'استرجاع استثناء', `${memberName(d, y.memberId)} — نسخة ${y.version} — ${why.trim()}${approvalNeeded ? ' — مستني اعتماد' : ''}`)
+        if (!approvalNeeded) notifyMember(d, y.memberId)
+        return { ok: true, msg: approvalNeeded ? 'الاسترجاع اتبعت لأمين الأسرة للاعتماد' : 'الاستثناء رجع كنسخة جديدة من النهارده' } })
+    },
     bulkExceptions: (memberIds: string[], p: Omit<ExcInput, 'memberId'>): Result => {
       const st = cur()
       if (!hasPerm(st, 'members.exceptions.bulk_manage') || !X.excCfg(st).bulk) return { ok: false, msg: 'الاستثناءات بالجملة مش متاحة لك' }

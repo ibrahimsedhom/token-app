@@ -19,8 +19,11 @@ export const QTYPE_AR: Record<QType, string> = {
 export const CHOICE_TYPES: QType[] = ['single', 'multi', 'tf', 'audio', 'poll']
 export const isScored = (q: Pick<Question, 'type'>) => q.type !== 'poll'
 /** placeholder approved-source registry for the demo — no Bible text is included */
+export const REVIEW_MSG = 'سؤال الآية محتاج مراجعة بشرية قبل الاستخدام'
 export const DEMO_SOURCES: BibleSource[] = [
   { id: 'src-demo', name: 'مصدر تجريبي (مكان الترجمة المعتمدة)', approved: false, note: 'لازم الكنيسة تعتمد ترجمة أو نص مرخّص قبل الإنتاج' },
+  /** §234: suggested by the PO, NOT approved — no Bible text is stored in the prototype */
+  { id: 'src-vandyke', name: 'ترجمة فاندايك (مقترحة — مستنية موافقة الكنيسة وحقوق الاستخدام)', approved: false, note: 'اقتراح صاحب المنتج في 0.13 — مش معتمدة رسميًا. مفيش نص كتابي محفوظ في النموذج.' },
 ]
 export const sourcesOf = (cfg: { bibleSources?: BibleSource[] }) => cfg.bibleSources?.length ? cfg.bibleSources : DEMO_SOURCES
 
@@ -84,7 +87,7 @@ export function typeIssues(q: Question, sources: BibleSource[] = DEMO_SOURCES): 
       else if (!sources.some((s) => s.id === v.sourceId)) out.push('المصدر الكتابي مش موجود')
       if (!v?.prompt?.includes('___')) out.push('النص لازم يكون فيه مكان الكلمة الناقصة ___')
       if (!(q.accepted ?? []).some((x) => x.trim())) out.push('مفيش إجابة نموذجية مقبولة')
-      if (!v?.reviewedBy) out.push('سؤال الآية محتاج مراجعة بشرية قبل الاستخدام')
+      if (!v?.reviewedBy) out.push(REVIEW_MSG)
       break
     }
     default: break

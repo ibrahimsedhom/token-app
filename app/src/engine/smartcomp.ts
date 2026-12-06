@@ -203,3 +203,19 @@ export function learningStats(st: State, memberId?: string) {
 }
 export function liveWithTeamsFrozen(c: LiveComp) { return c.run?.teams ?? c.teams ?? [] }
 ;(globalThis as unknown as { __tokenSC: unknown }).__tokenSC = { normAr, gradeAnswer, qualityCheck, bankStats, autoTeams, teamScores, builderDraft, QTYPES, assistantReview, suggestAlternatives, coverageGaps, scheduleDraft, learningStats, teamPlanIssues }
+
+/** private Smart Practice history (§237): own sessions, topics, revision list and a suggestion. No ranking, no score of the person. */
+export function practiceStats(st: State, memberId: string) {
+  const mine = (st.practice ?? []).filter((p) => p.memberId === memberId)
+  const bySession = new Map<string, typeof mine>()
+  for (const p of mine) bySession.set(p.session, [...(bySession.get(p.session) ?? []), p])
+  const sessions = [...bySession.entries()].map(([id, xs]) => ({ id, at: xs[0].at, topics: [...new Set(xs.map((x) => x.topic))], attempted: xs.length, correct: xs.filter((x) => x.correct).length })).sort((a, b) => b.at.localeCompare(a.at))
+  const last = new Map<string, boolean>(); for (const p of [...mine].sort((a, b) => a.at.localeCompare(b.at))) last.set(p.qid, p.correct)
+  const revise = [...last.entries()].filter(([, ok]) => !ok).map(([qid]) => st.questions.find((q) => q.id === qid)).filter((q): q is NonNullable<typeof q> => !!q)
+  const topicMap = new Map<string, { n: number; ok: number }>()
+  for (const p of mine) { const e = topicMap.get(p.topic) ?? { n: 0, ok: 0 }; e.n++; if (p.correct) e.ok++; topicMap.set(p.topic, e) }
+  const topics = [...topicMap.entries()].map(([topic, e]) => ({ topic, n: e.n, pct: Math.round((e.ok / e.n) * 100) })).sort((a, b) => a.pct - b.pct)
+  const suggest = revise.length ? `راجع ${revise.length} سؤال غلطت فيهم آخر مرة` : topics.length ? `جرّب أسئلة «${topics[0].topic}»` : 'ابدأ أول تدريب'
+  return { sessions, revise, topics, suggest, total: mine.length, correct: mine.filter((p) => p.correct).length }
+}
+;((globalThis as unknown as { __tokenSC: Record<string, unknown> }).__tokenSC).practiceStats = practiceStats

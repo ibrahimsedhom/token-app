@@ -5,6 +5,7 @@ import { useCritical } from '../critical'
 import { useStore } from '../store'
 import { AddressCard } from './ops'
 import { useNav, TopBar } from '../App'
+import { ProfileActions, ReadingPanel, PracticeSummary, WithdrawalsPanel, AssignmentsPanel, AccountActivity, MemberAudit, accessOf } from './profile'
 import { useUI, Avatar, Badge, StatusBadge, Bar, Section, Empty, Row, IconTile, Seg, Chips, SearchBox, Field, Switch, Warn, Stepper, HBars } from '../ui'
 import * as R from '../engine/rules'
 import * as C from '../engine/comp'
@@ -132,7 +133,7 @@ function MemberBookings({ memberId }: { memberId: string }) {
   )
 }
 
-const PROFILE_TABS: [string, string][] = [['all', 'الكل'], ['basic', 'البيانات'], ['account', 'الحساب'], ['attendance', 'الحضور والتصحيحات'], ['wallet', 'المحفظة'], ['bookings', 'الحجوزات والمدفوعات'], ['exceptions', 'الاستثناءات'], ['pastoral', 'الرعاية'], ['learning', 'القراءة والمسابقات'], ['history', 'السجل']]
+const PROFILE_TABS: [string, string][] = [['all', 'الكل'], ['basic', 'البيانات'], ['account', 'الحساب'], ['attendance', 'الحضور والتصحيحات'], ['wallet', 'المحفظة'], ['bookings', 'الحجوزات والمدفوعات'], ['exceptions', 'الاستثناءات'], ['pastoral', 'الرعاية'], ['reading', 'خطط القراءة'], ['learning', 'القراءة والمسابقات'], ['practice', 'التدريب'], ['history', 'السجل']]
 function CorrectionsPanel({ memberId }: { memberId: string }) {
   const { s } = useStore()
   const cs = s.corrections.filter((c) => c.memberId === memberId).slice(0, 10); const rc = s.reconciles.filter((r) => r.memberId === memberId).slice(0, 10)
@@ -172,6 +173,8 @@ export function MemberProfile({ id, scope }: { id?: string; scope: 'servant' | '
   const txs = s.ledger.filter((t) => t.memberId === m.id).sort((a, b) => b.at.localeCompare(a.at)).slice(0, scope === 'admin' ? 30 : 10)
   const a = R.absentWeeks(m.weeks)
   const show = (k: string) => tab === 'all' || tab === k
+  const acc = accessOf(s, m.id)
+  const follow = () => ui.sheet({ title: 'تم الافتقاد', body: <FollowForm memberId={m.id} /> })
   return (
     <>
       <TopBar title="ملف مخدوم" back />
@@ -179,37 +182,45 @@ export function MemberProfile({ id, scope }: { id?: string; scope: 'servant' | '
         <div className="card row" style={{ gap: 14 }}><EditImage imgKey={'member:' + m.id} title={'صورة ' + m.name} name={m.name} hue={m.hue}><Avatar name={m.name} hue={m.hue} src={m.photo} size={60} /></EditImage><div className="grow"><b style={{ fontSize: 18 }}>{m.name}</b><div className="small mute">{cls.name}</div>{m.deletionRequested && <Badge tone="err">طلب حذف حساب</Badge>}</div>
           <button className="icon-btn" aria-label="اتصال" onClick={() => ui.sheet({ title: 'اتصال', body: <div className="stack"><p>رقم ولي الأمر: <b className="num ltr">{m.guardianPhone ?? 'مش متسجل'}</b></p><p className="tiny mute">في النموذج مفيش اتصال حقيقي. اكتب الرقم على موبايلك.</p></div> })}><Phone size={20} /></button></div>
         <div className="kpis" style={{ marginTop: 12 }}>
-          <div className="kpi"><div className="v">{R.n(w.available)}</div><div className="l">توكن متاح</div></div>
+          {acc.fin && <div className="kpi"><div className="v">{R.n(w.available)}</div><div className="l">توكن متاح</div></div>}
           <div className="kpi"><div className="v">{R.attendancePct(m.weeks, { vespers: true, meeting: true, liturgy: true }, 12)}%</div><div className="l">حضور 12 أسبوع</div></div>
           <div className="kpi"><div className="v">{R.streak(m.weeks)}</div><div className="l">أسابيع ورا بعض</div></div>
           <div className="kpi"><div className="v" style={{ color: a >= 3 ? 'var(--err)' : undefined }}>{a}</div><div className="l">أسابيع غياب متتالية</div></div>
         </div>
+        <ProfileActions m={m} onEdit={() => ui.sheet({ title: 'تعديل بيانات ' + m.name, body: <MemberForm id={m.id} /> })} onFollow={follow} onException={() => setTab('exceptions')} />
         {m.graduated && <Warn tone="info">متخرّج من {R.fmtDate(m.graduated)}. الحساب والتوكن والتاريخ محفوظين.</Warn>}
         <div className="chips" role="tablist" aria-label="أقسام ملف المخدوم" style={{ flexWrap: 'wrap', marginTop: 10 }}>{PROFILE_TABS.map(([k, l]) => <button key={k} role="tab" className="chip" aria-selected={tab === k} aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>)}</div>
         {show('basic') && <Section title="البيانات الأساسية"><div className="card stack" style={{ gap: 3 }} aria-label="البيانات الأساسية">
           <span className="small">الاسم: <b>{m.name}</b></span><span className="small">الفصل: {cls.name} — {s.org.families.find((f) => f.id === cls.familyId)?.name ?? ''}</span>
           <span className="small">ولي الأمر: {m.guardianName ?? '—'} {m.guardianPhone ? <span className="num ltr">{m.guardianPhone}</span> : ''}</span>
+          <span className="small">موبايل المخدوم: {m.phone ? <span className="num ltr">{m.phone}</span> : '—'}</span>
           <span className="small">حالة الحساب: {m.suspended ? 'موقوف' : m.active ? 'نشط' : 'متوقف'}{m.lastLoginAt ? ' — آخر دخول ' + m.lastLoginAt.replace('T', ' ').slice(0, 16) : ''}</span>
         </div></Section>}
-        {show('bookings') && <MemberBookings memberId={m.id} />}
+        {show('basic') && <AssignmentsPanel m={m} />}
+        {show('bookings') && acc.fin && <MemberBookings memberId={m.id} />}
         {show('account') && <AccountPanel id={m.id} />}
+        {show('account') && <AccountActivity m={m} />}
         {show('attendance') && <AttendanceHistory memberId={m.id} />}
         {show('attendance') && <CorrectionsPanel memberId={m.id} />}
         {show('exceptions') && <ExceptionPanel memberId={m.id} />}
         {show('basic') && <Section title="العنوان"><AddressCard m={m} /></Section>}
         {show('account') && st.can('accounts.view') && <button className="btn sec block" style={{ marginTop: 8 }} onClick={() => nav.go('k-accounts', m.id)}><UserCog size={16} /> إدارة الحساب (الدعوة وكلمة السر)</button>}
         {show('history') && <OrgHistory personId={m.id} />}
+        {show('history') && <MemberAudit m={m} />}
+        {show('reading') && <ReadingPanel m={m} onFollow={follow} />}
+        {show('practice') && <PracticeSummary m={m} />}
         {show('learning') && <LearningPanel memberId={m.id} />}
         {show('attendance') && <Section title="الحضور آخر 12 أسبوع">
           <div className="card">{[{ b: 1, t: 'العشية' }, { b: 2, t: 'الاجتماع' }, { b: 4, t: 'القداس' }].map((r) => (
             <div key={r.b} className="row" style={{ marginBottom: 6 }}><span className="small" style={{ width: 62 }}>{r.t}</span><div className="grow" style={{ display: 'grid', gridTemplateColumns: 'repeat(12,minmax(0,1fr))', gap: 3 }}>{m.weeks.slice(-12).map((x, i) => <span key={i} style={{ height: 18, borderRadius: 4, background: x & r.b ? 'var(--pri)' : 'var(--line)' }} />)}</div></div>
           ))}<div className="row between tiny mute"><span>من 12 أسبوع</span><span>الأسبوع ده</span></div></div>
         </Section>}
-        {show('pastoral') && <Section title="الافتقاد" action={<button className="btn sm pri" onClick={() => ui.sheet({ title: 'تم الافتقاد', body: <FollowForm memberId={m.id} /> })}><Plus size={16} /> سجّل افتقاد</button>}>
-          {fus.length ? <div className="list">{fus.map((f) => <Row key={f.id} icon={<IconTile tone="ok"><MessageSquareText size={18} /></IconTile>} title={<span className="small" style={{ fontWeight: 500 }}>{f.note}</span>} sub={`${R.fmtDateTime(f.at)} — ${s.staff.find((x) => x.id === f.by)?.name ?? ''} — ${{ call: 'مكالمة', visit: 'زيارة', message: 'رسالة', church: 'في الكنيسة' }[f.channel]}`} />)}</div> : <Empty icon={<HeartHandshake size={26} />} title="مفيش افتقاد مسجل" />}
+        {show('pastoral') && acc.pastoral && <Section title="الافتقاد" action={<button className="btn sm pri" onClick={() => ui.sheet({ title: 'تم الافتقاد', body: <FollowForm memberId={m.id} /> })}><Plus size={16} /> سجّل افتقاد</button>}>
+          {fus.length ? <div className="list">{fus.map((f) => <Row key={f.id} icon={<IconTile tone="ok"><MessageSquareText size={18} /></IconTile>} title={<span className="small" style={{ fontWeight: 500 }}>{f.note}</span>} sub={`${R.fmtDateTime(f.at)} — ${s.staff.find((x) => x.id === f.by)?.name ?? ''} — ${{ call: 'مكالمة', visit: 'زيارة', message: 'رسالة', church: 'في الكنيسة' }[f.channel]}${f.edits?.length ? ` — اتعدّلت ${f.edits.length} مرة` : ''}`} end={(f.by === s.userId || (s.role === 'admin' && R.memberInScope(s, s.userId, m.id))) ? <button className="btn sm ghost" aria-label="تعديل الملاحظة" onClick={() => ui.sheet({ title: 'تعديل ملاحظة الافتقاد', body: <FollowEdit id={f.id} note={f.note} /> })}><Pencil size={14} /></button> : undefined} />)}</div> : <Empty icon={<HeartHandshake size={26} />} title="مفيش افتقاد مسجل" />}
           <p className="tiny mute" style={{ marginTop: 6, display: 'flex', gap: 6 }}><Lock size={14} /> الملاحظات سرية: خدام الفصل والأمين بس.{hiddenFus > 0 ? ` فيه ${hiddenFus} ملاحظات من فصل سابق مش ظاهرة لك.` : ''}</p>
         </Section>}
-        {show('wallet') && <Section title="التوكن">
+        {show('wallet') && acc.fin && <WithdrawalsPanel m={m} />}
+        {show('wallet') && acc.fin && <Section title="التوكن">
           <div className="list">{txs.map((t) => <TxRow key={t.id} t={t} onClick={scope === 'admin' && t.kind === 'earn' && !t.reversedBy ? () => ui.sheet({ title: 'حركة عكسية', body: <ReverseForm txId={t.id} /> }) : undefined} />)}</div>
           {scope === 'admin' && <p className="tiny mute" style={{ marginTop: 6 }}>اضغط على حركة كسب علشان تعمل لها حركة عكسية. الدفتر ما بيتمسحش منه حاجة.</p>}
         </Section>}
@@ -226,6 +237,10 @@ function ReverseForm({ txId }: { txId: string }) {
 function ReasonForm2({ onRun }: { onRun: (r: string) => { ok: boolean; msg: string } }) {
   const ui = useUI(); const [r, setR] = useState('')
   return <div className="stack"><Field label="السبب" id="rq-r"><input id="rq-r" className="input" value={r} onChange={(e) => setR(e.target.value)} /></Field><button className="btn pri" onClick={() => { const x = onRun(r); ui.toast(x.msg, x.ok ? 'ok' : 'err'); if (x.ok) ui.closeSheet() }}>تأكيد</button></div>
+}
+function FollowEdit({ id, note: n0 }: { id: string; note: string }) {
+  const st = useStore(); const ui = useUI(); const [note, setNote] = useState(n0); const [why, setWhy] = useState('')
+  return <div className="stack"><Field label="الملاحظة" id="fe-n"><textarea id="fe-n" className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} /></Field><Field label="سبب التعديل" id="fe-w"><input id="fe-w" className="input" value={why} onChange={(e) => setWhy(e.target.value)} /></Field><button className="btn pri" disabled={why.trim().length < 3} onClick={() => { const r = st.editFollowUp(id, note, why); ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) ui.closeSheet() }}>احفظ — النص القديم هيفضل في السجل</button></div>
 }
 export function FollowForm({ memberId }: { memberId: string }) {
   const st = useStore(); const ui = useUI()

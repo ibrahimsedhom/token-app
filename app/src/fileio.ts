@@ -12,7 +12,7 @@ function downloads(): Promise<Downloads | null> {
 }
 export const inArtifact = () => !!(globalThis as unknown as { claude?: ClaudeRT }).claude?.use
 /** returns 'saved' | 'declined' | 'link' | 'failed' */
-export async function saveFile(filename: string, data: string, mime: string): Promise<'saved' | 'declined' | 'link' | 'failed'> {
+export async function saveFile(filename: string, data: string | Blob, mime: string): Promise<'saved' | 'declined' | 'link' | 'failed'> {
   const d = await downloads()
   if (d) {
     try { await d.save({ filename, data }); return 'saved' } catch (e) { const code = (e as { code?: string })?.code; if (code === 'declined') return 'declined'; if (code !== 'unavailable' && code !== 'not_granted' && code !== 'capability_disabled') return 'failed' }

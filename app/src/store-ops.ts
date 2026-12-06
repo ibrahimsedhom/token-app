@@ -73,7 +73,7 @@ export const DATASETS: Record<string, { label: string; perm?: Perm; dated?: bool
   budget: { label: 'الميزانية والالتزامات', perm: 'budget.manage', fields: [f('item', 'البند'), f('value', 'القيمة')] },
 }
 export type Dataset = keyof typeof DATASETS
-export function buildExport(st: State, ds: Dataset, flt: { familyId?: string; classId?: string; from?: string; to?: string }, fields: string[]) {
+export function buildExport(st: State, ds: Dataset, flt: { familyId?: string; classId?: string; from?: string; to?: string; memberId?: string; status?: string }, fields: string[]) {
   const sc = R.scopeOf(st, st.userId)
   const def = DATASETS[ds]
   const allowed = !def.perm || hasPerm(st, def.perm)
@@ -81,20 +81,21 @@ export function buildExport(st: State, ds: Dataset, flt: { familyId?: string; cl
   const okDate = (d?: string) => !def.dated || ((!flt.from || (d ?? '') >= flt.from) && (!flt.to || (d ?? '').slice(0, 10) <= flt.to))
   const cname = (c?: string) => st.classes.find((k) => k.id === c)?.name ?? ''
   const mem = (id: string) => st.members.find((m) => m.id === id)
-  const mOk = (id: string) => { const m = mem(id); return !!m && okClass(m.classId) }
+  const mOk = (id: string) => { const m = mem(id); return !!m && okClass(m.classId) && (!flt.memberId || id === flt.memberId) }
+  const okM = (m: { id: string; classId: string }) => okClass(m.classId) && (!flt.memberId || m.id === flt.memberId)
   const ev = (id: string) => st.events.find((e) => e.id === id)?.title ?? ''
   const sn = (id: string) => st.staff.find((x) => x.id === id)?.name ?? mem(id)?.name ?? ''
   let rows: Record<string, unknown>[] = []
-  if (!allowed) return { rows, cols: [] as F[], sensitive: false, denied: true }
-  if (ds === 'members') rows = st.members.filter((m) => m.active && okClass(m.classId)).map((m) => { const w = R.wallet(st.ledger, st.withdrawals, m.id); return { name: m.name, class: cname(m.classId), family: R.familyName(st, R.familyOfClass(st, m.classId) ?? ''), username: m.username, balance: w.available, attendance: Math.round(R.attendancePct(m.weeks, { vespers: true, meeting: true, liturgy: true }, 12)) + '%', phone: m.phone ?? '', guardian: m.guardianName ?? '', guardianPhone: m.guardianPhone ?? '', address: M.addressLine(m.addr) || m.address || '' } })
+  if (!allowed) return { rows, cols: [] as F[], sensitive: false, denied: true, statuses: [] as string[] }
+  if (ds === 'members') rows = st.members.filter((m) => m.active && okM(m)).map((m) => { const w = R.wallet(st.ledger, st.withdrawals, m.id); return { name: m.name, class: cname(m.classId), family: R.familyName(st, R.familyOfClass(st, m.classId) ?? ''), username: m.username, balance: w.available, attendance: Math.round(R.attendancePct(m.weeks, { vespers: true, meeting: true, liturgy: true }, 12)) + '%', phone: m.phone ?? '', guardian: m.guardianName ?? '', guardianPhone: m.guardianPhone ?? '', address: M.addressLine(m.addr) || m.address || '' } })
   if (ds === 'staff') rows = st.staff.filter((x) => x.active && (sc.all || R.staffInScope(st, st.userId, x.id) || x.id === st.userId)).map((x) => ({ name: x.name, role: { admin: 'أمين', servant: 'خادم', score: 'خادم تقييم', member: '' }[x.role], classes: R.staffClasses(st, x.id).map(cname).join('، '), username: x.username }))
   if (ds === 'families') rows = st.org.families.filter((x) => !x.archived && (sc.all || sc.families.includes(x.id)) && (!flt.familyId || x.id === flt.familyId)).map((x) => { const cs = st.classes.filter((c) => c.familyId === x.id && !c.archived); return { name: x.name, classes: cs.length, members: st.members.filter((m) => m.active && cs.some((c) => c.id === m.classId)).length, admins: x.adminIds.map(sn).join('، ') } })
   if (ds === 'classes') rows = st.classes.filter((c) => !c.archived && !c.implicit && okClass(c.id)).map((c) => ({ name: c.name, family: R.familyName(st, c.familyId ?? ''), members: st.members.filter((m) => m.active && m.classId === c.id).length, servants: st.staff.filter((x) => x.active && R.staffClasses(st, x.id).includes(c.id)).map((x) => x.name).join('، ') }))
   if (ds === 'attendance') rows = st.attendance.flatMap((a) => { const se = st.sessions.find((x) => x.id === a.sessionId); return se && okClass(se.classId) && okDate(se.date) ? [{ date: se.date, session: se.title, class: cname(se.classId), name: mem(a.memberId)?.name ?? '', tokens: a.tokens ?? '', status: a.manual ? 'يدوي' : a.offline ? 'QR (من غير نت)' : 'QR' }] : [] })
-  if (ds === 'absence') rows = st.members.filter((m) => m.active && okClass(m.classId) && R.absentWeeks(m.weeks) >= 1).map((m) => { const w = R.absentWeeks(m.weeks); return { name: m.name, class: cname(m.classId), weeks: w, stage: w >= R.cfgFor(st, m.classId, 'followAdminWeeks') ? 'تصعيد للأمين' : w >= R.cfgFor(st, m.classId, 'followServantWeeks') ? 'تنبيه للخادم' : 'متابعة' } })
+  if (ds === 'absence') rows = st.members.filter((m) => m.active && okM(m) && R.absentWeeks(m.weeks) >= 1).map((m) => { const w = R.absentWeeks(m.weeks); return { name: m.name, class: cname(m.classId), weeks: w, stage: w >= R.cfgFor(st, m.classId, 'followAdminWeeks') ? 'تصعيد للأمين' : w >= R.cfgFor(st, m.classId, 'followServantWeeks') ? 'تنبيه للخادم' : 'متابعة' } })
   if (ds === 'pastoral') rows = st.followups.filter((x) => mOk(x.memberId) && okDate(x.at)).map((x) => ({ date: x.at.slice(0, 10), name: mem(x.memberId)?.name ?? '', class: cname(mem(x.memberId)?.classId), channel: ({ call: 'مكالمة', visit: 'زيارة', message: 'رسالة', church: 'في الكنيسة' } as Record<string, string>)[x.channel ?? ''] ?? '', by: sn(x.by), note: x.note }))
-  if (ds === 'tokens') rows = st.members.filter((m) => m.active && okClass(m.classId)).map((m) => { const mine = st.ledger.filter((t) => t.memberId === m.id); return { name: m.name, class: cname(m.classId), earned: mine.filter((t) => t.amount > 0 && t.kind === 'earn').reduce((a, t) => a + t.amount, 0), spent: -mine.filter((t) => t.kind === 'spend').reduce((a, t) => a + t.amount, 0), balance: R.wallet(st.ledger, st.withdrawals, m.id).available } })
-  if (ds === 'activation') rows = st.members.filter((m) => okClass(m.classId)).map((m) => ({ name: m.name, class: cname(m.classId), status: m.suspended ? 'موقوف' : !m.active ? 'متوقف' : m.lastLoginAt || st.invites.some((i) => i.memberId === m.id && i.usedAt && i.purpose !== 'reset') ? 'مفعّل' : st.invites.some((i) => i.memberId === m.id && inviteLive(i)) ? 'مدعو' : 'من غير دعوة', lastLogin: m.lastLoginAt?.replace('T', ' ').slice(0, 16) ?? '' }))
+  if (ds === 'tokens') rows = st.members.filter((m) => m.active && okM(m)).map((m) => { const mine = st.ledger.filter((t) => t.memberId === m.id); return { name: m.name, class: cname(m.classId), earned: mine.filter((t) => t.amount > 0 && t.kind === 'earn').reduce((a, t) => a + t.amount, 0), spent: -mine.filter((t) => t.kind === 'spend').reduce((a, t) => a + t.amount, 0), balance: R.wallet(st.ledger, st.withdrawals, m.id).available } })
+  if (ds === 'activation') rows = st.members.filter((m) => okM(m)).map((m) => ({ name: m.name, class: cname(m.classId), status: m.suspended ? 'موقوف' : !m.active ? 'متوقف' : m.lastLoginAt || st.invites.some((i) => i.memberId === m.id && i.usedAt && i.purpose !== 'reset') ? 'مفعّل' : st.invites.some((i) => i.memberId === m.id && inviteLive(i)) ? 'مدعو' : 'من غير دعوة', lastLogin: m.lastLoginAt?.replace('T', ' ').slice(0, 16) ?? '' }))
   // links and tokens are never exported — only status metadata
   if (ds === 'invitations') rows = st.invites.filter((i) => (i.memberId ? mOk(i.memberId) : sc.all) && okDate(i.createdAt)).map((i) => ({ date: (i.createdAt ?? '').slice(0, 10), name: sn(i.memberId), purpose: i.purpose === 'reset' ? 'إعادة تعيين' : 'تفعيل', status: i.status, expires: i.expiresAt.replace('T', ' ').slice(0, 16) }))
   if (ds === 'competitions') rows = st.attempts.filter((a) => a.submittedAt && mOk(a.memberId) && okDate(a.submittedAt)).map((a) => ({ date: a.submittedAt!.slice(0, 10), comp: st.competitions.find((c) => c.id === a.compId)?.title ?? '', name: mem(a.memberId)?.name ?? '', correct: a.correct ?? 0, reward: a.reward ?? 0 }))
@@ -105,8 +106,10 @@ export function buildExport(st: State, ds: Dataset, flt: { familyId?: string; cl
   if (ds === 'withdrawals') rows = st.withdrawals.filter((w) => mOk(w.memberId) && okDate(w.at)).map((w) => ({ date: w.at.slice(0, 10), name: mem(w.memberId)?.name ?? '', amount: w.amount, status: w.status }))
   if (ds === 'reconciliation') rows = st.reconciles.filter((r) => mOk(r.memberId) && okDate(r.at)).map((r) => ({ date: r.at.slice(0, 10), name: mem(r.memberId)?.name ?? '', amount: r.amount, applied: r.applied, open: r.amount - r.applied, status: r.status === 'open' ? 'مفتوحة' : 'اتقفلت', why: r.why }))
   if (ds === 'budget') { const b = st.config.budget; const owed = st.members.reduce((a, m) => a + Math.max(0, R.wallet(st.ledger, st.withdrawals, m.id).available), 0); rows = [{ item: 'الميزانية المتوقعة', value: b.expected }, { item: 'السقف', value: b.ceiling }, { item: 'التوكن المتاحة عند المخدومين (التزام)', value: owed }, { item: 'نسبة الاستخدام من السقف', value: Math.round((owed / Math.max(1, b.ceiling)) * 100) + '%' }] }
+  const statuses = [...new Set(rows.map((r) => r.status).filter((x) => x !== undefined && x !== '').map(String))]
+  if (flt.status) rows = rows.filter((r) => String(r.status ?? '') === flt.status)
   const cols = def.fields.filter((x) => fields.includes(x.id))
-  return { rows, cols, sensitive: cols.some((c) => c.sensitive), denied: false }
+  return { rows, cols, sensitive: cols.some((c) => c.sensitive), denied: false, statuses }
 }
 
 export function opsHousekeeping(d: State): number {

@@ -123,9 +123,9 @@ export function Seg<T extends string>({ items, value, onChange, label }: { items
 export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return <button className="switch" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} />
 }
-export function Row({ icon, title, sub, end, onClick }: { icon?: ReactNode; title: ReactNode; sub?: ReactNode; end?: ReactNode; onClick?: () => void }) {
+export function Row({ icon, title, sub, end, onClick, 'aria-label': al }: { icon?: ReactNode; title: ReactNode; sub?: ReactNode; end?: ReactNode; onClick?: () => void; 'aria-label'?: string }) {
   const inner = <>{icon}<div className="grow"><div className="t">{title}</div>{sub && <div className="s">{sub}</div>}</div>{end ?? (onClick ? <ChevronRight size={18} className="mute" style={{ transform: 'scaleX(-1)' }} /> : null)}</>
-  return onClick ? <button className="li" onClick={onClick}>{inner}</button> : <div className="li">{inner}</div>
+  return onClick ? <button className="li" aria-label={al} onClick={onClick}>{inner}</button> : <div className="li" aria-label={al}>{inner}</div>
 }
 export function IconTile({ children, tone = 'pri' }: { children: ReactNode; tone?: string }) {
   const bg: Record<string, string> = { pri: 'var(--pri-l)', ok: 'var(--ok-l)', warn: 'var(--warn-l)', err: 'var(--err-l)', info: 'var(--info-l)', gold: 'color-mix(in srgb,var(--gold) 20%,transparent)' }

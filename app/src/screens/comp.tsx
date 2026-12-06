@@ -2,9 +2,10 @@ import { QualityCard } from './live'
 import { useCritical } from '../critical'
 import * as QT from '../engine/qtypes'
 import { TypeEditor, QPreview, retype } from './qtypes'
+import { StructuredImport, ExportQuestions, QuestionHistory } from './qio'
 /* المسابقة اليومية — management side: dashboard, calendar, wizard, question bank, import, results, settings */
 import { useMemo, useRef, useState } from 'react'
-import { Radio, Plus, Upload, BookOpen, CalendarDays, Settings, Trophy, CircleCheck, CircleAlert, ArrowUp, ArrowDown, Trash2, Pencil, Copy, Archive, RotateCcw, Eye, Download, Clock, Users, FileText, ListChecks, Send, Ban, Wand2 } from 'lucide-react'
+import { History, Radio, Plus, Upload, BookOpen, CalendarDays, Settings, Trophy, CircleCheck, CircleAlert, ArrowUp, ArrowDown, Trash2, Pencil, Copy, Archive, RotateCcw, Eye, Download, Clock, Users, FileText, ListChecks, Send, Ban, Wand2 } from 'lucide-react'
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
 import { useUI, Section, Empty, Warn, Row, Badge, Chips, Seg, Switch, Field, IconTile, HBars, SearchBox, Stepper } from '../ui'
@@ -159,8 +160,9 @@ export function CompCalendar() {
 
 /* ===== question form (bank and wizard) ===== */
 const blankQ = (): Question => ({ id: 'new', text: '', type: 'single', options: [{ id: 'o' + Math.random().toString(36).slice(2, 7), text: '' }, { id: 'o' + Math.random().toString(36).slice(2, 7), text: '' }, { id: 'o' + Math.random().toString(36).slice(2, 7), text: '' }], correct: [], score: 1, version: 1, category: 'الكتاب المقدس' })
-export function QuestionForm({ q0, onSave, saveLabel = 'احفظ السؤال' }: { q0?: Question; onSave: (q: Question) => { ok: boolean; msg: string } | void; saveLabel?: string }) {
+export function QuestionForm({ q0, onSave, saveLabel = 'احفظ السؤال', withReason }: { q0?: Question; onSave: (q: Question, reason?: string) => { ok: boolean; msg: string } | void; saveLabel?: string; withReason?: boolean }) {
   const [q, setQ] = useState<Question>(() => structuredClone(q0 ?? blankQ()))
+  const [why, setWhy] = useState('')
   const issues = C.questionIssues(q)
   const setType = (t: Question['type']) => setQ(retype(q, t))
   const [pv, setPv] = useState(false)
@@ -188,7 +190,8 @@ export function QuestionForm({ q0, onSave, saveLabel = 'احفظ السؤال' }
       {issues.length > 0 ? <Warn tone="err"><CircleAlert size={14} style={{ verticalAlign: -2 }} /> {issues.join(' — ')}</Warn> : <Warn tone="ok"><CircleCheck size={14} style={{ verticalAlign: -2 }} /> السؤال كامل وليه إجابة نموذجية</Warn>}
       <button className="btn sm sec" onClick={() => setPv(!pv)}>{pv ? 'اقفل المعاينة' : 'معاينة المشارك'}</button>
       {pv && <QPreview q={q} />}
-      <AsyncButton disabled={issues.length > 0} delay={250} busy="بنحفظ" onRun={() => onSave(q) ?? { ok: true, msg: '' }}>{saveLabel}</AsyncButton>
+      {withReason && q0 && <Field label="سبب التعديل (بيتسجل في تاريخ السؤال)" id="qf-why"><input id="qf-why" className="input" value={why} onChange={(e) => setWhy(e.target.value)} /></Field>}
+      <AsyncButton disabled={issues.length > 0} delay={250} busy="بنحفظ" onRun={() => onSave(q, why) ?? { ok: true, msg: '' }}>{saveLabel}</AsyncButton>
     </div>
   )
 }
@@ -352,7 +355,7 @@ export function QuestionBank() {
   const [q, setQ] = useState(''); const [f, setF] = useState<'all' | 'single' | 'tf' | 'multi' | 'bad' | 'archived'>('all')
   const all = s.questions.filter((x) => x.bank)
   const list = all.filter((x) => (f === 'archived' ? x.archived : !x.archived) && (f === 'all' || f === 'archived' || (f === 'bad' ? C.questionIssues(x).length > 0 : x.type === f)) && (x.text.includes(q.trim()) || (x.ref ?? '').includes(q.trim()) || (x.category ?? '').includes(q.trim())))
-  const open = (x?: Question) => ui.sheet({ title: x ? 'تعديل سؤال' : 'سؤال جديد', body: <QuestionForm q0={x} onSave={(nq) => { const r = st.saveQuestion(x ? nq : { ...nq, id: 'new' }); ui.toast(r.msg, r.ok ? 'ok' : 'err', { sound: false }); if (r.ok) ui.closeSheet(); return r }} /> })
+  const open = (x?: Question) => ui.sheet({ title: x ? 'تعديل سؤال' : 'سؤال جديد', body: <QuestionForm q0={x} withReason onSave={(nq, why) => { const r = st.saveQuestion(x ? nq : { ...nq, id: 'new' }, why ?? ''); ui.toast(r.msg, r.ok ? 'ok' : 'err', { sound: false }); if (r.ok) ui.closeSheet(); return r }} /> })
   return (
     <>
       <TopBar title="بنك الأسئلة" back sub={`${all.filter((x) => !x.archived).length} سؤال`} end={<button className="btn sm pri" aria-label="سؤال جديد" onClick={() => open()}><Plus size={16} /> سؤال</button>} />
@@ -360,10 +363,12 @@ export function QuestionBank() {
         <SearchBox id="qb-q" value={q} onChange={setQ} placeholder="دوّر بالنص أو المرجع أو التصنيف" />
         <div style={{ marginTop: 8 }}><Chips label="فلتر" value={f} onChange={setF} items={[{ id: 'all', label: 'الكل' }, { id: 'single', label: 'اختيار واحد' }, { id: 'tf', label: 'صح وغلط' }, { id: 'multi', label: 'أكتر من إجابة' }, { id: 'bad', label: 'ناقص', count: all.filter((x) => !x.archived && C.questionIssues(x).length).length }, { id: 'archived', label: 'مؤرشف' }]} /></div>
         {hasPerm(s, 'comp.import') && <button className="btn sec block" style={{ marginTop: 8 }} onClick={() => nav.go('c-import')}><Upload size={16} /> رفع ملف أسئلة</button>}
+        <button className="btn sec block" style={{ marginTop: 6 }} onClick={() => ui.sheet({ title: 'تصدير بنك الأسئلة', body: <ExportQuestions /> })}><Download size={16} /> تصدير الأسئلة (JSON/CSV)</button>
         {!ready ? <SectionLoader /> : list.length === 0 ? <Empty icon={<BookOpen size={26} />} title={q ? 'مفيش نتايج' : 'مفيش أسئلة هنا'} /> : <div className="list" style={{ marginTop: 10 }}>{list.map((x) => { const bad = C.questionIssues(x)
           return <div key={x.id} className="li" style={{ gap: 8 }}>
             {bad.length ? <CircleAlert size={18} className="errc" /> : <CircleCheck size={18} style={{ color: 'var(--ok)' }} />}
             <button className="grow" style={{ background: 'none', border: 0, textAlign: 'start', padding: 0 }} onClick={() => open(x)}><div className="small">{x.text}</div><div className="tiny mute">{QT.QTYPE_AR[x.type]} — {x.score} درجة — {x.ref ?? 'من غير مرجع'} — نسخة {x.version}{bad.length ? ' — ' + bad[0] : ''}</div>{(x.history?.length ?? 0) > 0 && <div className="tiny mute" aria-label={'تاريخ نسخ السؤال ' + x.text.slice(0, 20)}>نسخ سابقة: {x.history!.map((h) => `${h.version} (${h.at.slice(0, 10)})`).join('، ')}</div>}</button>
+            <button className="btn sm ghost" aria-label={'تاريخ ' + x.text} onClick={() => ui.sheet({ title: 'تاريخ السؤال', body: <QuestionHistory id={x.id} /> })}><History size={15} /></button>
             <button className="btn sm ghost" aria-label={'نسخة من ' + x.text} onClick={() => { const r = st.duplicateQuestion(x.id); ui.toast(r.msg, r.ok ? 'ok' : 'err') }}><Copy size={15} /></button>
             <button className="btn sm ghost" aria-label={(x.archived ? 'استرجاع ' : 'أرشفة ') + x.text} onClick={() => { const r = st.archiveQuestion(x.id, !x.archived); ui.toast(r.msg, r.ok ? 'ok' : 'err') }}>{x.archived ? <RotateCcw size={15} /> : <Archive size={15} />}</button>
           </div> })}</div>}
@@ -377,7 +382,7 @@ export function QuestionBank() {
 function download(name: string, text: string, type = 'text/plain') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: type + ';charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000) }
 export function ImportQuestions() {
   const st = useStore(); const { s } = st; const ui = useUI(); const nav = useNav()
-  const [mode, setMode] = useState<'one' | 'two'>('one')
+  const [mode, setMode] = useState<'one' | 'two' | 'structured'>('one')
   const [text, setText] = useState(''); const [keyText, setKeyText] = useState('')
   const [items, setItems] = useState<C.Parsed[] | null>(null); const [unmatched, setUnmatched] = useState<string[]>([])
   const [skip, setSkip] = useState<Set<number>>(new Set())
@@ -407,11 +412,15 @@ export function ImportQuestions() {
   const toQuestion = (p: C.Parsed): Question => { const options = p.options.map((o, j) => ({ id: 'io' + j + Math.random().toString(36).slice(2, 6), text: o.text })); const isTF = options.length === 2 && options.every((o) => ['صح', 'غلط', 'صحيح', 'خطأ'].includes(o.text.trim())); return { id: 'new', text: p.text, type: isTF ? 'tf' : p.correctLetters.length > 1 ? 'multi' : 'single', options, correct: p.correctLetters.map((L) => options[p.options.findIndex((o) => o.letter === L)]?.id).filter(Boolean), score: p.score, explanation: p.explanation, ref: p.explanation, version: 1, category: 'مستورد' } }
   const usable = items ? items.map((p, i) => ({ p, i })).filter(({ p, i }) => !skip.has(i) && !p.problems.length && !dups.has(i)) : []
   const bad = items ? items.filter((p, i) => p.problems.length || dups.has(i)).length : 0
+  if (mode === 'structured') return <><TopBar title="رفع ملف أسئلة" back sub="مراجعة بشرية قبل أي حفظ" /><div className="scroll-area">
+        <Seg label="شكل الملفات" value={mode} onChange={(v) => { setMode(v); setItems(null) }} items={[{ id: 'one', label: 'الأسئلة والإجابات في ملف واحد' }, { id: 'two', label: 'ملف أسئلة + ملف إجابات' }, { id: 'structured', label: 'ملف منظم لكل الأنواع' }]} />
+        <StructuredImport />
+      </div></>
   return (
     <>
       <TopBar title="رفع ملف أسئلة" back sub="مراجعة بشرية قبل أي حفظ" />
       <div className="scroll-area">
-        <Seg label="شكل الملفات" value={mode} onChange={(v) => { setMode(v); setItems(null) }} items={[{ id: 'one', label: 'الأسئلة والإجابات في ملف واحد' }, { id: 'two', label: 'ملف أسئلة + ملف إجابات' }]} />
+        <Seg label="شكل الملفات" value={mode} onChange={(v) => { setMode(v); setItems(null) }} items={[{ id: 'one', label: 'الأسئلة والإجابات في ملف واحد' }, { id: 'two', label: 'ملف أسئلة + ملف إجابات' }, { id: 'structured', label: 'ملف منظم لكل الأنواع' }]} />
         <div className="row" style={{ gap: 8, marginTop: 8, flexWrap: 'wrap' }}><button className="btn sm sec" onClick={() => download('token-questions-template.txt', C.TEMPLATE_TXT)}><Download size={15} /> قالب نص</button><button className="btn sm sec" onClick={() => download('token-questions-template.csv', C.TEMPLATE_CSV, 'text/csv')}><Download size={15} /> قالب CSV</button></div>
         <Section title="1. ملف الأسئلة">
           <input ref={fileRef} type="file" hidden accept=".txt,.csv,.tsv,.md,.docx,.pdf,.xlsx" data-testid="q-file" onChange={(e) => { const f = e.target.files?.[0]; if (f) readFile(f, setText); e.target.value = '' }} />

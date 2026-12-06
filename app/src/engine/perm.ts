@@ -152,6 +152,7 @@ export const ROUTES: RouteDef[] = [
   { id: 'c-analytics', title: 'تحليلات التعلّم', role: 'admin', perm: 'comp.view', desc: 'أصعب الأسئلة والمواضيع والمشاركة ومراجعة المساعد — مجمّعة من غير أسماء' },
   { id: 'm-learning', title: 'تقدّمي في التعلّم', role: 'member', perm: 'comp.results.own', tab: 'm-events', desc: 'تقدّمك إنت بس — من غير ترتيب' },
   { id: 'm-practice', title: 'تدريب ومراجعة', role: 'member', perm: 'comp.take', tab: 'm-events', desc: 'أسئلة للتدريب من غير توكن ومن غير ترتيب' },
+  { id: 'm-practice-history', title: 'سجل تدريبي', role: 'member', perm: 'comp.take', tab: 'm-events', desc: 'جلساتك وأسئلة المراجعة — ليك إنت بس' },
   { id: 'c-fam', title: 'إعدادات المسابقات للأسر', role: 'admin', perm: 'comp.view', desc: 'اليومية والمباشرة لكل أسرة' },
   { id: 'm-live', title: 'المسابقات المباشرة', role: 'member', perm: 'comp.take', tab: 'm-events', desc: 'غرفة الانتظار والأسئلة المتزامنة والنتيجة' },
   { id: 'm-comp', title: 'مسابقة النهارده', role: 'member', perm: 'comp.take', tab: 'm-events', desc: 'العداد والحل والتسليم والنتيجة' },
@@ -201,11 +202,18 @@ export const HIGH_RISK: Perm[] = ['ledger.reverse', 'withdraw.approve', 'budget.
   'accounts.password.reset.issue', 'accounts.recovery.privileged', 'accounts.suspend', 'accounts.sessions.revoke', 'accounts.delete.review',
   'export.data', 'export.sensitive', 'members.address', 'members.all', 'data.import', 'rules.configure', 'comp.rewards', 'comp.regrade', 'releases.manage']
 export const isHighRisk = (p: Perm) => HIGH_RISK.includes(p)
-/** ready-made bundles for common delegations; applied as scoped, optionally temporary, individual overrides */
+/** ready-made responsibility presets for the simple mode (§225); applied as scoped, optionally temporary, individual allows.
+    They go through overrideBlock like any other grant, so protected/locked rules and scope limits still apply. */
 export const PRESETS: { id: string; label: string; desc: string; perms: Perm[]; days?: number }[] = [
+  { id: 'members', label: 'إدارة المخدومين', desc: 'إضافة وتعديل بيانات المخدومين والبحث فيهم', perms: ['members.class', 'members.search', 'photos.members'] },
+  { id: 'attend', label: 'تسجيل الحضور', desc: 'مسح الكود والتسجيل اليدوي وفتح الجلسات', perms: ['attendance.scan', 'attendance.manual', 'attendance.view', 'sessions.manage'] },
+  { id: 'follow', label: 'الافتقاد والمتابعة', desc: 'متابعة الغياب وتسجيل الافتقاد والرعاية', perms: ['follow.class', 'care.class', 'attendance.view'] },
+  { id: 'comp', label: 'إعداد المسابقات', desc: 'تجهيز الأسئلة والمسابقات من غير نشر ولا مكافآت', perms: ['comp.view', 'comp.manage', 'comp.import', 'comp.review'] },
+  { id: 'publish', label: 'نشر المسابقات', desc: 'اعتماد ونشر المسابقات وإدارة المسابقة المباشرة', perms: ['comp.view', 'comp.approve', 'comp.publish', 'comp.host', 'comp.start', 'comp.pause', 'comp.resume', 'comp.skip'] },
+  { id: 'events', label: 'إدارة الرحلات', desc: 'متابعة حجوزات الرحلات والحجز بالنيابة', perms: ['events.view', 'bookings.class', 'bookings.onbehalf'] },
+  { id: 'pay', label: 'تحصيل المدفوعات', desc: 'تسجيل الكاش ومتابعة الحجوزات', perms: ['bookings.class', 'cash.record'] },
+  { id: 'approve', label: 'اعتماد المدفوعات', desc: 'مراجعة واعتماد مدفوعات الفصل', perms: ['approvals.class', 'bookings.class'] },
+  { id: 'reports', label: 'التقارير والتصدير', desc: 'مشاهدة التقارير وتصدير البيانات العادية', perms: ['reports.view', 'attendance.view', 'export.data'] },
   { id: 'cover', label: 'تغطية فصل أثناء غياب الخادم', desc: 'حضور وافتقاد ومتابعة الفصل لمدة محددة', perms: ['attendance.scan', 'attendance.manual', 'attendance.view', 'follow.class', 'care.class'], days: 14 },
-  { id: 'comp', label: 'مساعد مسابقات', desc: 'تجهيز الأسئلة والمسابقات من غير نشر ولا مكافآت', perms: ['comp.view', 'comp.manage', 'comp.import', 'comp.review'] },
-  { id: 'host', label: 'مضيف مسابقة مباشرة', desc: 'يبدأ ويوقف ويكمّل المسابقة المباشرة', perms: ['comp.host', 'comp.start', 'comp.pause', 'comp.resume', 'comp.skip'] },
-  { id: 'pay', label: 'مراجع دفعات الفصل', desc: 'مراجعة الحجوزات وتسجيل الكاش', perms: ['approvals.class', 'bookings.class', 'cash.record'] },
-  { id: 'read', label: 'متابعة بس (قراءة)', desc: 'يشوف الحضور والتقارير من غير تعديل', perms: ['attendance.view', 'reports.view'] },
 ]
+;Object.assign((globalThis as unknown as { __tokenPerm: Record<string, unknown> }).__tokenPerm, { PRESETS, HIGH_RISK })

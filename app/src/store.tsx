@@ -195,6 +195,8 @@ export interface Store extends CompActions, ExcActions, OrgActions, PaActions, L
   setRole: (r: Role) => void
   switchUser: (id: string) => void
   setPrefs: (p: Partial<State['prefs']>) => void
+  editFollowUp: (id: string, note: string, why: string) => Result
+  reopenEvent: (id: string, why: string) => Result
   reset: () => void
   markRead: (id?: string) => void
   scan: (sessionId: string, code: string, opts?: { time?: string }) => Result
@@ -620,7 +622,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       setSessionStatus: (id, status) => {
         const den = deny('sessions.manage', sesCls(id)); if (den) return den
-        return mut((d) => { const x = d.sessions.find((y) => y.id === id)!; x.status = status; return { ok: true, msg: status === 'closed' ? 'الجلسة اتقفلت' : 'الجلسة اتفتحت' } })
+        const s0 = cur().sessions.find((y) => y.id === id); if (!s0) return { ok: false, msg: 'الجلسة مش موجودة' }
+        // reopening a closed session is allowed only inside the 48-hour attendance window (§227); later fixes go through attendance corrections
+        if (status === 'open' && s0.status === 'closed') { const lim = R.localISO(new Date(Date.now() - 2 * 86400000)).slice(0, 10); if (s0.date < lim) return { ok: false, msg: 'عدّى أكتر من 48 ساعة — استخدم تصحيح الحضور بدل إعادة الفتح' } }
+        return mut((d) => { const x = d.sessions.find((y) => y.id === id)!; const was = x.status; x.status = status; if (was !== status) audit(d, 'جلسة حضور', `${status === 'closed' ? 'قفل' : was === 'closed' ? 'إعادة فتح' : 'فتح'} ${x.title} ${x.date}`); return { ok: true, msg: status === 'closed' ? 'الجلسة اتقفلت' : was === 'closed' ? 'الجلسة اتفتحت تاني' : 'الجلسة اتفتحت' } })
+      },
+      /** edit a pastoral note (§227): the author, or a reviewer in scope, may correct the text; earlier text is kept in its history */
+      editFollowUp: (id, note, why) => {
+        const st = cur(); const f = st.followups.find((x) => x.id === id); if (!f) return { ok: false, msg: 'مش موجود' }
+        const reviewer = st.role === 'admin' && R.memberInScope(st, st.userId, f.memberId)
+        if (f.by !== st.userId && !reviewer) return { ok: false, msg: 'التعديل لصاحب الملاحظة أو أمين الأسرة' }
+        if (deny('follow.class', { memberId: f.memberId }) && !reviewer) return { ok: false, msg: 'المخدوم ده برا نطاقك' }
+        if (note.trim().length < 3) return { ok: false, msg: 'اكتب الملاحظة' }
+        if (why.trim().length < 3) return { ok: false, msg: 'اكتب سبب التعديل' }
+        if (note.trim() === f.note) return { ok: false, msg: 'مفيش تغيير' }
+        return mut((d) => { const x = d.followups.find((y) => y.id === id)!; (x.edits ??= []).unshift({ at: nowISO(), by: d.userId, note: x.note, why: why.trim() }); x.note = note.trim(); audit(d, 'تعديل ملاحظة افتقاد', `${d.members.find((m) => m.id === x.memberId)?.name ?? ''} — ${why.trim()}`); return { ok: true, msg: 'الملاحظة اتعدّلت والنص القديم محفوظ في السجل' } })
+      },
+      /** reopen a closed event for booking (§227) when its date is still ahead; existing bookings are untouched */
+      reopenEvent: (id, why) => {
+        const st = cur(); const e = st.events.find((x) => x.id === id); if (!e) return { ok: false, msg: 'الحدث مش موجود' }
+        const den = deny('events.manage', e.familyId ? { familyId: e.familyId } : undefined); if (den) return den
+        if (e.status === 'open') return { ok: false, msg: 'الحدث مفتوح بالفعل' }
+        if (e.status !== 'closed') return { ok: false, msg: 'إعادة الفتح للحدث المقفول بس' }
+        if (e.date <= today().slice(0, 10)) return { ok: false, msg: 'ميعاد الحدث عدّى — مينفعش يتفتح تاني' }
+        if (why.trim().length < 3) return { ok: false, msg: 'اكتب سبب إعادة الفتح' }
+        return mut((d) => { const x = d.events.find((y) => y.id === id)!; x.status = 'open'; if (x.deadline && x.deadline < today().slice(0, 10)) x.deadline = x.date; audit(d, 'إعادة فتح حدث', `${x.title} — ${why.trim()}`); return { ok: true, msg: 'الحدث اتفتح للحجز تاني' } })
       },
       followUp: (memberId, note, channel) => {
         const den = deny('follow.class', { memberId }); if (den) return den

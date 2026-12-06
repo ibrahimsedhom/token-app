@@ -72,22 +72,38 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
   const log = (c: Competition, by: string, what: string) => c.log.unshift({ at: nowISO(), by, what })
   return {
     /* ----- question bank ----- */
-    saveQuestion: (q: Question): Result => {
+    saveQuestion: (q: Question, reason = ''): Result => {
       const den = need('comp.manage'); if (den) return den
       const issues = C.questionIssues(q); if (issues.length) return { ok: false, msg: issues[0] }
       return mut((d) => {
         const i = d.questions.findIndex((x) => x.id === q.id)
         if (i >= 0) {
           const old = d.questions[i]; const changed = JSON.stringify({ ...old, version: 0, at: '', history: 0 }) !== JSON.stringify({ ...q, version: 0, at: '', history: 0 })
-          const history = changed ? [{ version: old.version, at: old.at ?? '', by: old.by, text: old.text, type: old.type }, ...(old.history ?? [])].slice(0, 10) : old.history
+          const { history: _h, ...snap } = old; void _h
+          const history = changed ? [{ version: old.version, at: old.at ?? '', by: old.by, text: old.text, type: old.type, reason: reason.trim() || undefined, snap: structuredClone(snap) }, ...(old.history ?? [])].slice(0, 30) : old.history
           d.questions[i] = { ...q, history, version: changed ? old.version + 1 : old.version, at: nowISO(), by: d.userId }
-          audit(d, 'تعديل سؤال', `${q.text.slice(0, 40)} — نسخة ${d.questions[i].version}`)
+          audit(d, 'تعديل سؤال', `${q.text.slice(0, 40)} — نسخة ${d.questions[i].version}${reason.trim() ? ' — ' + reason.trim() : ''}`)
           return { ok: true, msg: changed ? `اتحفظ (نسخة ${d.questions[i].version}). النتايج القديمة مش هتتغير` : 'مفيش تغيير' }
         }
         const id = nid('q'); d.questions.unshift({ ...q, id, version: 1, bank: true, by: d.userId, at: nowISO() })
         audit(d, 'سؤال جديد', q.text.slice(0, 40))
         return { ok: true, msg: 'السؤال اتضاف لبنك الأسئلة', data: id }
       })
+    },
+    /** restore an earlier version (§236): the old content becomes a NEW version; history keeps everything, and questions
+        already copied into competitions (their snapshots) are never touched */
+    restoreQuestion: (id: string, version: number, reason: string): Result => {
+      const den = need('comp.manage'); if (den) return den
+      const st = cur(); const q = st.questions.find((x) => x.id === id); if (!q) return { ok: false, msg: 'مش موجود' }
+      const h = q.history?.find((x) => x.version === version); if (!h) return { ok: false, msg: 'النسخة دي مش موجودة' }
+      if (!h.snap) return { ok: false, msg: 'النسخة دي اتحفظت قبل 0.13 من غير تفاصيلها — مينفعش ترجع' }
+      if (reason.trim().length < 3) return { ok: false, msg: 'اكتب سبب الاسترجاع' }
+      const issues = C.questionIssues({ ...h.snap, id } as Question); if (issues.length) return { ok: false, msg: 'النسخة القديمة فيها مشكلة: ' + issues[0] }
+      return mut((d) => { const i = d.questions.findIndex((x) => x.id === id); const old = d.questions[i]; const { history: _h, ...snap } = old; void _h
+        const history = [{ version: old.version, at: old.at ?? '', by: old.by, text: old.text, type: old.type, reason: 'قبل استرجاع نسخة ' + version, snap: structuredClone(snap) }, ...(old.history ?? [])].slice(0, 30)
+        d.questions[i] = { ...structuredClone(h.snap!), id, history, version: old.version + 1, at: nowISO(), by: d.userId, archived: old.archived }
+        audit(d, 'استرجاع نسخة سؤال', `${old.text.slice(0, 40)} — نسخة ${version} رجعت كنسخة ${old.version + 1} — ${reason.trim()}`)
+        return { ok: true, msg: `نسخة ${version} رجعت كنسخة جديدة رقم ${old.version + 1}` } })
     },
     archiveQuestion: (id: string, archived: boolean): Result => {
       const den = need('comp.manage'); if (den) return den
@@ -99,8 +115,9 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
     },
     importQuestions: (qs: Question[]): Result => {
       const den = need('comp.import'); if (den) return den
-      const bad = qs.map((q) => C.questionIssues(q)).findIndex((x) => x.length)
-      if (bad >= 0) return { ok: false, msg: `السؤال ${bad + 1}: ${C.questionIssues(qs[bad])[0]}` }
+      const iss = (q: Question) => C.questionIssues(q).filter((m) => m !== QT.REVIEW_MSG) // an unreviewed verse enters the bank flagged, never usable until reviewed
+      const bad = qs.map(iss).findIndex((x) => x.length)
+      if (bad >= 0) return { ok: false, msg: `السؤال ${bad + 1}: ${iss(qs[bad])[0]}` }
       if (!qs.length) return { ok: false, msg: 'مفيش أسئلة' }
       return mut((d) => { const ids = qs.map((q) => { const id = nid('q'); d.questions.unshift({ ...q, id, version: 1, bank: true, by: d.userId, at: nowISO() }); return id }); audit(d, 'استيراد أسئلة', `${qs.length} سؤال`); return { ok: true, msg: `${qs.length} سؤال اتضافوا لبنك الأسئلة`, data: ids } })
     },

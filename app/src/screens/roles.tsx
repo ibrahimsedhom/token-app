@@ -61,6 +61,7 @@ function Person({ id }: { id: string }) {
   const u = s.staff.find((x) => x.id === id)
   const [sc, setSc] = useState<Scope>(() => defScope(s)); const [only, setOnly] = useState<'all' | 'on' | 'custom'>('all')
   const [pq, setPq] = useState('')
+  const mode = s.prefs.permMode ?? 'advanced'
   if (!u) return <><TopBar title="صلاحيات" back /><div className="scroll-area"><Empty title="الحساب مش موجود" /></div></>
   const ctx: Ctx | undefined = sc.familyId || sc.classId ? sc : undefined
   const eff = effectiveFor(s, id, ctx); const map = new Map(eff.map((e) => [e.perm, e]))
@@ -70,11 +71,12 @@ function Person({ id }: { id: string }) {
   return <>
     <TopBar title={u.name} back sub={`${ROLE_LABEL[u.role]} — الصلاحيات الفعلية`} />
     <div className="scroll-area">
+      <Seg label="طريقة العرض" value={mode} onChange={(v) => st.setPrefs({ permMode: v as 'simple' | 'advanced' })} items={[{ id: 'simple', label: 'بسيط' }, { id: 'advanced', label: 'متقدم' }]} />
+      {mode === 'simple' ? <SimpleMode u={u} liveOv={liveOv} /> : <>
       <Warn tone="info">ترتيب القرار: منع فردي ← سماح فردي ← دور مخصص ← مسؤولية ← الدور. الصلاحية الأساسية للدور (قفل) ما بتتمنعش.</Warn>
       <b className="tiny">اعرض الصلاحيات في</b>
       <ScopePicker value={sc} onChange={setSc} id="pp" />
       <Seg label="عرض" value={only} onChange={setOnly} items={[{ id: 'all', label: 'الكل' }, { id: 'on', label: 'المسموح' }, { id: 'custom', label: 'المخصص' }]} />
-      <Section title="قوالب جاهزة"><div className="list">{PRESETS.map((p) => <Row key={p.id} icon={<Layers size={16} />} title={p.label} sub={`${p.desc} — ${p.perms.length} صلاحية${p.days ? ` · ${p.days} يوم` : ''}${p.perms.some(isHighRisk) ? ' · فيها صلاحية حساسة' : ''}`} onClick={() => ui.sheet({ title: p.label, body: <PresetForm staffId={id} presetId={p.id} /> })} />)}</div></Section>
       <Field label="دوّر على صلاحية" id="pp-q"><input id="pp-q" className="input" value={pq} onChange={(e) => setPq(e.target.value)} placeholder="مثلًا: الحضور، المكافآت، التصدير" /></Field>
       {PERM_GROUPS.map((g) => { const ps = g.perms.map((p) => map.get(p as Perm)!).filter((e) => e && (only === 'all' || (only === 'on' ? e.on : e.overrides.length > 0)) && (!pq.trim() || e.label.includes(pq.trim()) || g.title.includes(pq.trim()))); if (!ps.length) return null
         return <Section key={g.title} title={g.title}><div className="card" style={{ padding: '4px 12px' }}>{ps.map((e) => { const ov = e.overrides.find((o) => ovKey(o) === ovKey({ perm: e.perm, ...sc }))
@@ -86,6 +88,8 @@ function Person({ id }: { id: string }) {
       <Section title="الأدوار المخصصة">{(u.roleAssignments ?? []).length ? <div className="card stack" style={{ gap: 6 }}>{u.roleAssignments!.map((a, i) => <div key={i} className="row between"><span className="small">{roleName(s, a.roleId)} — {scopeLabel(s, a)}{a.until ? ' لحد ' + a.until : ''}</span><AsyncButton className="btn sm sec" busy="…" onRun={() => st.unassignRole(id, a.roleId, { familyId: a.familyId, classId: a.classId }, 'شيل من شاشة الصلاحيات')} onDone={(r) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>شيل</AsyncButton></div>)}</div> : <p className="tiny mute">مفيش أدوار مخصصة.</p>}
         <button className="btn sm sec" style={{ marginTop: 6 }} onClick={() => ui.sheet({ title: 'تعيين دور', body: <AssignForm targets={[id]} /> })}><Plus size={14} /> عيّن دور</button></Section>
       <div className="row wrap" style={{ gap: 6, marginTop: 8 }}><button className="btn sm sec" onClick={() => ui.sheet({ title: 'نسخ الصلاحيات لحسابات تانية', body: <CopyForm fromId={id} /> })}><Copy size={14} /> انسخ صلاحياته لحساب تاني</button></div>
+      <Compare id={id} sc={sc} />
+      </>}
       {expired.length > 0 && <Section title="تخصيصات انتهت"><div className="card stack" style={{ gap: 4 }}>{expired.map((o) => <span key={ovKey(o)} className="tiny mute">{PERM_LABEL[o.perm as Perm]} ({scopeLabel(s, o)}): {o.mode === 'allow' ? 'سماح' : 'منع'} انتهى {o.until} — رجعت موروثة</span>)}</div></Section>}
       <Section title="سجل التغييرات"><div className="card stack" style={{ gap: 4 }}>{s.audit.filter((a) => /صلاحي|دور|نسخ|موروث/.test(a.action) && a.detail.includes(u.name)).slice(0, 10).map((a) => <span key={a.id} className="tiny">{a.at.slice(0, 16).replace('T', ' ')} — {sName(s, a.by)}: {a.action} — {a.detail}</span>)}{!s.audit.some((a) => /صلاحي|دور/.test(a.action) && a.detail.includes(u.name)) && <span className="tiny mute">مفيش تغييرات لسه</span>}</div></Section>
     </div>
@@ -126,6 +130,34 @@ function OverrideForm({ staffId, perm, sc: sc0 }: { staffId: string; perm: Perm;
   </div>
 }
 
+/** simple mode (§225): responsibility presets for non-technical administrators — same overrides as the advanced mode */
+function presetState(s: State, u: Staff, presetId: string) {
+  const p = PRESETS.find((x) => x.id === presetId)!
+  const live = (u.overrides ?? []).filter((o) => o.mode === 'allow' && (!o.until || o.until >= today()))
+  const scopes = new Map<string, { familyId?: string; classId?: string; until?: string; n: number }>()
+  for (const o of live) if (p.perms.includes(o.perm as Perm)) { const k = (o.familyId ?? '') + '|' + (o.classId ?? ''); const e = scopes.get(k) ?? { familyId: o.familyId, classId: o.classId, until: o.until, n: 0 }; e.n++; scopes.set(k, e) }
+  return [...scopes.values()].filter((e) => e.n === p.perms.length)
+}
+function SimpleMode({ u, liveOv }: { u: Staff; liveOv: NonNullable<Staff['overrides']> }) {
+  const st = useStore(); const { s } = st; const ui = useUI()
+  return <>
+    <Warn tone="info">اختار المسؤولية اللي عايز تديها، والنطاق (أسرة أو فصل) والمدة. كل مسؤولية بتتحول لصلاحيات فردية تقدر تشوفها وتعدّلها في «متقدم» — الطريقتين على نفس البيانات.</Warn>
+    <div className="list">{PRESETS.map((p) => { const on = presetState(s, u, p.id)
+      return <Row key={p.id} icon={<Layers size={16} />} aria-label={'مسؤولية ' + p.label} title={<span className="small">{p.label}{on.length > 0 && <> <Badge tone="ok">مفعّلة في {on.map((e) => scopeLabel(s, e) + (e.until ? ' لحد ' + e.until : '')).join('، ')}</Badge></>}</span>} sub={`${p.desc} — ${p.perms.length} صلاحية${p.days ? ` · ${p.days} يوم` : ''}${p.perms.some(isHighRisk) ? ' · فيها عملية حساسة' : ''}`} onClick={() => ui.sheet({ title: p.label, body: <PresetForm staffId={u.id} presetId={p.id} /> })} />
+    })}</div>
+    <Section title={`الصلاحيات الفردية الحالية (${liveOv.length})`}>{liveOv.length ? <OverrideList u={u} /> : <p className="tiny mute">كل الصلاحيات موروثة من الدور.</p>}</Section>
+  </>
+}
+function Compare({ id, sc }: { id: string; sc: Scope }) {
+  const { s } = useStore(); const [other, setOther] = useState('')
+  const ctx = sc.familyId || sc.classId ? sc : undefined
+  const a = new Map(effectiveFor(s, id, ctx).map((e) => [e.perm, e.on])); const b = other ? new Map(effectiveFor(s, other, ctx).map((e) => [e.perm, e.on])) : null
+  const diff = b ? [...a.keys()].filter((k) => a.get(k) !== b.get(k)) : []
+  return <Section title="قارن مع حساب تاني">
+    <label className="field"><span className="label">الحساب</span><select id="pp-cmp" className="input" value={other} onChange={(e) => setOther(e.target.value)}><option value="">—</option>{s.staff.filter((x) => x.id !== id && x.active !== false).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+    {b && <div className="card stack" style={{ gap: 4 }} aria-label="نتيجة المقارنة">{diff.length ? diff.map((k) => <span key={k} className="tiny row between"><span>{PERM_LABEL[k]}</span><b>{a.get(k) ? 'عنده هو بس' : 'عند التاني بس'}</b></span>) : <span className="tiny mute">نفس الصلاحيات الفعلية في النطاق ده.</span>}</div>}
+  </Section>
+}
 function Impact({ sc }: { sc: Scope }) {
   const { s } = useStore()
   const cls = s.classes.filter((c) => !c.archived && (sc.classId ? c.id === sc.classId : sc.familyId ? c.familyId === sc.familyId : true))
@@ -142,9 +174,12 @@ function PresetForm({ staffId, presetId }: { staffId: string; presetId: string }
   return <div className="stack">
     <span className="small">{p.desc}</span>
     <b className="tiny">النطاق</b><ScopePicker value={sc} onChange={setSc} allowAll={false} id="pr" />
-    <div className="card stack" style={{ gap: 4, background: 'var(--surf2)' }}>{p.perms.map((perm) => { const on = eff.get(perm)?.on; return <span key={perm} className="tiny row between"><span>{PERM_LABEL[perm]}{isHighRisk(perm) ? ' — حساسة' : ''}</span><b>{on ? 'مسموحة بالفعل' : 'هتتسمح'}</b></span> })}</div>
+    <span className="tiny">المدة: {until ? 'لحد ' + until : 'مفتوحة لحد ما تتشال'}</span>
+    <b className="tiny">الصلاحيات الفعلية بعد التطبيق</b>
+    <div className="card stack" style={{ gap: 4, background: 'var(--surf2)' }} aria-label="معاينة الصلاحيات">{p.perms.map((perm) => { const on = eff.get(perm)?.on; return <span key={perm} className="tiny row between"><span>{PERM_LABEL[perm]}{isHighRisk(perm) ? ' — حساسة' : ''}</span><b>{on ? 'مسموحة بالفعل (' + (eff.get(perm)?.d.by?.label ?? 'من الدور') + ')' : 'هتتسمح'}</b></span> })}</div>
     <Impact sc={sc} />
-    {p.perms.some(isHighRisk) && <Warn>القالب ده فيه صلاحية حساسة — يُفضّل يكون مؤقت.</Warn>}
+    <span className="tiny">الشخص اللي هيتأثر: <b>{s.staff.find((x) => x.id === staffId)?.name}</b></span>
+    {p.perms.some(isHighRisk) ? <Warn>عمليات حساسة: {p.perms.filter(isHighRisk).map((x) => PERM_LABEL[x]).join('، ')} — يُفضّل تكون مؤقتة.</Warn> : <span className="tiny mute">مفيهاش عمليات حساسة.</span>}
     {blocks.length > 0 && <Warn tone="err">{PERM_LABEL[blocks[0][0]]}: {blocks[0][1]}</Warn>}
     <Field label="لحد تاريخ (اختياري — مؤقتة)" id="pr-u"><input id="pr-u" type="date" className="input" value={until} min={today()} onChange={(x) => setUntil(x.target.value)} /></Field>
     <Field label="السبب" id="pr-w"><input id="pr-w" className="input" value={why} onChange={(x) => setWhy(x.target.value)} /></Field>

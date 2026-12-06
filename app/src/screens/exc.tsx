@@ -54,6 +54,7 @@ export function ExceptionPanel({ memberId }: { memberId: string }) {
         {!direct && !mayRequest && <span className="tiny mute">بتشوف بس. التفعيل من أمين الأسرة.</span>}
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           {cur && live !== 'pending' && canExc(s, memberId, 'members.exceptions.edit') && <button className="btn sm sec" onClick={() => ui.sheet({ title: 'تعديل الاستثناء', body: <ExceptionForm memberId={memberId} x={cur} /> })}><Pencil size={15} /> تعديل</button>}
+          {!cur && mine.some((x) => x.status === 'revoked') && (canExc(s, memberId, 'members.exceptions.edit') || direct) && <button className="btn sm sec" onClick={() => { const r0 = mine.find((x) => x.status === 'revoked')!; ui.sheet({ title: 'استرجاع الاستثناء', body: <RestoreForm id={r0.id} /> }) }}><History size={15} /> استرجاع آخر استثناء ملغي</button>}
           {mine.length > 0 && <button className="btn sm sec" onClick={() => ui.sheet({ title: 'سجل استثناءات ' + m.name.split(' ')[0], body: <ExcHistory memberId={memberId} /> })}><History size={15} /> السجل ({mine.length})</button>}
           {direct && <button className="btn sm ghost" onClick={() => ui.sheet({ title: 'استثناء لحدث معيّن', body: <ExceptionForm memberId={memberId} eventOnly /> })}><CalendarPlus size={15} /> لحدث معيّن</button>}
         </div>
@@ -105,6 +106,15 @@ export function ExceptionForm({ memberId, x, eventOnly }: { memberId: string; x?
       <AsyncButton disabled={!!err} busy={approval ? 'بنبعت الطلب' : 'بنحفظ'} onRun={() => st.saveException(p, why)} onDone={(r) => { ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) ui.closeSheet() }}><ShieldCheck size={17} /> {x ? 'احفظ التعديل' : approval ? 'ابعت الطلب' : 'فعّل الاستثناء'}</AsyncButton>
     </div>
   )
+}
+function RestoreForm({ id }: { id: string }) {
+  const st = useStore(); const ui = useUI(); const [why, setWhy] = useState(''); const [to, setTo] = useState('')
+  return <div className="stack">
+    <p className="small" style={{ margin: 0 }}>هيرجع كنسخة جديدة من النهارده بنفس الشروط. الفترة اللي كان ملغي فيها والحجوزات القديمة مش هتتغير.</p>
+    <Field label="سبب الاسترجاع" id="xr-w"><input id="xr-w" className="input" value={why} onChange={(e) => setWhy(e.target.value)} /></Field>
+    <Field label="لحد تاريخ (اختياري)" id="xr-t"><input id="xr-t" type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
+    <AsyncButton disabled={why.trim().length < 3} busy="بنرجّع" onRun={() => st.restoreException(id, why, to || undefined)} onDone={(r) => { ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) ui.closeSheet() }}>رجّع الاستثناء</AsyncButton>
+  </div>
 }
 function RevokeForm({ x }: { x: MemberException }) {
   const st = useStore(); const ui = useUI(); const [why, setWhy] = useState('')

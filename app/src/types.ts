@@ -141,6 +141,7 @@ export interface Booking {
 }
 
 export interface FollowUp { id: string; memberId: string; at: string; by: string; note: string; channel: 'call' | 'visit' | 'message' | 'church'; classId?: string
+  /** earlier wording kept when the note is corrected (§227) */ edits?: { at: string; by: string; note: string; why: string }[]
   /** pastoral review by the class admin / family admin / follow-up responsible */ review?: { by: string; at: string; outcome: 'ok' | 'visit' | 'escalate'; note: string } }
 
 export interface Notice {
@@ -196,7 +197,7 @@ export interface Config {
   privacy: { memberSelfPhoto: boolean; servantMemberPhoto: boolean; guardianConsent: boolean }
 }
 
-export interface Prefs { theme: 'light' | 'dark' | 'system'; notify: Record<string, boolean>; onboarded: boolean; loggedIn: boolean; /** simulated 'in the middle of something' (payment, attendance, unsaved form) used by the update flow */ busy?: string }
+export interface Prefs { theme: 'light' | 'dark' | 'system'; notify: Record<string, boolean>; onboarded: boolean; loggedIn: boolean; /** simulated 'in the middle of something' (payment, attendance, unsaved form) used by the update flow */ busy?: string; /** permissions centre view (§225); both modes edit the same overrides */ permMode?: 'simple' | 'advanced' }
 
 export interface State {
   version: number
@@ -214,6 +215,8 @@ export interface State {
   notices: Notice[]
   audit: AuditEntry[]
   /** demo responses in the Product Owner decision centre (§218) — never a final sign-off */
+  /** private Smart Practice history (§237): never rewarded, never ranked; visible to the member and, as a summary, to their class staff */
+  practice?: PracticeEntry[]
   poDecisions?: Record<string, { choice: 'approve' | 'reject' | 'modify'; note: string; by: string; at: string }[]>
   awards: Award[]
   /** offline scans: pending → synced; transient failures stay for retry; suspicious items wait for manual review (never auto-accepted) */
@@ -257,7 +260,8 @@ export interface Question {
   /** short / verse: accepted answers (compared after Arabic normalization) */ accepted?: string[]
   /** complete-the-verse: approved source + reference + prompt with ___ ; reviewedBy is the human review */ verse?: { sourceId: string; book: string; chapter: number; verse: string; prompt: string; reviewedBy?: string }
   /** audio (simulation in the artifact): label and duration only, no file */ audio?: { label: string; seconds: number }
-  /** earlier versions (kept on edit) */ history?: { version: number; at: string; by?: string; text: string; type: string }[]
+  /** earlier versions (kept on edit); `snap` is the full earlier question (0.13) so it can be compared and restored */ history?: { version: number; at: string; by?: string; text: string; type: string; reason?: string; snap?: Omit<Question, 'history'> }[]
+  /** an image or other media described by label only — no file infrastructure in the prototype */ media?: { kind: 'image'; label: string; simulated: true }
   explanation?: string; ref?: string; image?: ImgRef; version: number; category?: string; book?: string; chapter?: string
   bank?: boolean; archived?: boolean; by?: string; at?: string
   /** drafted by the simulated smart builder — must be reviewed by a person before use */ aiDraft?: boolean; tags?: string[]; difficulty?: 1 | 2 | 3
@@ -350,6 +354,7 @@ export interface ReadingPlan {
   from: string; to: string; items: PlanItem[]; reminders: { on: boolean; time: string }; reward: boolean
   status: 'draft' | 'active' | 'archived'; by: string; at: string; log: { at: string; by: string; what: string }[]
 }
+export interface PracticeEntry { id: string; memberId: string; qid: string; at: string; session: string; topic: string; correct: boolean }
 export interface PlanProgress { planId: string; itemId: string; memberId: string; at: string; answer?: string[]; correct?: boolean; txId?: string; tokens: number }
 
 /* ===== structured addresses ===== */

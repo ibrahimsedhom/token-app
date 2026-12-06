@@ -3,8 +3,8 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { hasPerm } from '../store-comp'
 import * as R from '../engine/rules'
-import { TopBar } from '../App'
-import { Badge, Section, Empty, Warn } from '../ui'
+import { TopBar, useNav } from '../App'
+import { Badge, Section, Empty, Warn, Row } from '../ui'
 import * as SC from '../engine/smartcomp'
 import * as C from '../engine/comp'
 import * as QT from '../engine/qtypes'
@@ -39,12 +39,14 @@ function QTypes() {
 
 /** Smart Practice: separate from competitions — no tokens, no ranking, nothing written to the ledger. */
 function Practice() {
-  const { s } = useStore()
+  const st = useStore(); const { s } = st; const nav = useNav()
+  const [session] = useState(() => 'ps' + Date.now().toString(36))
+  const PS = useMemo(() => SC.practiceStats(s, s.userId), [s.practice, s.questions, s.userId])
   const pool = useMemo(() => s.questions.filter((q) => !q.archived && q.type !== 'poll' && !C.questionIssues(q).length), [s.questions])
   const cats = [...new Set(pool.map((q) => q.category ?? 'عام'))]
   const [cat, setCat] = useState<string>('')
   const [i, setI] = useState(0); const [pick, setPick] = useState<string[]>([]); const [shown, setShown] = useState(false); const [ok, setOk] = useState(0); const [done, setDone] = useState(0)
-  const list: Question[] = pool.filter((q) => !cat || (q.category ?? 'عام') === cat).slice(0, 10)
+  const list: Question[] = cat === '__revise' ? PS.revise.filter((q) => pool.includes(q)).slice(0, 10) : pool.filter((q) => !cat || (q.category ?? 'عام') === cat).slice(0, 10)
   const q = list[i]
   const correct = q && QT.isRight(q, pick)
   return <>
@@ -56,15 +58,32 @@ function Practice() {
         <span className="tiny mute">سؤال {i + 1} من {list.length}</span>
         <b>{q.text}</b>
         <AnswerInput key={q.id} q={q} value={pick} onChange={setPick} disabled={shown} seed={s.userId} />
-        {!shown ? <button className="btn pri" disabled={!pick.length} onClick={() => { setShown(true); setDone(done + 1); if (correct) setOk(ok + 1) }}>شوف الإجابة</button> : <>
+        {!shown ? <button className="btn pri" disabled={!pick.length} onClick={() => { setShown(true); setDone(done + 1); if (correct) setOk(ok + 1); st.recordPractice(q.id, pick, session) }}>شوف الإجابة</button> : <>
           <div className={'scan-result ' + (correct ? 'ok' : 'err')} role="status"><span className="small">{correct ? 'صح! برافو' : 'مش المرة دي — الإجابة: ' + QT.modelAnswer(q)}</span></div>
           {q.explanation && <span className="tiny">{q.explanation}{q.ref ? ' — ' + q.ref : ''}</span>}
           <button className="btn sec" onClick={() => { setI(i + 1); setPick([]); setShown(false) }}>السؤال اللي بعده</button>
         </>}
       </div>}
+      <div className="row wrap" style={{ gap: 6 }}>{PS.revise.length > 0 && <button className="btn sm sec" onClick={() => { setCat('__revise'); setI(0); setPick([]); setShown(false) }}>راجع الأسئلة اللي غلطت فيها ({PS.revise.length})</button>}<button className="btn sm ghost" onClick={() => nav.go('m-practice-history')}>سجل تدريبي</button></div>
       {done > 0 && <p className="tiny mute" style={{ textAlign: 'center' }}>في الجلسة دي: {ok} صح من {done} — للمراجعة الشخصية بس.</p>}
     </div>
   </>
+}
+/** private personal practice history (§237) */
+function PracticeHistory() {
+  const { s } = useStore(); const nav = useNav(); const P = useMemo(() => SC.practiceStats(s, s.userId), [s.practice, s.questions, s.userId])
+  if (s.role !== 'member') return <><TopBar title="سجل التدريب" back /><div className="scroll-area"><Empty title="السجل ده للمخدوم نفسه" /></div></>
+  return <><TopBar title="سجل تدريبي" back sub="ليك إنت بس — مش ترتيب ولا تقييم" /><div className="scroll-area stack">
+    <Warn tone="info">السجل ده خاص بيك. مفيش توكن ولا ترتيب ولا مقارنة بحد، وخدام فصلك بيشوفوا ملخص بس من غير الأسئلة.</Warn>
+    {!P.total ? <Empty title="لسه ما اتدربتش" text="ابدأ تدريب من «تدريب ومراجعة»." /> : <>
+      <div className="kpis"><div className="kpi"><div className="v">{P.sessions.length}</div><div className="l">جلسة تدريب</div></div><div className="kpi"><div className="v">{P.total}</div><div className="l">سؤال جاوبته</div></div><div className="kpi"><div className="v">{P.correct}</div><div className="l">إجابة صح</div></div></div>
+      <Warn tone="ok"><b>اقتراح:</b> {P.suggest}</Warn>
+      <Section title="التقدم حسب الموضوع"><div className="card stack" style={{ gap: 4 }} aria-label="التقدم حسب الموضوع">{P.topics.map((x) => <span key={x.topic} className="tiny row between"><span>{x.topic}</span><b>{x.pct}% صح من {x.n}</b></span>)}</div></Section>
+      <Section title={`محتاجة مراجعة (${P.revise.length})`}><div className="list" aria-label="أسئلة للمراجعة">{P.revise.map((q) => <Row key={q.id} title={<span className="small">{q.text}</span>} sub={q.category ?? 'عام'} />)}{!P.revise.length && <span className="tiny mute">مفيش — كل آخر إجاباتك صح.</span>}</div></Section>
+      <Section title="الجلسات"><div className="list" aria-label="جلسات التدريب">{P.sessions.map((x) => <Row key={x.id} title={<span className="small">{x.at.replace('T', ' ').slice(0, 16)}</span>} sub={`${x.topics.join('، ')} — ${x.correct} صح و${x.attempted - x.correct} غلط من ${x.attempted}`} />)}</div></Section>
+    </>}
+    <button className="btn sec block" onClick={() => nav.go('m-practice')}>تدريب جديد</button>
+  </div></>
 }
 /** staff learning analytics + simulated assistant review (§209–210); aggregated, no names, no ranking */
 function Analytics() {
@@ -105,4 +124,4 @@ function MyLearning() {
     </div>
   </>
 }
-export const SmartScreens = { 'c-qtypes': () => <QTypes />, 'm-practice': () => <Practice />, 'c-analytics': () => <Analytics />, 'm-learning': () => <MyLearning /> }
+export const SmartScreens = { 'c-qtypes': () => <QTypes />, 'm-practice': () => <Practice />, 'm-practice-history': () => <PracticeHistory />, 'c-analytics': () => <Analytics />, 'm-learning': () => <MyLearning /> }

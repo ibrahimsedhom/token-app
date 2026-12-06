@@ -9,7 +9,7 @@ export const DEFAULT_COMP: CompConfig = {
   passPct: 50, multiScoring: 'all', rounding: 'floor',
   rewardMode: 'proportional', maxReward: 10, fixedReward: 10, completionReward: 2, minPctForReward: 50,
   dailyCap: 10, weeklyCap: 40, monthlyCap: 150,
-  showScore: 'immediate', reveal: 'after_close', explanations: true, perQuestion: true,
+  showScore: 'after_close', reveal: 'after_close', explanations: true, perQuestion: true,
   reminderMin: 30, approval: false, autoSubmit: true,
 }
 
@@ -243,6 +243,7 @@ export function applyAnswerKey(items: Parsed[], key: Record<string, string[]>) {
   Object.keys(key).forEach((k) => { if (!used.has(k)) unmatchedKeys.push(k) })
   return { items: next, unmatchedKeys }
 }
+export const normQ = (s: string) => s.replace(/[\s؟?.،,]+/g, '').trim()
 export function duplicateTexts(items: { text: string }[], bank: Question[]) {
   const norm = (s: string) => s.replace(/[\s؟?.،,]+/g, '').trim()
   const seen = new Map<string, number>(); const dup = new Set<number>()

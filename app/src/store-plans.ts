@@ -5,6 +5,7 @@ import * as P from './engine/plans'
 import * as O from './engine/org'
 import * as TR from './engine/tokrules'
 import { hasPerm } from './store-comp'
+import * as QT from './engine/qtypes'
 
 type Result = { ok: boolean; msg: string; data?: any } // eslint-disable-line @typescript-eslint/no-explicit-any
 interface H {
@@ -83,6 +84,20 @@ export function planActions({ cur, mut, addTx, notify, audit }: H) {
       if (!hasPerm(st, 'plans.manage')) return { ok: false, msg: 'مش من صلاحياتك' }
       if (status === 'active') { const iss = P.planIssues(p); if (iss.length) return { ok: false, msg: iss[0] } }
       return mut((d) => { const x = d.plans.find((y) => y.id === id)!; x.status = status; x.log.unshift({ at: nowISO(), by: d.userId, what: status === 'active' ? 'اتفعّلت' : 'اتأرشفت' }); return { ok: true, msg: status === 'active' ? 'اتفعّلت' : 'اتأرشفت — التقدم والتوكن محفوظين' } })
+    },
+    /** a reminder from the member profile (§226): staff in scope nudge a member about a plan — a notification only, no tokens */
+    remindPlan: (memberId: string, planId: string): Result => {
+      const st = cur(); const p = st.plans.find((x) => x.id === planId); const m = st.members.find((x) => x.id === memberId)
+      if (!p || !m) return { ok: false, msg: 'مش موجود' }
+      if (!(hasPerm(st, 'follow.class', { memberId }) || hasPerm(st, 'plans.manage', { memberId }))) return { ok: false, msg: 'التذكير لخدام الفصل أو مسؤول الخطط بس' }
+      if (p.status !== 'active' || !P.planEligible(st, p, m)) return { ok: false, msg: 'الخطة دي مش شغالة للمخدوم ده' }
+      return mut((d) => { notify(d, memberId, { title: 'تذكير بخطة القراءة', body: `${p.title} — كمّل قراءاتك`, kind: 'system', route: 'm-plans' }); audit(d, 'تذكير بخطة قراءة', `${m.name} — ${p.title}`); return { ok: true, msg: 'اتبعت تذكير للمخدوم' } })
+    },
+    /** Smart Practice (§237): records the member's own answer privately; never touches the ledger */
+    recordPractice: (qid: string, answer: string[], session: string): Result => {
+      const st = cur(); if (st.role !== 'member') return { ok: false, msg: 'التدريب للمخدومين' }
+      const q = st.questions.find((x) => x.id === qid); if (!q || q.type === 'poll' || q.archived) return { ok: false, msg: 'السؤال مش متاح للتدريب' }
+      return mut((d) => { (d.practice ??= []).push({ id: nid('pr'), memberId: d.userId, qid, at: nowISO(), session, topic: q.category ?? 'عام', correct: QT.isRight(q, answer) === true }); return { ok: true, msg: '' } })
     },
     completePlanItem: (planId: string, itemId: string, answer?: string[]): Result => {
       const st = cur(); const p = st.plans.find((x) => x.id === planId); if (!p) return { ok: false, msg: 'مش موجودة' }
