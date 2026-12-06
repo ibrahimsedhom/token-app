@@ -7,7 +7,7 @@ import { useUI, Avatar, Section, Badge } from '../ui'
 import { ROLE_LABEL, HOME } from '../engine/perm'
 import type { Role } from '../types'
 
-export const APP_VERSION = '0.11.0'
+export const APP_VERSION = '0.12.0'
 export const APP_BUILD = 'معاينة 11 — 5 ديسمبر 2026'
 /** fictional demo accounts (password 1234) */
 export const DEMO_ACCOUNTS: { u: string; id: string; t: string; role: Role }[] = [

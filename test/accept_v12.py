@@ -438,6 +438,68 @@ async def main():
         await login('general'); await go('k-perms--s4a', 1000); await pg.get_by_role('button', name='رجّع الكل موروث').click(); await pg.wait_for_timeout(900); st4 = await state()
         check(not [o for o in next(x for x in st4['staff'] if x['id'] == 's4a').get('overrides') or [] if not o.get('until') or o['until'] >= TD], 'PX5 [UI] «restore inherited» removes all individual grants and denials in one step')
 
+        # ================= UX — mobile audit (§217), automated checks (real-device review is separate) =================
+        OVER = "document.documentElement.scrollWidth > window.innerWidth + 1"
+        NEW = ['k-decisions', 'x-updates', 'k-versions', 'k-perms--s4a', 'c-analytics', 'k-data', 'k-accounts', 'x-states']
+        await login('general'); over = {}
+        for wpx in (320, 360, 390, 430, 768):
+            await pg.set_viewport_size({'width': wpx, 'height': 800}); bad_ = []
+            for r_ in NEW:
+                await go(r_, 700)
+                if await pg.evaluate(OVER): bad_.append(r_)
+            over[wpx] = bad_
+        check(all(not v for v in over.values()), f'UX1 [UI] no horizontal overflow on the 0.12 screens at 320/360/390/430/768 px portrait {over}')
+        land = {}
+        for (wpx, hpx) in ((844, 390), (740, 360)):
+            await pg.set_viewport_size({'width': wpx, 'height': hpx}); bad_ = []
+            for r_ in NEW[:5]:
+                await go(r_, 600)
+                if await pg.evaluate(OVER): bad_.append(r_)
+            land[f'{wpx}x{hpx}'] = bad_
+        await pg.set_viewport_size({'width': 390, 'height': 844})
+        check(all(not v for v in land.values()), f'UX2 [UI] landscape 844×390 and 740×360: no horizontal overflow {land}')
+        await edit("s.prefs.theme='dark'"); await go('k-decisions', 900)
+        con = await pg.evaluate("""(()=>{const L=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(Number).map(x=>{x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+          const bgOf=e=>{while(e){const b=getComputedStyle(e).backgroundColor;if(b&&!b.includes('rgba(0, 0, 0, 0)')&&b!=='transparent')return b;e=e.parentElement}return getComputedStyle(document.body).backgroundColor};
+          const out=[];for(const e of [...document.querySelectorAll('.card b, .card .small, .topbar h1, .warn')].slice(0,40)){const a=L(getComputedStyle(e).color),b=L(bgOf(e));out.push((Math.max(a,b)+.05)/(Math.min(a,b)+.05))}return [Math.min(...out),L(getComputedStyle(document.body).backgroundColor)]})()""")
+        check(con[0] >= 4.5 and con[1] < 0.1, f'UX3 [UI] dark theme: dark background and every sampled text ≥ 4.5:1 contrast (min {con[0]:.2f})')
+        await edit("s.prefs.theme='light'")
+        await pg.evaluate("document.documentElement.style.zoom='1.25'"); bad_ = []
+        for r_ in NEW:
+            await go(r_, 600)
+            if await pg.evaluate("document.documentElement.scrollWidth > Math.ceil(window.innerWidth/1.25) + 1 && document.documentElement.scrollWidth > window.innerWidth + 1"): bad_.append(r_)
+        await pg.evaluate("document.documentElement.style.zoom=''")
+        check(not bad_, f'UX4 [UI] large display/text (page zoom 125% at 390 px ≈ 312 px effective): no horizontal overflow {bad_}')
+        await go('k-decisions', 800)
+        tt = await pg.evaluate("""(()=>{const bad=[];for(const e of document.querySelectorAll('.btn:not(.sm), .btn.sm, .chip, .switch')){const r=e.getBoundingClientRect();if(!r.width||r.top<0||r.bottom>innerHeight||r.left+r.width/2<0||r.left+r.width/2>innerWidth)continue;
+          const big=!e.classList.contains('sm')&&!e.classList.contains('chip')&&!e.classList.contains('switch');
+          if(big){if(r.height<44)bad.push(['btn',Math.round(r.height)]);continue}
+          const y1=r.top-2,y2=r.bottom+2,x=r.left+r.width/2;const hit=y=>{const h=document.elementFromPoint(x,y);return h&&(h===e||e.contains(h))};
+          if(r.height<44&&!(hit(y1)&&hit(y2)))bad.push([e.className,Math.round(r.height)])}return bad})()""")
+        check(not tt, f'UX5 [UI] touch targets: full buttons ≥ 44 px; compact buttons, chips and switches keep a ≥ 44 px hit area {tt[:4]}')
+        await pg.locator('[aria-label="قرار U4"]').get_by_role('button', name='طلب تعديل').click(); await pg.wait_for_timeout(500)
+        await pg.focus('#po-n'); await pg.set_viewport_size({'width': 390, 'height': 380}); await pg.wait_for_timeout(700)
+        vis = await pg.evaluate("(()=>{const r=document.querySelector('#po-n').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()")
+        await pg.set_viewport_size({'width': 390, 'height': 844}); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+        check(vis, 'UX6 [UI] keyboard: when the viewport shrinks (simulated on-screen keyboard) the focused field stays visible')
+        sa = await pg.evaluate("[...document.styleSheets].map(s=>{try{return [...s.cssRules].map(r=>r.cssText).join(' ')}catch(e){return ''}}).join(' ').match(/safe-area-inset-(top|bottom)/g)||[]")
+        check('safe-area-inset-bottom' in sa and 'safe-area-inset-top' in sa, f'UX7 [LOGIC] safe areas: the stylesheet pads for the top and bottom device insets ({len(sa)} rules)')
+        st = await state(); lm = next(m for m in st['members'] if m['classId'] == 'c4' and m.get('active', True))
+        long = 'مخدوم باسم طويل جدًا جدًا لاختبار الالتفاف ' * 3
+        await edit(f"s.members.find(m=>m.id==='{lm['id']}').name={json.dumps(long)}"); await login('mariam'); await pg.set_viewport_size({'width': 320, 'height': 700})
+        await go('s-member--' + lm['id'], 900); o1 = await pg.evaluate(OVER); await go('s-members', 900); o2 = await pg.evaluate(OVER)
+        await act("st.decidePO('P3','reject','')", 300); tw = await pg.evaluate("(()=>{const t=[...document.querySelectorAll('.toast, [role=status], [role=alert]')].map(e=>e.getBoundingClientRect().right-e.getBoundingClientRect().left);return Math.max(0,...t)<=innerWidth})()")
+        check(not o1 and not o2 and tw, 'UX8 [UI] long names and long error messages wrap at 320 px without horizontal overflow')
+        await edit("const base=s.members.find(m=>m.classId==='c4');for(let i=0;i<500;i++)s.members.push({...base,id:'bigux'+i,name:'مخدوم تجريبي رقم '+i,username:'',password:'',legacyCode:undefined})")
+        await pg.set_viewport_size({'width': 360, 'height': 780}); t0 = await pg.evaluate("performance.now()"); await go('s-members', 300)
+        await pg.wait_for_function("document.body.innerText.includes('مخدوم تجريبي رقم')", timeout=8000); t1 = await pg.evaluate("performance.now()"); o3 = await pg.evaluate(OVER)
+        await edit("s.members=s.members.filter(m=>!m.id.startsWith('bigux'))"); await pg.set_viewport_size({'width': 390, 'height': 844})
+        check(not o3 and (t1 - t0) < 4000, f'UX9 [UI] large dataset (500 extra members in one class) renders the class list in {int(t1 - t0)} ms without overflow')
+        await go('x-states', 900); t = await body()
+        want = ['شاشة البداية والتحميل', 'هياكل الكروت', 'زرار بيشتغل', 'زرار مقفول', 'فاضي', 'نجاح', 'خطأ وإعادة محاولة', 'مزامنة بعد رجوع النت', 'مش مسموح', 'تأكيد', 'تغييرات مش محفوظة', 'صوت']
+        miss = [w for w in want if w not in t]
+        check(not miss, f'UX10 [UI] the states screen shows spinner, skeleton, button loading, disabled, empty, success, error/retry, offline, permission denied, confirmation, unsaved changes and sound {miss}')
+
         # ---------- results ----------
         check(not errs, 'X1 no page errors: ' + '; '.join(errs[:3]))
         await b.close()

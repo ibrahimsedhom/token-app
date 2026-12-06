@@ -265,7 +265,7 @@ const SCENARIOS: { n: number; t: string; role: Role; route: string; param?: stri
 ]
 function DemoFab() {
   const ui = useUI()
-  return <button className="demo-fab" onClick={() => ui.sheet({ title: 'وضع العرض', body: <DemoPanel /> })} aria-label="فتح أدوات العرض التجريبي"><FlaskConical size={16} /> وضع العرض</button>
+  return <button className="demo-fab" onClick={() => ui.sheet({ title: 'وضع العرض', body: <DemoPanel /> })} aria-label="فتح أدوات العرض التجريبي"><FlaskConical size={16} /><span className="demo-fab-t">وضع العرض</span></button>
 }
 function DemoPanel() {
   const st = useStore(); const ui = useUI(); const nav = useNav(); const media = useMedia()

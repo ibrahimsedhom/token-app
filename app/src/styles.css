@@ -112,7 +112,7 @@ button.li:hover{background:var(--surf2)}
 .icon-btn.plain{border-color:transparent;background:transparent}
 
 /* chips, badges */
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 5px;margin-top:-2px;scrollbar-width:none}
 .chip{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surf);font-size:13.5px;color:var(--ink)}
 .chip[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
 :root[data-tk=dark] .chip[aria-pressed=true]{color:#1a0b12}
@@ -389,3 +389,18 @@ button.is-busy{cursor:progress;opacity:.92}
 .acct-head{display:flex;gap:12px;align-items:center}
 .inbox-msg{white-space:pre-wrap;font-size:13px;line-height:1.7}
 .public-frame{min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+/* §217 touch targets: compact buttons, chips and switches keep their look but get a ≥44px hit area */
+.btn.sm,.chip{position:relative}
+.btn.sm::before,.chip::before{content:'';position:absolute;inset:-4px 0} /* 1px border + 4px = 44px hit area */
+.switch::before{content:'';position:absolute;inset:-7px -3px}
+/* §217 landscape phones: give the content more height — compact header and tab bar, icon-only demo button */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root{--nav-h:50px}
+  .topbar{min-height:46px;padding-top:calc(4px + env(safe-area-inset-top,0px));padding-bottom:4px}
+  .topbar h1{font-size:17px}
+  .bnav button{min-height:44px;flex-direction:row;justify-content:center;gap:4px;padding:2px 0}
+  .bnav .ic{width:34px;height:26px}
+  .bnav .qr{top:0}.bnav .qr .ic{width:44px;height:34px;border-radius:12px}
+  .demo-fab{bottom:calc(var(--nav-h) + 10px + env(safe-area-inset-bottom,0px));padding:0 10px}
+  .demo-fab .demo-fab-t{display:none}
+}

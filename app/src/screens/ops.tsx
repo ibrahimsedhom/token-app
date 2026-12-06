@@ -315,7 +315,7 @@ function Decisions() {
     <Chips label="الحالة" value={f} onChange={(v) => setF(v as typeof f)} items={[{ id: 'all', label: 'الكل' }, ...(Object.keys(PO.STATUS_AR) as PO.DecisionStatus[]).map((k) => ({ id: k, label: PO.STATUS_AR[k] }))]} />
     {list.map((d) => { const h = s.poDecisions?.[d.id] ?? []; const last = h[0]
       return <div key={d.id} className="card stack" style={{ gap: 6 }} aria-label={'قرار ' + d.id}>
-        <div className="row between" style={{ gap: 6 }}><b>{d.title}</b><Badge tone={d.status === 'unresolved' ? 'warn' : d.status === 'production' ? 'info' : 'gold'}>{PO.STATUS_AR[d.status]}</Badge></div>
+        <b>{d.title}</b><div className="row" style={{ gap: 6 }}><Badge tone={d.status === 'unresolved' ? 'warn' : d.status === 'production' ? 'info' : 'gold'}>{PO.STATUS_AR[d.status]}</Badge><span className="tiny mute">{d.id}</span></div>
         <span className="small">{d.explain}</span>
         <span className="small"><b>دلوقتي في المعاينة:</b> {d.current}</span>
         <span className="small"><b>البدائل:</b> {d.alternatives.join('، ')}</span>

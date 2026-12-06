@@ -5,7 +5,7 @@ import asyncio, sys
 from playwright.async_api import async_playwright
 from conf import BUILD_URL, CHROME
 
-VERSION = '0.11.0'
+VERSION = '0.12.0'
 
 async def main(out):
     async with async_playwright() as p:

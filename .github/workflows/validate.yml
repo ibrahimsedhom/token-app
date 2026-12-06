@@ -1,0 +1,71 @@
+# Reproducible validation of the TOKEN prototype (§219).
+# Builds the single-file app from source, checks that the build matches the published index.html byte for byte
+# (tested build == deployed build), then runs every Playwright suite against it and keeps the logs.
+# Separate from static.yml (GitHub Pages deployment), which is not changed by this workflow.
+name: Validate prototype
+
+on:
+  push:
+    branches: ["main", "wip-*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install and build
+        working-directory: app
+        run: |
+          npm ci
+          npx tsc -p tsconfig.app.json --noEmit
+          npm run build
+
+      - name: Tested build equals published build
+        run: |
+          built=$(sha256sum app/dist/index.html | cut -d' ' -f1)
+          published=$(sha256sum index.html | cut -d' ' -f1)
+          echo "built     $built"
+          echo "published $published"
+          echo "### Build hashes" >> "$GITHUB_STEP_SUMMARY"
+          echo "- built from source: \`$built\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- published index.html: \`$published\`" >> "$GITHUB_STEP_SUMMARY"
+          test "$built" = "$published"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright
+        run: |
+          pip install -r test/requirements.txt pillow
+          python -m playwright install --with-deps chromium
+
+      - name: Run all suites
+        working-directory: test
+        run: mkdir -p out && python run_all.py | tee out/summary.txt
+
+      - name: Keep logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: test/out/*.log
+          retention-days: 30
