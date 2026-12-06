@@ -1,4 +1,4 @@
-# Authorization Audit — TOKEN 0.12.0 (§201–202)
+# Authorization Audit — TOKEN 0.13.0 (§201–202, §224–225)
 
 Scope: the central authorization engine (`app/src/engine/authz.ts`) and every store action that changes a resource. The prototype is browser-local, so this audit is about the **rules** the production backend must reproduce. It is not a penetration test of a server.
 
@@ -69,3 +69,11 @@ Defined in `app/src/engine/perm.ts` and applied in `screens/roles.tsx` / `store-
 - **Sensitive permissions** (marked «حساسة», warning before allowing): ledger reversal, withdrawal approval, budget, reconciliation waiver, cash recording, permission and user management, password reset issuing, privileged recovery, suspension, session revocation, deletion review, exports (normal and sensitive), member addresses, all-members access, data import, rule configuration, competition rewards and regrading, release management.
 - **Presets** («قوالب جاهزة»): class cover during absence (14 days by default), competition assistant, live host, class payment reviewer, read-only follow-up. A preset applies scoped individual grants (family or class only — never church-wide), is all-or-nothing, can expire, and is audited (PX3, PX4).
 - **Search, effective explanation, impact preview** (classes and members affected), role comparison and «رجّع الكل موروث» (PX1, PX2, PX5; accept_pa P1–P18).
+
+## 0.13.0 additions (§224–226)
+
+- **Precedence** confirmed as selected by the PO: active account → organizational scope → explicit deny → explicit allow → custom roles → responsibilities → base role. Protected invariants stay separate (decision centre O2).
+- **Simple and advanced modes** both write the same individual overrides through `overrideBlock`. A simple preset is all-or-nothing, scoped to a family or class (never church-wide), and refused as a whole when any permission in it is outside the actor's scope or protected (PM3, PM5).
+- **Member profile**: every section checks the permission for *this member's* context. Found and fixed while testing: the address card used the navigation-level check («allowed anywhere?»), so a class-scoped deny on `members.address` still showed the address. It now checks `members.address` for the member and fails closed (MP5).
+- **New mutations** (reopen session, reopen event, restore exception, edit follow-up, restore question version, plan reminder, practice recording) each check scope and permission for the resource and are audited; the negative cases are tested (CR1–CR3, MP4, MP6, QH5, PH4).
+- **Exports**: the technical JSON format is limited to the data-migration permission; sensitive fields still need `export.sensitive`; no dataset contains passwords, hashes or activation secrets (EX6, EX7).

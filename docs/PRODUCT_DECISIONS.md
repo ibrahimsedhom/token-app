@@ -1,4 +1,4 @@
-# Product Decisions Log — TOKEN 0.12.0
+# Product Decisions Log — TOKEN 0.13.0
 
 Nothing in this file is a final approval. Final approval belongs to the Product Owner only.
 
@@ -62,6 +62,39 @@ Every decision has one of four classes:
 | D42 | Suspicious offline scans (recorded time far from save time, or a code that wasn't valid at the recorded time) wait for manual review and are never auto-accepted. Transient failures retry up to 5 times | Proposed default |
 | D43 | Exports have no silent row limit; the preview may show fewer rows. CSV cells starting with = + - @ are prefixed with ' | Confirmed (PO §193) |
 | D44 | A family admin's individual overrides are always scoped to a family or class they administer. The screen starts in their own family when they have only one | Proposed default |
+
+## Product decision baseline selected in 0.13.0 (§222–234)
+
+The Product Owner selected the following as the **prototype baseline** in §222. They authorize the prototype behaviour; they are **not** final visual approval and **not** approval to start production. Each is marked «اختاره صاحب المنتج للنموذج» in the in-app decision centre (`k-decisions`).
+
+| Area | Selected baseline | In the prototype | Tests |
+|---|---|---|---|
+| Accounts | Activation link 72 h, reset 30 min, both configurable; purpose-bound and single-use; reset revokes sessions; passwords never shown or exported; suspension keeps balances; explicit reactivation; last General Admin protected; GA recovery by backup admin + documented emergency procedure; no recovery from an unverified phone | Implemented (D24, D25, D45) | accept_v11 AC*, accept_v12 GR1–GR4 |
+| Closed accounts | Never forfeits; keeps balance, history and ledger until authorized settlement; no automatic donation/transfer/refund/withdrawal; closing is refused while bookings, reservations or withdrawals are unresolved; open reconciliations and cash dues stay open and are recorded in the settlement summary, the audit and the message — never bypassed silently | Implemented (D53, D58) | CL1–CL4, FN16, CR7, CR8 |
+| Organization | One deployment per church; Church → General Service Admin → Family/Service → optional Classes; optional class admin and coordinator; multiple scoped assignments, custom roles, temporary assignments, delegation; family admins promote/transfer inside their family; cross-family transfer needs the General Admin; graduates move on or get «graduated», never deleted | Implemented (decision centre O1) | accept_org, accept_v11 |
+| Permissions | Precedence: active account → scope → explicit deny → explicit allow → custom roles → responsibilities → base role; protected invariants separate; family-admin payment-approval delegation kept | Implemented (decision centre O2) | AU, ES, PX, PM |
+| Finance | Original values are requirements, not proposals: 1 token = 1 EGP, no expiry, no transfers, annual cap 4,000, quarterly withdrawal ≥ 1,000, 25 % event contribution, budget 200,000 / 300,000 with alerts at 70 % and 90 % | Verified (decision centre F1) | FD1, accept_pa T*, accept_v11 FN* |
+| Member exceptions | Switch in the member profile; exempt member: no attendance requirement, zero mandatory tokens, full cash; voluntary tokens off by default, any whole amount when enabled; no auto deduction; booking rules and history untouched | Implemented | accept_exc X1–X30 |
+| Daily competition | 10–11 PM Africa/Cairo by default, configurable per family; valid model answers required; results **and** model answers released after close; optional review gate | 0.13 changes the default to «score after close» (was immediate) | FD2, accept_comp |
+| Live competition | 20 s default; correct answers first, response time as tie-break, shared winners; accuracy-only option; frozen at start; zero never wins; simulated players never win or earn; review before publication on by default; separate publish / winners / regrade / rewards | Implemented | accept_live, CP1–CP3, CP19 |
+| Teams | Automatic + manual; names, colours, reassignment before start; frozen at start; 5 tokens per participating member of the winning team; absent members nothing by default; no duplicates; practice nothing | Implemented (D48, D49) | TM1–TM5 |
+| Result privacy | Own results; named results in scope; separate aggregate / publish / winners / regrade / rewards / export permissions; public winner names need consent; no permanent ranking, no member classification, no spiritual scores | Implemented (D46) | RP1–RP6, AN1–AN5 |
+| Bible reading / verse | Original reading values and weekly cap; completion bonus off by default; verse questions included; **Van Dyke suggested, not approved** — publishing stays blocked, demo content labelled, no invented quotations | Implemented; source decision still open (U3) | FD5, QT6, QT7, QT11 |
+
+## Added in 0.13.0
+
+| # | Decision | Status |
+|---|---|---|
+| D54 | Daily competition score and model answers shown after the competition closes (default `showScore: after_close`) | Selected baseline (§230) |
+| D55 | Live competition results wait for review before publication by default | Selected baseline (§231) |
+| D56 | Van Dyke listed as a *suggested, unapproved* verse source; no Bible text stored | Selected baseline, approval open (§234) |
+| D57 | Cross-family transfers need the General Admin; graduates are never deleted | Selected baseline (§223) |
+| D58 | Closing an account carries open reconciliations and cash dues into the settlement summary, audit and message (they stay open); unresolved bookings, reservations and withdrawals still block closing | Selected baseline (§222) |
+| D59 | Permission precedence as listed in §224 | Selected baseline |
+| D60 | Permissions centre opens in **advanced** mode by default and remembers the last mode per device; the simple mode is one tap away. Both edit the same overrides | Proposed default — PO may prefer simple as the default for family admins |
+| D61 | Structured JSON export is offered only to accounts with the data-migration permission (`data.import`) or the General Admin | Proposed default |
+| D62 | An unreviewed complete-the-verse question may be imported into the bank; it stays flagged and unusable until a person reviews it and the source is approved | Proposed default |
+| D63 | Staff see only a summary of a member's Smart Practice (sessions, count, topics); the questions and answers stay private to the member | Proposed default |
 
 ## Added in 0.12.0 (§196–220)
 

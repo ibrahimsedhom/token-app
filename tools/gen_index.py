@@ -3,7 +3,7 @@ import pathlib, sys, collections
 ROOT = pathlib.Path(sys.argv[1])
 V = 'Verbatim'; RS = 'Restated (original text not available)'; SUM = 'Summary of voice notes (no transcript)'
 IT, VA, PA, MI, PO, PR = 'Implemented and tested', 'Implemented, awaiting visual approval', 'Partially implemented', 'Missing', 'Policy awaiting approval', 'Production-only'
-F = {'m': 'MASTER_001_083.md', 'a84': 'ADDENDUM_084_101.md', 'a102': 'ADDENDUM_102_115.md', 'a116': 'ADDENDUM_116_135.md', 'a136': 'ADDENDUM_136_160.md', 'au': 'AUDIT_161_195.md', 'x': 'EXTENSION_196_220.md', 'v': 'VOICE_TRANSCRIPTS.md'}
+F = {'x13': 'EXTENSION_221_244.md', 'm': 'MASTER_001_083.md', 'a84': 'ADDENDUM_084_101.md', 'a102': 'ADDENDUM_102_115.md', 'a116': 'ADDENDUM_116_135.md', 'a136': 'ADDENDUM_136_160.md', 'au': 'AUDIT_161_195.md', 'x': 'EXTENSION_196_220.md', 'v': 'VOICE_TRANSCRIPTS.md'}
 # id, §, file, text, requirement, screens/workflow, roles, permissions, domain logic, configuration, tests, status, limitations, PO approval
 R = [
  ('R001','1–6','m',V,'Design-first prototype; product identity; smart, simple mobile design','whole app; brand settings `a-brand`','all','—','—','branding','smoke, images, UX1–UX10',VA,'Real-device visual review pending','Not approved'),
@@ -77,33 +77,101 @@ R = [
  ('R069','voice','v',SUM,'Requirements given in voice notes','see `VOICE_TRANSCRIPTS.md`','—','—','—','—','—',PA,'Only a summary exists; no verbatim transcript','Not approved'),
  ('R070','prod','m',V,'Production backend, database engine, real auth, providers','`docs/PRODUCTION_ARCHITECTURE.md`','—','—','—','—','—',PR,'Framework/database not selected without PO approval','Pending'),
 ]
-norm = {'IT': IT}
-rows = [tuple(norm.get(x, x) if i == 11 else x for i, x in enumerate(r)) for r in R]
-H = '| ID | § | Source | Text | Requirement | Screen / workflow | Roles | Permissions | Domain logic | Configuration | Tests | Status | Limitations | PO approval |'
-out = ['# Master Requirements Index — TOKEN 0.12.0 (§197)', '',
- 'One row per requirement group, in section order. **Text** says whether the original wording is archived verbatim; §84–101 and the voice notes are not available verbatim and are labelled. **Status** uses the six classes of §220. A requirement is marked implemented only when the prototype has it **and** an executed test covers it directly — documentation alone never counts. **No row is approved by the Product Owner.**', '',
- f'Sources live in `docs/requirements/` ({", ".join(sorted(set(F.values())))}).', '', H, '|' + '---|' * 14]
+
+# ---- 0.13 updates (§221–244): functional status changes backed by executed tests ----
+UPD = {
+ 'R004': (IT, 'flows, edge, accept_v11 PR*, accept_v13 CR1–CR8, QH1–QH5', 'None in the CRUD audit; intentionally unavailable operations documented in CRUD_MATRIX'),
+ 'R007': (VA, 'accept_v11 PR1–PR4, accept_v13 MP1–MP7', 'Visual review of the long profile on a real phone'),
+ 'R008': (IT, 'accept A15–A27, accept_exc X27, accept_v12 AU*', '—'),
+ 'R009': (IT, 'accept_cd D15–D22, accept_v11 AC1–AC34', '—'),
+ 'R011': (IT, 'accept_pa T1–T13, accept_v11 FN5–FN12, accept_v13 FD1', '—'),
+ 'R014': (IT, 'accept_cd C1–C11, accept_v13 MP2–MP4', '—'),
+ 'R016': (PA, 'all suites', 'Remaining master sections tracked in PRODUCT_GAPS (generated PDF, real-device review)'),
+ 'R022': (IT, 'accept_exc X1–X30, accept_v13 CR3', '—'),
+ 'R023': (IT, 'accept_v12 DC1–DC4, accept_v13 FD3–FD4', '—'),
+ 'R027': (IT, 'accept_org C1–C2, accept_v12 ES5', '—'),
+ 'R033': (IT, 'accept_pa R1–R3, T1–T13, V1–V2, accept_v13 CR4', '—'),
+ 'R035': (PA, 'accept_cd, accept_v13 MP2–MP4', 'Production integrations simulated'),
+ 'R040': (IT, 'accept_v11 AC1–AC34, accept_v12 GR1–GR4', '—'),
+ 'R041': (IT, 'accept_v11 FN1–FN18, accept_v12 CL1–CL4, accept_v13 CR7, CR8', '—'),
+ 'R047': (PA, '—', 'No transcript exists; §240 adds the PO description of the two audio requirements, recorded as a description'),
+ 'R051': (VA, 'accept_pa P*, accept_v12 PX1–PX5, accept_v13 PM1–PM6', 'Visual review of both modes'),
+ 'R052': (IT, 'accept_v12 GR1–GR4', '—'),
+ 'R053': (IT, 'accept_v12 CL1–CL4, accept_v11 FN15–FN16, accept_v13 CR7, CR8', '—'),
+ 'R055': (IT, 'accept_v12 QT1–QT12, accept_v13 QI1–QI12, QH1–QH5', 'Audio playback and images are simulations (no file storage)'),
+ 'R056': (IT, 'accept_v12 QT6, QT7, QT11, accept_v13 FD5', 'Church approval of the Van Dyke text and usage rights'),
+ 'R059': (IT, 'accept_live, accept_v11 CP1–CP3, CP19', '—'),
+ 'R060': (IT, 'accept_v12 TM1–TM5, accept_v11 CP9–CP11', '—'),
+ 'R061': (IT, 'accept_v12 RP1–RP6', '—'),
+ 'R065': (VA, 'accept_v12 UX1–UX10, accept_v13 MX1–MX2', 'Real-device review still required'),
+}
+POLICY = {  # policy decision status per row
+ 'R008': 'Selected baseline 0.13 (O1)', 'R009': 'Selected baseline 0.13 (P1, P2)', 'R011': 'Original requirement (F1)', 'R014': 'Selected baseline 0.13 (bonus off)',
+ 'R022': 'Selected baseline 0.13 (§229)', 'R023': 'Decision centre in place', 'R027': 'Selected baseline 0.13 (§223)', 'R033': 'Selected baseline 0.13', 'R040': 'Selected baseline 0.13',
+ 'R041': 'Selected baseline 0.13', 'R051': 'D60 default mode proposed', 'R052': 'Selected baseline 0.13 (U5)', 'R053': 'Selected baseline 0.13 (P7)', 'R056': 'Open — source approval (U3)',
+ 'R059': 'Selected baseline 0.13 (P3–P6)', 'R060': 'Selected baseline 0.13 (U4, N1)', 'R061': 'Selected baseline 0.13 (U2)', 'R070': 'Open — needs PO (R1)', 'R003': 'Selected baseline 0.13 (O2)', 'R039': 'Selected baseline 0.13 (O2)',
+}
+PROD = {'R017': 'Flutter + Shorebird', 'R018': 'Google Maps', 'R019': 'Central backend + database', 'R020': 'WhatsApp Business Cloud API', 'R021': 'FCM / APNs', 'R034': 'Server clock + realtime channel', 'R035': 'Backend, push, maps',
+        'R055': 'Secure file storage (audio/images)', 'R063': 'Shorebird', 'R070': 'Backend framework + database (undecided)', 'R010': 'Camera scanning on device', 'R057': 'AI provider (optional, needs PO)', 'R064': 'Central backend import service', 'R065': 'Physical devices', 'R007': '—'}
+NEW = [
+ ('R071','221','x13',V,'Continuity: same artifact, no new modules, no Flutter/backend/real providers','—','—','—','—','—','run_all',IT,'—','—'),
+ ('R072','222','x13',V,'Product decision baseline (accounts, closed accounts) recorded','`k-decisions`, PRODUCT_DECISIONS','General Admin','audit.view','selected ≠ visual approval ≠ production','security settings','accept_v13 FD3–FD4, CR7, accept_v12 GR*',IT,'—','—'),
+ ('R073','223–224','x13',V,'Organizational and permission decisions (precedence, scopes, delegation)','`k-perms`, `k-struct`','admins','perms.manage','central engine','—','accept_v12 AU/ES, accept_v13 PM5',IT,'—','—'),
+ ('R074','225','x13',V,'Simple and advanced permission modes on one engine','`k-perms--id`','General Admin, family admin','perms.manage','presets = scoped individual grants','permMode','accept_v13 PM1–PM6',VA,'Visual review of both modes','—'),
+ ('R075','226','x13',V,'Unified member profile as the operational workspace','`s-member--id`, `a-member--id`','servant, admin','by section (financial, pastoral, address)','per-member permission checks','—','accept_v13 MP1–MP7',VA,'Visual review on a phone','—'),
+ ('R076','227','x13',V,'Entity-by-entity CRUD audit with lifecycle operations','CRUD_MATRIX','by module','by module','reopen/restore/renew/settle; no hard delete of history','—','accept_v13 CR1–CR8',IT,'—','—'),
+ ('R077','228–234','x13',V,'Financial, exception, daily, live, team, privacy and verse decisions applied','competition centre, wallet, exceptions','admins, members','by module','original values preserved','defaults','accept_v13 FD1–FD5 + earlier suites',IT,'Verse source approval (U3)','—'),
+ ('R078','235–237','x13',V,'Structured question import/export, version history, private practice history','`c-import`, `c-bank`, `m-practice-history`','score servant, admin, member','comp.import, comp.manage, comp.take','schema token-questions/1; restore = new version; practice never rewarded','—','accept_v13 QI1–QI12, QH1–QH5, PH1–PH4',IT,'Media files simulated','—'),
+ ('R079','238–239','x13',V,'Database-first onboarding and complete reports/exports (CSV, genuine XLSX, print-to-PDF, technical JSON)','`k-data`, `k-export`','admins','data.import, export.data, export.sensitive','filters, field selection, preview, row counts, audit, injection guard, no secrets','—','accept_v12 DB1–DB11, accept_v13 EX1–EX8, OB1',IT,'Generated (server) PDF is production-only','—'),
+ ('R080','240–244','x13',V,'Documentation refresh, mobile design completion, production boundary, testing and readiness gate','docs/, `x-states`','—','—','—','—','run_all (15 suites), accept_v13 MX1–MX2',PA,'§84–101 original text and voice transcripts still missing; real-device review pending','—'),
+]
+
+rows = []
+for r in R + NEW:
+    r = list(r)
+    if r[11] == 'IT': r[11] = IT
+    if r[0] in UPD: r[11], r[10], r[12] = UPD[r[0]]
+    rows.append(r)
+def functional(r): return {IT: 'Complete', VA: 'Complete', PA: 'Partial', MI: 'Missing', PO: 'Complete', PR: 'Production-only'}[r[11]]
+def policy(r): return POLICY.get(r[0]) or ('Open — needs PO' if r[11] == PO else 'No open decision')
+def visual(r): return 'Awaiting PO visual approval' if r[11] == VA or r[0] in ('R001', 'R065') else ('Awaiting PO visual approval (all screens)' if r[0] == 'R080' else 'Part of the overall visual review')
+def prod(r): return PROD.get(r[0]) or ('Required' if r[11] == PR else '—')
+def readiness(r):  # one class per row; an open policy decision outranks functional completion, production-only stays production-only
+    if r[11] == PR: return PR
+    if policy(r).startswith('Open'): return PO
+    if r[11] == PO: return IT
+    return r[11]
+H = '| ID | § | Source | Text | Requirement | Screen | Responsible role | Permission | Domain logic | Configuration | Acceptance tests | Functional status | Remaining gap | Policy decision | Visual approval | Production dependency |'
+out = ['# Master Requirements Index — TOKEN 0.13.0 (§197, §244)', '',
+ 'One row per requirement group, in section order: the 70 groups of 0.12 plus R071–R080 for §221–244. **Text** says whether the original wording is archived verbatim; §84–101 and the voice notes are not available verbatim and are labelled. A requirement counts as implemented only when the prototype has it **and** an executed test covers it directly — never because it is documented. **No row is approved by the Product Owner**; «selected baseline» means the PO chose the prototype behaviour in §222, not visual approval or production approval.', '',
+ f'Sources live in `docs/requirements/` ({", ".join(sorted(set(F.values())))}).', '', H, '|' + '---|' * 16]
 for r in rows:
-    out.append('| ' + ' | '.join([r[0], r[1], f'`{F[r[2]]}`', r[3]] + list(r[4:])) + ' |')
-cnt = collections.Counter(r[11] for r in rows)
+    out.append('| ' + ' | '.join([r[0], r[1], f'`{F[r[2]]}`', r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], readiness(r), r[12], policy(r), visual(r), prod(r)]) + ' |')
+cnt = collections.Counter(readiness(r) for r in rows)
 out += ['', '## Totals', ''] + [f'- {k}: {v}' for k, v in cnt.most_common()]
 (ROOT / 'docs' / 'requirements' / 'MASTER_REQUIREMENTS_INDEX.md').write_text('\n'.join(out) + '\n', encoding='utf-8')
-# design readiness
 order = [IT, VA, PA, MI, PO, PR]
-d = ['# Design Readiness Report — TOKEN 0.12.0', '',
- 'Every requirement group from the master index (`docs/requirements/MASTER_REQUIREMENTS_INDEX.md`) classified into one of the six readiness classes of §220. This is a readiness assessment of the **interactive prototype**, not an approval: final approval belongs to the Product Owner.', '',
- '| Class | Count |', '|---|---|'] + [f'| {k} | {cnt.get(k, 0)} |' for k in order] + ['']
+d = ['# Design Readiness Report — TOKEN 0.13.0 (§244)', '',
+ 'Final design-phase gate for the interactive prototype: all 70 requirement groups of 0.12 plus R071–R080. It separates functional completion, product policy decisions, visual approval, real-device review and production-only work. This is an assessment, **not** a Product Owner approval.', '',
+ '## Summary', '', '| Class | Count |', '|---|---|'] + [f'| {k} | {cnt.get(k, 0)} |' for k in order] + ['',
+ f'- **Functional completion**: {sum(1 for r in rows if functional(r) == "Complete")} groups complete in the prototype, {sum(1 for r in rows if functional(r) == "Partial")} partial, {sum(1 for r in rows if functional(r) == "Missing")} missing, {sum(1 for r in rows if functional(r) == "Production-only")} production-only.',
+ f'- **Product policy decisions**: {sum(1 for r in rows if policy(r).startswith("Selected") or policy(r).startswith("Original"))} groups run on a PO-selected baseline or an original requirement; {sum(1 for r in rows if policy(r).startswith("Open"))} still open ({", ".join(r[0] for r in rows if policy(r).startswith("Open"))}); {sum(1 for r in rows if "proposed" in policy(r))} carry a proposed default.',
+ f'- **Visual approval**: nothing is visually approved. {sum(1 for r in rows if visual(r).startswith("Awaiting"))} groups are explicitly waiting for the PO to look at them; every other screen is part of the overall review.',
+ '- **Real-device review**: not done. Automated headless checks and screenshots exist (`docs/ux/`, UX1–UX10, MX1–MX2); the Android and iPhone checklist is in `MOBILE_REVIEW_GUIDE.md`.',
+ f'- **Production-only work**: {sum(1 for r in rows if prod(r) not in ("—",))} groups depend on production infrastructure (see the last column and `PRODUCTION_BACKLOG.md`).', '']
 for k in order:
-    items = [r for r in rows if r[11] == k]
+    items = [r for r in rows if readiness(r) == k]
     d += [f'## {k} ({len(items)})', '']
     if not items: d += ['None.', '']; continue
-    d += ['| ID | § | Requirement | Evidence | Open point |', '|---|---|---|---|---|'] + [f'| {r[0]} | {r[1]} | {r[4]} | {r[10]} | {r[12]} |' for r in items] + ['']
-d += ['## What "ready for design approval" means here', '',
- '- **Implemented and tested**: behaviour exists and an executed automated test exercises it directly. Visual polish may still change after the PO review.',
- '- **Implemented, awaiting visual approval**: behaviour is tested, but the screen design itself is what the PO needs to look at (on a real phone).',
- '- **Partially implemented**: the open point names exactly what is missing.',
- '- **Policy awaiting approval**: the prototype implements a proposed default; the decision is listed in the in-app decision centre (`k-decisions`) and in `docs/PRODUCT_DECISIONS.md`.',
- '- **Production-only**: needs a backend, a native build or an external provider; the prototype only shows the user experience.', '',
- 'The full list of open decisions is in `docs/PRODUCT_DECISIONS.md`; known limitations in `docs/KNOWN_LIMITATIONS.md`.']
+    d += ['| ID | Source | Screen | Responsible role | Permission | Acceptance test | Remaining gap | Policy decision | Visual approval | Production dependency |', '|---|---|---|---|---|---|---|---|---|---|']
+    d += [f'| {r[0]} | §{r[1]} `{F[r[2]]}` | {r[5]} | {r[6]} | {r[7]} | {r[10]} | {r[12]} | {policy(r)} | {visual(r)} | {prod(r)} |' for r in items] + ['']
+d += ['## Still incomplete (reported, not forced into a completed class)', '']
+d += [f'- **{r[0]}** (§{r[1]}): {r[12]}' for r in rows if readiness(r) in (PA, MI, PO)] + ['']
+d += ['## Final design review package', '',
+ '- Prototype: https://ibrahimsedhom.github.io/token-app/ and the existing artifact.',
+ '- `MOBILE_REVIEW_GUIDE.md` — what to look at on the phone, plus the Android/iPhone real-device checklist.',
+ '- `PRODUCT_DECISIONS.md` and the in-app decision centre — selected baseline, proposed defaults, open decisions.',
+ '- `requirements/MASTER_REQUIREMENTS_INDEX.md`, `CRUD_MATRIX.md`, `PERMISSIONS_MATRIX.md`, `SCREEN_INVENTORY.md`, `ACCEPTANCE_60_MATRIX.md`, `TEST_REPORT.md`, `KNOWN_LIMITATIONS.md`, `PRODUCTION_BACKLOG.md`.', '',
+ 'Final approval belongs to the Product Owner. Flutter, backend and database work has not started.']
 (ROOT / 'docs' / 'DESIGN_READINESS_REPORT.md').write_text('\n'.join(d) + '\n', encoding='utf-8')
 print(cnt)

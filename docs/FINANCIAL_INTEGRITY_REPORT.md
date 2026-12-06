@@ -1,4 +1,4 @@
-# Financial Integrity Report — TOKEN 0.12.0 (§214)
+# Financial Integrity Report — TOKEN 0.13.0 (§214, §228)
 
 The prototype's token ledger is browser-local and fictional. This report lists the financial rules the prototype enforces and the executed test that covers each one directly. Production must enforce the same rules on the server inside database transactions.
 
@@ -20,14 +20,17 @@ The prototype's token ledger is browser-local and fictional. This report lists t
 | Simulated participants and zero-score participants never receive rewards | `engine/live.ts` | CP1, CP2, CP19 |
 | Team reward (5 tokens per winning member) goes through the rule engine, only after publication, only to members who took part (default), never twice | `store-live.ts` | accept_v12 TM4, TM5 |
 | Practice and polls never write to the ledger | practice mode, `engine/qtypes.ts` | CP18, QT9, QT10 |
-| Closing an account keeps its balance and history; no automatic forfeit, donation, transfer or refund; no new withdrawal path | `store-accounts.ts` | FN16, accept_v12 CL1–CL4 |
+| Closing an account keeps its balance and history; no automatic forfeit, donation, transfer or refund; no new withdrawal path; refused while bookings, reservations or withdrawals are open; open reconciliations and cash dues stay open and are recorded in the settlement summary and audit | `store-accounts.ts` | FN16, accept_v12 CL1–CL4, accept_v13 CR7, CR8 |
+| Original financial values unchanged: 1 token = 1 EGP, no expiry, no transfers, annual cap 4,000, quarterly withdrawal ≥ 1,000, 25 % event contribution, budget 200,000 / 300,000 with alerts at 70 % / 90 % | `engine/rules.ts` DEFAULT_CONFIG | accept_v13 FD1, accept_pa T*, accept_v11 FN* |
+| Reconciliation settlement posts a reversal that points to the original transaction | `store-org.ts` resolveReconcile | accept_v13 CR4 |
+| Smart Practice never writes to the ledger | `store-plans.ts` recordPractice | accept_v13 PH1 |
 | Database-first onboarding never resets a wallet: updating an existing member leaves ledger, attendance and account untouched | `store-ops.ts` importMembers | accept_v12 DB10 |
 | A payment reference already used is flagged | booking flow | edge, flows |
 
 ## Open financial policy (needs the Product Owner)
 
-- Settlement of a closed account's balance (U1 / D53 / decision centre P7).
-- Voluntary token use by exempt members (off by default, D-series).
+- Closed-account balance: the PO selected «keep it recorded until authorized settlement» (§222); *how* an authorized settlement is paid out is still a policy for the church.
+- Voluntary token use by exempt members: off by default, any whole amount when enabled (selected, §229).
 
 ## Production notes
 

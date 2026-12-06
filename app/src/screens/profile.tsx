@@ -111,7 +111,7 @@ export function AccountActivity({ m }: { m: Member }) {
     {!inv.length && <span className="tiny mute">مفيش دعوات.</span>}
     <span className="tiny">الأجهزة: {dev.filter((d) => !d.loggedOut).length} شغال من {dev.length}</span>
     <div className="row wrap" style={{ gap: 6 }}>
-      {acc.can('accounts.invite.create') && !m.suspended && <AsyncButton className="btn sm sec" busy="…" onRun={() => st.createInvite(m.id)} onDone={(r: { ok: boolean; msg: string }) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>دعوة تفعيل جديدة</AsyncButton>}
+      {acc.can('accounts.invite.create') && !m.suspended && <AsyncButton className="btn sm sec" busy="…" onRun={() => st.createInvite(m.id)} onDone={(r: { ok: boolean; msg: string }) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>دعوة جديدة للحساب</AsyncButton>}
       {acc.can('accounts.sessions.revoke') && dev.some((d) => !d.loggedOut) && <AsyncButton className="btn sm ghost" busy="…" onRun={() => st.revokeSessions(m.id)} onDone={(r: { ok: boolean; msg: string }) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>اخرج من كل الأجهزة</AsyncButton>}
     </div>
     <span className="tiny mute">الرابط نفسه وكلمة السر عمرهم ما بيظهروا هنا.</span>

@@ -1,4 +1,4 @@
-# Mobile Review Guide — TOKEN 0.12.0
+# Mobile Review Guide — TOKEN 0.13.0
 
 This guide is for the Product Owner reviewing the prototype on a phone. It's a review aid, not an approval.
 
@@ -50,6 +50,44 @@ Tap the small flask button «وضع العرض» on any screen, then **«مرك�
 | 20 | Turn the phone sideways | Compact header and tab bar so the content has room |
 
 Automated screenshots of the new screens in four configurations (360 light, 390 dark, 844×390 landscape, 125 % zoom) are in `docs/ux/`. They are evidence from headless Chrome, not a replacement for this review on your phone.
+
+## New in 0.13.0 — 10 more minutes
+
+| # | Do this | You should see |
+|---|---|---|
+| 21 | «الأدوار والصلاحيات» → a servant → «بسيط» | Ten responsibilities in plain Arabic; each shows what it grants, scope, duration, who is affected, sensitive operations and the effect |
+| 22 | Apply one, then switch to «متقدم» | The same grants as individual permissions — switching back and forth changes nothing |
+| 23 | Open a member's profile as a servant | Direct actions at the top; tabs for reading plans (with «فكّره»), practice summary, account activity and audit |
+| 24 | «بنك الأسئلة» → the clock icon on a question | Every version, side-by-side comparison with changes highlighted, where it was used, and «رجّع النسخة دي» |
+| 25 | «رفع ملف أسئلة» → «ملف منظم لكل الأنواع» → download the JSON template, paste it, analyse | Preview of all ten types, a wrong row you can correct in place, safe retry |
+| 26 | As a member: «تدريب ومراجعة» → answer two → «سجل تدريبي» | Your own sessions, topics and questions to revise — no tokens, no ranking |
+| 27 | «التصدير» → «Excel (.xlsx)» | A real Excel file; «طباعة / PDF من المتصفح» is clearly the browser's print, not a generated PDF |
+
+## Real-device review checklist (Android and iPhone)
+
+Automated browser checks are **not** a device test. Nothing below has been done on a physical phone yet. Tick each item on one recent Android phone (Chrome) and one iPhone (Safari), portrait and landscape.
+
+| # | Area | Check on the device | Android | iPhone |
+|---|---|---|---|---|
+| 1 | Arabic RTL | Text, icons, back arrows and swipes all run right-to-left; numbers stay readable | ☐ | ☐ |
+| 2 | Layout | No sideways scrolling on any screen; nothing cut off at the edges | ☐ | ☐ |
+| 3 | Safe areas | Notch / dynamic island and the home indicator never cover the header, tab bar or buttons | ☐ | ☐ |
+| 4 | Navigation | Tab bar, back button and the system back gesture behave like a native app | ☐ | ☐ |
+| 5 | Bottom sheets | Open, scroll inside, close by swipe or ✕; the page behind doesn't scroll | ☐ | ☐ |
+| 6 | Forms and keyboard | The focused field stays visible above the keyboard; the right keyboard appears (numbers, phone); «Next» moves between fields | ☐ | ☐ |
+| 7 | Dark mode | Follows the phone setting; all text readable; no white flashes | ☐ | ☐ |
+| 8 | Large text | With the largest system font, labels wrap instead of overlapping | ☐ | ☐ |
+| 9 | Touch targets | Every button, chip and switch is easy to hit with a thumb | ☐ | ☐ |
+| 10 | Long Arabic names | A very long member name wraps in lists, profiles and sheets | ☐ | ☐ |
+| 11 | Large lists | A class with hundreds of members scrolls smoothly; search finds names quickly | ☐ | ☐ |
+| 12 | States | Spinner, skeleton, button loading, disabled, empty, success, error and retry all look right (`x-states`) | ☐ | ☐ |
+| 13 | Offline | Airplane mode: offline banner; attendance scans queue and sync later | ☐ | ☐ |
+| 14 | Permission denied | A servant opening an admin link sees a clear «مش مسموح» screen | ☐ | ☐ |
+| 15 | Unsaved changes | Leaving a half-filled form warns first; updates wait | ☐ | ☐ |
+| 16 | Sound | Success/error sounds play; silent mode and the in-app switch mute them | ☐ | ☐ |
+| 17 | Branding | Church colours and the TOKEN identity look right on the real screen | ☐ | ☐ |
+
+Record the phone model, OS version and any screenshot of a problem next to the item.
 
 ## What is simulated
 

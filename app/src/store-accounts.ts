@@ -251,7 +251,8 @@ export function accountActions({ cur, mut, genUser, notify, audit }: H) {
       const snap = deletionSnapshot(st, x.memberId)
       if (settlement !== 'retain') return { ok: false, msg: 'سياسة التسوية الوحيدة المتاحة دلوقتي: الاحتفاظ بالرصيد مسجّل لحد قرار صاحب المنتج' }
       if (note.trim().length < 3) return { ok: false, msg: 'اكتب ملاحظة ملخص التسوية' }
-      if (snap.openBookings || snap.pendingWithdrawals || snap.reserved || snap.reconcileOpen || snap.cashDue) return { ok: false, msg: `فيه التزامات مفتوحة: ${snap.openBookings} حجز، ${snap.pendingWithdrawals} سحب، ${snap.reserved} توكن محجوزة، ${snap.reconcileOpen} تسوية، ${snap.cashDue} ج كاش مستحق — اقفلها الأول` }
+      if (snap.openBookings || snap.pendingWithdrawals || snap.reserved) return { ok: false, msg: `فيه التزامات مفتوحة: ${snap.openBookings} حجز، ${snap.pendingWithdrawals} سحب، ${snap.reserved} توكن محجوزة — اقفلها الأول` }
+      // open reconciliations and cash still due are not bypassed silently: they stay open, recorded in the settlement summary and the audit (§222)
       return mut((d) => {
         const y = d.deletions.find((z) => z.id === id)!; const m = d.members.find((z) => z.id === y.memberId)!
         const tag = 'حساب مغلق ' + m.id.slice(-4)
@@ -259,8 +260,9 @@ export function accountActions({ cur, mut, genUser, notify, audit }: H) {
         for (const o of d.invites) if (o.memberId === m.id && live(o)) o.status = 'revoked'
         for (const dv of d.devices) if (dv.userId === m.id) dv.loggedOut = true
         y.status = 'closed'; y.snapshot = snap; y.settlement = 'retain'; y.settlementNote = note.trim()
-        audit(d, 'قفل حساب وإخفاء البيانات', `${tag} — الرصيد ${snap.available} توكن محفوظ في الدفتر لحد سياسة التسوية`, true)
-        return { ok: true, msg: `الحساب اتقفل والبيانات الشخصية اتخفت. الرصيد (${snap.available}) محفوظ ومش متلغي.` }
+        const owed = [snap.reconcileOpen ? `تسوية مفتوحة ${snap.reconcileOpen} توكن` : '', snap.cashDue ? `كاش مستحق ${snap.cashDue} ج` : ''].filter(Boolean).join('، ')
+        audit(d, 'قفل حساب وإخفاء البيانات', `${tag} — الرصيد ${snap.available} توكن محفوظ في الدفتر لحد سياسة التسوية${owed ? ' — التزامات فضلت مفتوحة ومتسجلة: ' + owed : ''}`, true)
+        return { ok: true, msg: `الحساب اتقفل والبيانات الشخصية اتخفت. الرصيد (${snap.available}) محفوظ ومش متلغي.${owed ? ' التزامات فضلت مفتوحة: ' + owed : ''}` }
       })
     },
     saveSecurity: (p: Partial<ReturnType<typeof secOf>>): Result => {

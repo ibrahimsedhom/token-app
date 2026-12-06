@@ -4,7 +4,7 @@ FAIL if any failed; NOT EXECUTED if a listed check is missing from the logs.
 Usage: python3 gen_acceptance.py <docs-dir>"""
 import re, sys, json, pathlib
 OUT = pathlib.Path(__file__).parent / 'out'
-SRC = {'pa': 'accept_pa', 'org': 'accept_org', 'live': 'accept_live', 'cd': 'accept_cd', 'exc': 'accept_exc', 'comp': 'accept_comp', 'v11': 'accept_v11', 'v12': 'accept_v12', 'acc': 'accept', 'flows': 'flows', 'edge': 'edge'}
+SRC = {'pa': 'accept_pa', 'org': 'accept_org', 'live': 'accept_live', 'cd': 'accept_cd', 'exc': 'accept_exc', 'comp': 'accept_comp', 'v11': 'accept_v11', 'v12': 'accept_v12', 'v13': 'accept_v13', 'acc': 'accept', 'flows': 'flows', 'edge': 'edge'}
 logs = {}
 for k, f in SRC.items():
     p = OUT / f'{f}.log'
@@ -133,6 +133,18 @@ V12 = {
  'Decision centre (§218)': [(f'DC{i}', [f'v12:DC{i}']) for i in range(1, 5)],
  'Mobile audit (§217, automated)': [(f'UX{i}', [f'v12:UX{i}']) for i in range(1, 11)],
 }
+V13 = {
+ 'Permission modes (§225)': [(f'PM{i}', [f'v13:PM{i}']) for i in range(1, 7)],
+ 'Unified member profile (§226)': [(f'MP{i}', [f'v13:MP{i}']) for i in range(1, 8)],
+ 'CRUD lifecycle (§227)': [(f'CR{i}', [f'v13:CR{i}']) for i in range(1, 9)],
+ 'Decision baseline and original values (§222, §228–234)': [(f'FD{i}', [f'v13:FD{i}']) for i in range(1, 6)],
+ 'Structured question import/export (§235)': [(f'QI{i}', [f'v13:QI{i}']) for i in range(1, 13)],
+ 'Question version history (§236)': [(f'QH{i}', [f'v13:QH{i}']) for i in range(1, 6)],
+ 'Smart Practice history (§237)': [(f'PH{i}', [f'v13:PH{i}']) for i in range(1, 5)],
+ 'Reports and exports (§239)': [(f'EX{i}', [f'v13:EX{i}']) for i in range(1, 9)],
+ 'Onboarding safety (§238)': [('OB1', ['v13:OB1'])],
+ 'Mobile checks for new screens (§241, automated)': [('MX1', ['v13:MX1']), ('MX2', ['v13:MX2'])],
+}
 def table(rows, numbered):
     out = ['| # | Area | Test IDs (suite) | Category | Result | Evidence (first check) |', '|---|---|---|---|---|---|'] if numbered else ['| Test | Test IDs (suite) | Result | Evidence (first check) |', '|---|---|---|---|']
     tally = {'PASS': 0, 'FAIL': 0, 'NOT EXECUTED': 0}
@@ -154,6 +166,8 @@ def main(docs):
         t, tl = table(rows, False); lines += [f'## New mandatory tests — {g} (§194)', ''] + t + ['', f"{len(rows)} tests: {tl['PASS']} pass, {tl['FAIL']} fail, {tl['NOT EXECUTED']} not executed.", '']
     for g, rows in V12.items():
         t, tl = table(rows, False); lines += [f'## 0.12 mandatory tests — {g}', ''] + t + ['', f"{len(rows)} tests: {tl['PASS']} pass, {tl['FAIL']} fail, {tl['NOT EXECUTED']} not executed.", '']
+    for g, rows in V13.items():
+        t, tl = table(rows, False); lines += [f'## 0.13 tests — {g}', ''] + t + ['', f"{len(rows)} tests: {tl['PASS']} pass, {tl['FAIL']} fail, {tl['NOT EXECUTED']} not executed.", '']
     lines += ['## Test levels', '',
               '- **Unit / domain logic**: [LOGIC] checks call the real engine functions (`window.__tokenAuthz`, `__tokenFin`, `__tokenTR`, `__tokenLive`, `__tokenSC`, `__tokenOps`, `__tokenPlans`, `__tokenQR`) inside the built page.',
               '- **UI**: [UI] checks drive the built app in Chromium at phone size (390×844 unless stated).',

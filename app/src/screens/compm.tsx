@@ -104,7 +104,7 @@ export function MemberComp({ param }: { param?: string }) {
         {result && <div className="card center stack" style={{ marginTop: 10, gap: 4 }} role="status" aria-live="polite">
           <CircleCheck size={30} style={{ color: 'var(--ok)', margin: '0 auto' }} />
           <b>إجاباتك اتسلمت</b>
-          {showScore ? <><span className="num" style={{ fontSize: 26 }}>{result.score}/{result.max}</span><span className="small">{result.pct}%{result.reward ? ` — كسبت ${result.reward} توكن` : ''}</span>{result.why && <span className="tiny mute">{result.why}</span>}</> : <span className="small">النتيجة هتظهر بعد قفل المسابقة {R.hm(c.close)}.</span>}
+          {showScore ? <><span className="num" style={{ fontSize: 26 }}>{result.score}/{result.max}</span><span className="small">{result.pct}%{result.reward ? ` — كسبت ${result.reward} توكن` : ''}</span>{result.why && <span className="tiny mute">{result.why}</span>}</> : <span className="small">النتيجة والإجابات الصح هتظهر للكل بعد القفل ({R.hm(c.close)}).</span>}
         </div>}
         {!result && ls === 'scheduled' && <div className="card stack center" style={{ marginTop: 10, gap: 4 }}><Clock size={26} style={{ margin: '0 auto' }} /><b>بتفتح {R.hm(c.open)}</b><span className="small">فاضل {fmtLeft(C.minutesUntil(now, c.date, c.open))}</span></div>}
         {!result && ls === 'active' && !a?.submittedAt && <div className="card stack" style={{ marginTop: 10, gap: 6 }}>

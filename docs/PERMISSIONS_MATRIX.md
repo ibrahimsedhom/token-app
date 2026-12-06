@@ -1,4 +1,4 @@
-# Permissions Matrix — TOKEN 0.12.0
+# Permissions Matrix — TOKEN 0.13.0
 
 Generated from the shipped build (`test/gen_docs.py` reads `window.__tokenPerm`), so it matches `app/src/engine/perm.ts` exactly.
 

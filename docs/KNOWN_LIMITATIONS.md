@@ -1,4 +1,4 @@
-# Known Limitations — TOKEN 0.12.0
+# Known Limitations — TOKEN 0.13.0
 
 The prototype is a design-first, single-file web app with fictional data. These limitations are deliberate or not yet addressed.
 
@@ -11,19 +11,19 @@ The prototype is a design-first, single-file web app with fictional data. These 
 
 ## Requirements text
 
-- The original text of §84–101 is not available. `docs/requirements/ADDENDUM_084_101.md` holds a consolidated restatement, labelled as not verbatim.
-- Voice-note requirements exist only as a summary (`docs/requirements/VOICE_TRANSCRIPTS.md`); no transcript.
+- The original text of §84–101 is still not available in this project (§240 says it exists in an earlier discussion). `docs/requirements/ADDENDUM_084_101.md` holds a consolidated restatement, labelled as not verbatim.
+- Voice-note requirements exist only as a summary plus the PO's description in §240 (`docs/requirements/VOICE_TRANSCRIPTS.md`); no transcript wording.
 
 ## Functional gaps
 
-- Question text import creates single, multiple and true/false questions only. Ordering, matching, short answer, verse and audio questions are created in the editor.
-- Complete-the-verse questions cannot be published until the church chooses an approved Bible text (U3).
-- Audio questions use a simulated player; no audio upload.
-- The permissions centre has presets, search, risk flags and impact previews, but no separate simple/advanced mode.
-- A few minor entities still lack a full CRUD audit (`docs/CRUD_MATRIX.md`).
+- Complete-the-verse questions cannot be published until the church approves a Bible text; Van Dyke is only suggested (D56). No Bible text is stored.
+- Audio questions use a simulated player and images are described by label; there is no file upload or storage.
+- There is no generated PDF file: the printable view uses the browser's «Save as PDF». CSV, genuine XLSX and technical JSON are real files.
+- The permissions centre opens in advanced mode by default (D60).
+- Operations that are intentionally unavailable (hard deletes of history, late reopening) are listed in `CRUD_MATRIX.md`.
 - The demo-mode button («وضع العرض») floats over content on small screens; content can be scrolled past it. It does not exist in production.
 
 ## Testing
 
-- Mobile checks are automated in headless Chrome (widths 320–768, landscape, dark theme, 125 % zoom, keyboard simulation, touch-target hit areas, long text, 500-member list) with screenshots in `docs/ux/`. A review on real Android and iOS phones (real keyboard, notch, font scaling, screen readers) has **not** been done and is still required.
+- Mobile checks are automated in headless Chrome (0.13 adds MX1–MX2 for the new screens) (widths 320–768, landscape, dark theme, 125 % zoom, keyboard simulation, touch-target hit areas, long text, 500-member list) with screenshots in `docs/ux/`. A review on real Android and iOS phones (real keyboard, notch, font scaling, screen readers) has **not** been done and is still required.
 - Large text is approximated with page zoom, not the operating system's font scaling.

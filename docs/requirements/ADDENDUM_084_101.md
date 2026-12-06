@@ -265,3 +265,9 @@ Do not claim that simulated external integrations are production-ready.
 
 If the exact original §§84–101 text becomes available, archive it verbatim and compare it with this consolidated restatement.
 
+
+---
+
+## Status in 0.13.0 (§240)
+
+§240 says the exact original §84–101 text exists in an earlier project discussion. It is still not available here: it is not in this repository, not in the uploaded files, and two searches of the past conversations this session can reach (chats outside projects) did not return it. The consolidated restatement above therefore stays labelled as **not verbatim**. When the Product Owner pastes the original, it will be archived verbatim in this file, above the restatement, and the implementation mapping will be kept next to both.

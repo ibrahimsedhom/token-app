@@ -1,4 +1,4 @@
-# Requirements Traceability — TOKEN 0.12.0 (Preview 12)
+# Requirements Traceability — TOKEN 0.13.0 (Preview 13)
 
 Design-first interactive prototype. Fictional data only. Browser-local state; no backend, no real integrations.
 Statuses use the Product Owner's vocabulary:
@@ -140,3 +140,20 @@ Full detail (roles, permissions, domain logic, configuration, limitations) is in
 | 218 | PRODUCT_DECISIONS update and in-app Arabic PO decision centre | `k-decisions`, `docs/PRODUCT_DECISIONS.md` | accept_v12 DC1–DC4 | Implemented, awaiting visual approval |
 | 219 | Reproduce baseline, no weakened tests, separate tests, SHA-256 of tested/published build, CI validation workflow | `test/`, `.github/workflows/validate.yml` | run_all (14 suites) | Implemented and tested |
 | 220 | Publish 0.12.0 with deliverables and DESIGN_READINESS_REPORT | repo, Pages, artifact | — | Implemented and tested |
+
+## Product Decisions, Functional Completion & Final Design Closure §221–244 (0.13.0)
+
+Full columns (role, permission, policy, visual approval, production dependency) in `docs/requirements/MASTER_REQUIREMENTS_INDEX.md`.
+
+| § | Requirement | Where | Tests | Status |
+|---|---|---|---|---|
+| 221 | Continuity: same artifact, no new modules, no Flutter/backend/real providers | — | run_all | Implemented and tested |
+| 222 | Product decision baseline (accounts, closed accounts) recorded | `k-decisions`, PRODUCT_DECISIONS | accept_v13 FD3–FD4, CR7, accept_v12 GR* | Implemented and tested |
+| 223–224 | Organizational and permission decisions (precedence, scopes, delegation) | `k-perms`, `k-struct` | accept_v12 AU/ES, accept_v13 PM5 | Implemented and tested |
+| 225 | Simple and advanced permission modes on one engine | `k-perms--id` | accept_v13 PM1–PM6 | Implemented, awaiting visual approval |
+| 226 | Unified member profile as the operational workspace | `s-member--id`, `a-member--id` | accept_v13 MP1–MP7 | Implemented, awaiting visual approval |
+| 227 | Entity-by-entity CRUD audit with lifecycle operations | CRUD_MATRIX | accept_v13 CR1–CR8 | Implemented and tested |
+| 228–234 | Financial, exception, daily, live, team, privacy and verse decisions applied | competition centre, wallet, exceptions | accept_v13 FD1–FD5 + earlier suites | Implemented and tested |
+| 235–237 | Structured question import/export, version history, private practice history | `c-import`, `c-bank`, `m-practice-history` | accept_v13 QI1–QI12, QH1–QH5, PH1–PH4 | Implemented and tested |
+| 238–239 | Database-first onboarding and complete reports/exports (CSV, genuine XLSX, print-to-PDF, technical JSON) | `k-data`, `k-export` | accept_v12 DB1–DB11, accept_v13 EX1–EX8, OB1 | Implemented and tested |
+| 240–244 | Documentation refresh, mobile design completion, production boundary, testing and readiness gate | docs/, `x-states` | run_all (15 suites), accept_v13 MX1–MX2 | Partially implemented |

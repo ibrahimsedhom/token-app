@@ -1,6 +1,6 @@
-# Screen Inventory — TOKEN 0.12.0
+# Screen Inventory — TOKEN 0.13.0
 
-Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **95 routes**.
+Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **96 routes**.
 
 Role = the home role the screen belongs to; Permission = what opening it requires (— = public or always available to that role).
 
@@ -94,6 +94,7 @@ Role = the home role the screen belongs to; Permission = what opening it require
 | `c-analytics` | تحليلات التعلّم | أمين الخدمة | `comp.view` | أصعب الأسئلة والمواضيع والمشاركة ومراجعة المساعد — مجمّعة من غير أسماء |
 | `m-learning` | تقدّمي في التعلّم | المخدوم | `comp.results.own` | تقدّمك إنت بس — من غير ترتيب |
 | `m-practice` | تدريب ومراجعة | المخدوم | `comp.take` | أسئلة للتدريب من غير توكن ومن غير ترتيب |
+| `m-practice-history` | سجل تدريبي | المخدوم | `comp.take` | جلساتك وأسئلة المراجعة — ليك إنت بس |
 | `c-fam` | إعدادات المسابقات للأسر | أمين الخدمة | `comp.view` | اليومية والمباشرة لكل أسرة |
 | `m-live` | المسابقات المباشرة | المخدوم | `comp.take` | غرفة الانتظار والأسئلة المتزامنة والنتيجة |
 | `m-comp` | مسابقة النهارده | المخدوم | `comp.take` | العداد والحل والتسليم والنتيجة |

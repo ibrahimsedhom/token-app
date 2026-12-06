@@ -1,4 +1,4 @@
-# Competition Coverage Report — TOKEN 0.12.0 (§206–213)
+# Competition Coverage Report — TOKEN 0.13.0 (§206–213, §230–237)
 
 Each area lists the executed tests that cover it **directly**. Nothing is reported through an unrelated test.
 
@@ -17,7 +17,15 @@ Each area lists the executed tests that cover it **directly**. Nothing is report
 | Complete the verse | yes (source, book, chapter, verse, prompt, human review) | normalized | text field | **Publication blocked** until an approved source is chosen (U3) | QT6, QT7, QT11 |
 | Audio | yes (label, length) | as single | **simulated** play control | Simulation | QT8 |
 
-Editing bumps the question version and keeps history (QT12); duplication from the bank (`duplicateQuestion`); every scored type needs a valid model answer before publishing (QT2). Text import creates single / multiple / true-false questions only — the other types are made in the editor (known limitation).
+Every scored type needs a valid model answer before publishing (QT2). Duplication from the bank (`duplicateQuestion`).
+
+### Structured import / export (§235)
+
+Schema `token-questions/1` as JSON or CSV, for all ten types (image and audio as described metadata, labelled as simulations). Templates, type detection, Arabic header aliases and manual column mapping, model-answer validation, duplicate detection against the bank and inside the file, preview, row-level correction, safe retry, and export that imports back unchanged. Binary files (Word, PDF, Excel, images, audio) are refused with a message — never «parsed». Tests: QI1–QI12.
+
+### Version history (§236)
+
+Each edit keeps the full earlier question with author, date and change reason. The history sheet lists every version, compares any two side by side (text, options, model answer, accepted answers, difficulty, category, explanation, reference) and shows where the question was used and with which version. Restoring creates a new version; competitions keep their own snapshot. Tests: QT12, QH1–QH5.
 
 ## Assistant and analytics (§209–210)
 
@@ -35,3 +43,11 @@ Automatic balanced split + manual editor (names, colours, member moves, size pre
 ## Result privacy (§213)
 
 Separate permissions: own result, named results in scope, aggregate results, publish results, publish winners, regrade, rewards, export (RP1, RP2, CP4, CP5, CP20). Before announcement a member sees only their own result (RP3); the announcement shows only consenting winners (RP4); aggregate-only staff see no names (RP5).
+
+## Daily competition defaults (§230)
+
+10:00–11:00 PM Africa/Cairo, configurable per family; score and model answers are shown after the competition closes (0.13 default); optional review gate; autosave and automatic submission at closing time (FD2, accept_comp).
+
+## Smart Practice (§237)
+
+Practice answers are kept privately per session; the member sees sessions, topics, questions to revise and a suggestion; staff see a summary without the questions; nothing is rewarded or ranked (PH1–PH4).

@@ -58,3 +58,13 @@ Keep voluntary token contribution configurable and off by default unless approve
 
 The above is a faithful requirement summary, not a claimed verbatim audio transcript.
 
+
+## Product Owner description in §240 (0.13.0) — a description, not transcript wording
+
+The two audio requirements specify:
+
+- A member-profile exception switch.
+- Attendance and minimum-token exemptions.
+- Full cash booking for members who serve elsewhere during the same meeting time.
+
+Where this lives in the prototype: the exception switch in the member profile («الاستثناءات») — `ExceptionPanel`; exempt members bypass the attendance condition, pay zero mandatory tokens and book in full cash; voluntary tokens are off by default (accept_exc X1–X30, §229). The recordings and their transcripts are still not available; no wording has been invented.
