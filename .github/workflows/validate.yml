@@ -39,6 +39,7 @@ jobs:
           npm run build
 
       - name: Tested build equals published build
+        shell: bash
         run: |
           built=$(sha256sum app/dist/index.html | cut -d' ' -f1)
           published=$(sha256sum index.html | cut -d' ' -f1)
@@ -60,6 +61,7 @@ jobs:
 
       - name: Run all suites
         working-directory: test
+        shell: bash   # bash -eo pipefail: a failing suite fails the job even through tee
         run: mkdir -p out && python run_all.py | tee out/summary.txt
 
       - name: Keep logs

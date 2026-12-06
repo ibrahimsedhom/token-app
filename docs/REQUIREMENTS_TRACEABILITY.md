@@ -1,4 +1,4 @@
-# Requirements Traceability — TOKEN 0.11.0 (Preview 11)
+# Requirements Traceability — TOKEN 0.12.0 (Preview 12)
 
 Design-first interactive prototype. Fictional data only. Browser-local state; no backend, no real integrations.
 Statuses use the Product Owner's vocabulary:
@@ -108,3 +108,35 @@ Sections 84–101 are named from the coverage table the Product Owner received w
 | 193 | Remaining modules | profile tabs, care alerts, offline review, import/export, CRUD, Mobile Review Center | PR1–PR13, UX1–UX4, MG1–MG2 | Implemented and tested (manual visual pass still recommended) |
 | 194 | Acceptance and regression testing | `docs/ACCEPTANCE_60_MATRIX.md`, `docs/TEST_REPORT.md` | all suites | Implemented and tested |
 | 195 | Release and PO acceptance | repo, Pages, artifact, final report | — | Delivered for review (not approved) |
+
+## Recovery, Audit, Smart Competitions & Mobile Readiness §196–220 (0.12.0)
+
+Full detail (roles, permissions, domain logic, configuration, limitations) is in `docs/requirements/MASTER_REQUIREMENTS_INDEX.md`; readiness classes in `docs/DESIGN_READINESS_REPORT.md`.
+
+| § | Requirement | Where | Tests | Status |
+|---|---|---|---|---|
+| 196 | Role and scope of 0.12 (no Flutter/backend/real integrations) | — | — | Implemented and tested |
+| 197 | Master requirements index | this file | — | Implemented and tested |
+| 198 | Archive §84–101 consolidated restatement (not verbatim) | `docs/requirements/ADDENDUM_084_101.md` | — | Implemented and tested |
+| 199 | Audio requirement summary | `docs/requirements/VOICE_TRANSCRIPTS.md` | — | Partially implemented |
+| 200 | One-church deployment | — | accept_v11 AZ*, routes | Implemented and tested |
+| 201 | Authorization audit (12 scenarios, fail closed, navigation checks never authorize mutations) | engine/authz.ts `checkCtx` | accept_v12 AU1–AU12 | Implemented and tested |
+| 202 | Escalation paths; protected invariants; locked-deny exception; suspension and isolation precedence | store.tsx updateStaff, store-comp setResp | accept_v12 ES1–ES12 | Implemented and tested |
+| 203 | Smart permission UX (presets, groups, search, effective explanation, expiry, scope/impact preview, high-risk warnings, comparison, restore inherited) | `k-perms--id`, `k-roles` | accept_pa P*, accept_v12 PX1–PX5 | Partially implemented |
+| 204 | Account recovery incl. General Admin recovery (backup admin + offline procedure) | `k-accounts--sec` | accept_v12 GR1–GR4 | Policy awaiting approval |
+| 205 | Closure settlement states and summary; no automatic forfeit/donate/transfer/refund | `k-accounts` deletion review | accept_v12 CL1–CL4, accept_v11 FN15–FN16 | Policy awaiting approval |
+| 206 | Competition Hub | `c-home` | accept_comp, accept_v11 CP* | Implemented and tested |
+| 207 | All question type interfaces (single, multi, tf, image, order, match, short, poll, verse, audio) with preview, validation, editing, duplication, reordering, import, bank reuse, version history | `c-bank`, QuestionForm, participant views | accept_v12 QT1–QT12 | Partially implemented |
+| 208 | Complete-the-verse with approved source and human review; no fabricated verses | TypeEditor (verse) | accept_v12 QT6, QT7, QT11 | Policy awaiting approval |
+| 209 | Assistant: labelled simulation, human review, never publish/fabricate/judge faith | `c-analytics` | accept_v12 AN2–AN4 | Implemented and tested |
+| 210 | Learning analytics without spiritual scores or permanent ranking | `c-analytics`, `m-learning` | accept_v12 AN1–AN5 | Implemented and tested |
+| 211 | Live rules (20 s default, accuracy-first, shared ties, accuracy-only option, zero never wins, frozen scoring, sims separate) | `c-live-edit`, engine/live.ts | accept_live, accept_v11 CP1–CP3, CP19 | Policy awaiting approval |
+| 212 | Teams: auto + manual, names, colors, preview, size warnings, unassigned validation, freeze, 5 tokens per winning member via rules, no duplicates, practice no rewards | `c-live-host` ManualTeams | accept_v12 TM1–TM5, accept_v11 CP9–CP11 | Policy awaiting approval |
+| 213 | Result privacy and separate permissions (own, named, aggregate, publish results, publish winners, regrade, rewards, export); consent-based winner display | `c-live-host`, results screens | accept_v12 RP1–RP6 | Policy awaiting approval |
+| 214 | Financial integrity incl. reserved balances and already-spent rewards during regrading | engine/fin.ts | accept_v11 FN1–FN4, FN18, CP8 | Implemented and tested |
+| 215 | Update protection: 10 critical scenarios, drafts preserved, urgent security vs optional | `x-updates`, `k-versions` | accept_v12 UP1–UP13 | Implemented, awaiting visual approval |
+| 216 | Database-first onboarding tests | `k-data` | accept_v12 DB1–DB11 | Implemented and tested |
+| 217 | Mobile UX audit (widths, orientation, RTL, theme, large text, keyboard, safe area, touch targets, long text, large data, states) | whole app; `x-states`; `docs/ux/` | accept_v12 UX1–UX10, accept_v11 UX1–UX4 | Implemented, awaiting visual approval |
+| 218 | PRODUCT_DECISIONS update and in-app Arabic PO decision centre | `k-decisions`, `docs/PRODUCT_DECISIONS.md` | accept_v12 DC1–DC4 | Implemented, awaiting visual approval |
+| 219 | Reproduce baseline, no weakened tests, separate tests, SHA-256 of tested/published build, CI validation workflow | `test/`, `.github/workflows/validate.yml` | run_all (14 suites) | Implemented and tested |
+| 220 | Publish 0.12.0 with deliverables and DESIGN_READINESS_REPORT | repo, Pages, artifact | — | Implemented and tested |

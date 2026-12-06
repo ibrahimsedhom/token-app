@@ -841,7 +841,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const changed = (k: string) => (p as Record<string, unknown>)[k] !== undefined && (p as Record<string, unknown>)[k] !== (tgt0 as unknown as Record<string, unknown>)[k] && !(k === 'finance' && !!p.finance === !!tgt0.finance)
         if (id === st.userId && ['role', 'classId', 'active', 'finance'].some(changed)) return { ok: false, msg: 'من حسابك تقدر تعدّل الاسم والموبايل بس' }
         if (!genActor && changed('role')) return { ok: false, msg: 'تغيير الدور بيعمله أمين عام الخدمة بس' }
-        if (!genActor && changed('finance')) return { ok: false, msg: 'تفويض اعتماد المدفوعات صلاحية مالية محمية — بيمنحها أمين عام الخدمة بس' }
+        // the payment-approval delegation (collector) stays with the family admin for servants of their own family — enforced by the scope check below
         if (id !== st.userId && !R.staffInScope(st, st.userId, id)) return { ok: false, msg: 'الخادم ده برا نطاقك' }
         const admins = st.staff.filter((x) => x.role === 'admin' && x.active)
         const target = st.staff.find((x) => x.id === id)!

@@ -379,7 +379,7 @@ async def main():
         check(dl and dl[0]['status'] == 'requested' and dl[0].get('reviewer') == 'a1' and 'هتتلغي' not in t1 and 'مش بيتلغي تلقائي' in t1, f"FN15 [UI] account deletion request routed to the member's family admin (a1, not a hardcoded ID) with no automatic forfeiture wording ({dl[0].get('reviewer') if dl else None})")
         await login('mariam'); d1 = await act(f"st.decideDeletion('{dl[0]['id']}', true, 'موافق')")
         await login('admin'); d2 = await act(f"st.decideDeletion('{dl[0]['id']}', true, 'تمت المراجعة')"); await pg.wait_for_timeout(1200)
-        d3 = await act(f"st.closeAccount('{dl[0]['id']}', 'retain', 'الرصيد محفوظ مسجّل')")  # 0.12: closing needs a settlement note (§205); await pg.wait_for_timeout(1500); st = await state()
+        d3 = await act(f"st.closeAccount('{dl[0]['id']}', 'retain', 'الرصيد محفوظ مسجّل')"); await pg.wait_for_timeout(1500); st = await state()  # 0.12: closing needs a settlement note (§205)
         mm = next(m for m in st['members'] if m['id'] == dm['id'])
         check(not d1['ok'] and d2['ok'] and d3['ok'] and mm['name'].startswith('حساب مغلق') and len([x for x in st['ledger'] if x['memberId'] == dm['id']]) == ln_before and await ev(f"return FIN.walletCheck(s,'{dm['id']}').available") == bal_before, f"FN16 [MUT] deletion review: servant refused, family admin approves, closing anonymizes personal data and keeps ledger and balance ({d3.get('msg', '')[:60]})")
 
@@ -440,7 +440,7 @@ async def main():
         await go('c-live-split--lvT', 900); t = await body()
         check('الساعة المشتركة' in t and 'مش جلسة حقيقية' in t and 'مشارك أ' in t and 'مشارك ب' in t, 'CP16 [UI] split-view demo: host + participant A + B + shared clock, labelled not real multi-device')
         await go('c-qtypes', 900); t = await body()
-        check('مؤجل للإنتاج' in t and 'مقترح' in t and 'عقد التصحيح منفذ' in t and 'نسبة الصح' in t, 'CP17 [UI] question types with grading contracts marked implemented / engine-only / proposed / deferred; bank statistics')
+        check('الواجهة والتصحيح شغالين' in t and 'محاكاة في النموذج' in t and 'شغال — النشر مستني قرار الكنيسة' in t and 'نسبة الصح' in t and 'محرك بس' not in t, 'CP17 [UI] question types with grading contracts marked by status (0.12: every type has an interface — implemented / simulation / publication awaiting the church decision); bank statistics')
         await login(xu['username'], xu['password']); st0 = await state(); await go('m-practice', 900)  # marina's password was changed by the AC tests
         if await pg.get_by_label('سؤال التدريب').count():
             await pg.get_by_label('سؤال التدريب').locator('button.chip').first.click(); await click('شوف الإجابة', 600)

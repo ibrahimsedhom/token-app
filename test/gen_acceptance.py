@@ -4,7 +4,7 @@ FAIL if any failed; NOT EXECUTED if a listed check is missing from the logs.
 Usage: python3 gen_acceptance.py <docs-dir>"""
 import re, sys, json, pathlib
 OUT = pathlib.Path(__file__).parent / 'out'
-SRC = {'pa': 'accept_pa', 'org': 'accept_org', 'live': 'accept_live', 'cd': 'accept_cd', 'exc': 'accept_exc', 'comp': 'accept_comp', 'v11': 'accept_v11', 'acc': 'accept', 'flows': 'flows', 'edge': 'edge'}
+SRC = {'pa': 'accept_pa', 'org': 'accept_org', 'live': 'accept_live', 'cd': 'accept_cd', 'exc': 'accept_exc', 'comp': 'accept_comp', 'v11': 'accept_v11', 'v12': 'accept_v12', 'acc': 'accept', 'flows': 'flows', 'edge': 'edge'}
 logs = {}
 for k, f in SRC.items():
     p = OUT / f'{f}.log'
@@ -77,8 +77,8 @@ A60 = [
  ('Map simulation', ['cd:D6', 'cd:D8']),
  ('Location permission denial', ['cd:D1', 'cd:D2']),
  ('Private location access', ['cd:D7']),
- ('Bulk data import', ['cd:D10', 'cd:D11', 'cd:D12', 'cd:D13', 'cd:D14', 'v11:PR6']),
- ('Duplicate member detection', ['cd:D11', 'org:G1', 'v11:PR7']),
+ ('Bulk data import', ['cd:D10', 'cd:D11', 'cd:D12', 'cd:D13', 'cd:D14', 'v11:PR6', 'v12:DB1', 'v12:DB5', 'v12:DB6']),
+ ('Duplicate member detection', ['cd:D11', 'org:G1', 'v11:PR7', 'v12:DB3', 'v12:DB4']),
  ('Bulk account creation', ['cd:D15']),
  ('WhatsApp invitation preparation', ['cd:D18', 'org:G2']),
  ('Invitation status', ['cd:D16', 'cd:D17', 'cd:D21']),
@@ -87,12 +87,12 @@ A60 = [
  ('Push notification deep links', ['cd:D32']),
  ('Notification permission states', ['cd:D29', 'cd:D30', 'cd:D31']),
  ('Shorebird simulation', ['cd:D33', 'cd:D34', 'cd:D36']),
- ('Update deferral during competition (executed check: deferral during an active payment; the same `busyReason` rule defers during a joined live competition — no separate live-competition check)', ['cd:D35']),
+ ('Update deferral during competition (0.12: direct checks for the daily competition, hosting and joining a live competition)', ['v12:UP1', 'v12:UP2', 'v12:UP3', 'cd:D35']),
  ('Financial regression', ['pa:T12', 'flows', 'edge', 'v11:FN3', 'v11:FN12']),
  ('Data migration', ['pa:M1', 'org:M1', 'exc:X0', 'v11:MG1', 'v11:MG2']),
- ('Mobile viewport', ['v11:UX1']),
+ ('Mobile viewport', ['v11:UX1', 'v12:UX1', 'v12:UX2', 'v12:UX4']),
  ('Arabic RTL', ['v11:UX3']),
- ('Light and dark mode', ['v11:UX2']),
+ ('Light and dark mode', ['v11:UX2', 'v12:UX3']),
  ('Navigation and quick actions', ['smoke', 'routes']),
  ('Account switching and private data isolation', ['v11:AC34']),
 ]
@@ -121,6 +121,18 @@ NEW = {
   ('Separate legitimate activities on the same date', ['v11:FN11']), ('Multiple wallet reservations', ['v11:FN18']), ('No double refund', ['v11:FN2']), ('No silent negative balance', ['v11:FN3', 'v11:FN18']),
   ('Export more than 400 records', ['v11:PR1']), ('Import cannot modify unauthorized existing member', ['v11:PR6']), ('Account deletion does not automatically forfeit tokens', ['v11:FN15', 'v11:FN16'])],
 }
+V12 = {
+ 'Authorization audit (§201)': [(f'Scenario {i}', [f'v12:AU{i}']) for i in range(1, 13)],
+ 'Escalation paths (§202)': [(f'Path {i}', [f'v12:ES{i}']) for i in range(1, 13)],
+ 'Recovery and closure (§204–205)': [('General Admin recovery', ['v12:GR1', 'v12:GR2', 'v12:GR3', 'v12:GR4']), ('Closure settlement states', ['v12:CL1', 'v12:CL2', 'v12:CL3', 'v12:CL4'])],
+ 'Smart permission UX (§203)': [('Permission search', ['v12:PX1']), ('High-risk warning and impact preview', ['v12:PX2']), ('Preset as scoped temporary grants', ['v12:PX3']), ('Preset outside scope refused whole', ['v12:PX4']), ('Restore inherited', ['v12:PX5'])],
+ 'Question types (§207–208)': [(f'QT{i}', [f'v12:QT{i}']) for i in range(1, 13)],
+ 'Teams, privacy, analytics (§210–213)': [(f'TM{i}', [f'v12:TM{i}']) for i in range(1, 6)] + [(f'RP{i}', [f'v12:RP{i}']) for i in range(1, 7)] + [(f'AN{i}', [f'v12:AN{i}']) for i in range(1, 6)],
+ 'Update protection (§215) — one check per scenario': [('1 Active daily competition', ['v12:UP1']), ('2 Live competition as host', ['v12:UP2']), ('3 Live competition as participant', ['v12:UP3']), ('4 Attendance scanning', ['v12:UP4']), ('5 Offline attendance queue', ['v12:UP5']), ('6 Payment evidence upload', ['v12:UP6']), ('7 Booking submission', ['v12:UP7']), ('8 Unsaved profile', ['v12:UP8']), ('9 Unsaved competition draft', ['v12:UP9']), ('10 Safe update after completion', ['v12:UP10']), ('Urgent security minimum version', ['v12:UP11']), ('Optional update postponed', ['v12:UP12']), ('Release management fields (§88)', ['v12:UP13'])],
+ 'Database-first onboarding (§216)': [('Existing record matching', ['v12:DB1']), ('Cross-family refusal', ['v12:DB2']), ('Duplicate source ID', ['v12:DB3']), ('Shared guardian phone', ['v12:DB4']), ('Partial failure', ['v12:DB5']), ('Retry', ['v12:DB6']), ('Duplicate account creation', ['v12:DB7']), ('Preview', ['v12:DB8']), ('Audit', ['v12:DB9']), ('No wallet reset', ['v12:DB10']), ('Out-of-scope import', ['v12:DB11'])],
+ 'Decision centre (§218)': [(f'DC{i}', [f'v12:DC{i}']) for i in range(1, 5)],
+ 'Mobile audit (§217, automated)': [(f'UX{i}', [f'v12:UX{i}']) for i in range(1, 11)],
+}
 def table(rows, numbered):
     out = ['| # | Area | Test IDs (suite) | Category | Result | Evidence (first check) |', '|---|---|---|---|---|---|'] if numbered else ['| Test | Test IDs (suite) | Result | Evidence (first check) |', '|---|---|---|---|']
     tally = {'PASS': 0, 'FAIL': 0, 'NOT EXECUTED': 0}
@@ -140,6 +152,8 @@ def main(docs):
     total = dict(tal)
     for g, rows in NEW.items():
         t, tl = table(rows, False); lines += [f'## New mandatory tests — {g} (§194)', ''] + t + ['', f"{len(rows)} tests: {tl['PASS']} pass, {tl['FAIL']} fail, {tl['NOT EXECUTED']} not executed.", '']
+    for g, rows in V12.items():
+        t, tl = table(rows, False); lines += [f'## 0.12 mandatory tests — {g}', ''] + t + ['', f"{len(rows)} tests: {tl['PASS']} pass, {tl['FAIL']} fail, {tl['NOT EXECUTED']} not executed.", '']
     lines += ['## Test levels', '',
               '- **Unit / domain logic**: [LOGIC] checks call the real engine functions (`window.__tokenAuthz`, `__tokenFin`, `__tokenTR`, `__tokenLive`, `__tokenSC`, `__tokenOps`, `__tokenPlans`, `__tokenQR`) inside the built page.',
               '- **UI**: [UI] checks drive the built app in Chromium at phone size (390×844 unless stated).',

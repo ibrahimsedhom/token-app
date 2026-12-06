@@ -1,6 +1,6 @@
 # توكن
 
-نموذج تفاعلي لتطبيق خدمة كنيسة القديسة دميانة بالهرم — **نسخة 0.11.0 (معاينة 11)**.
+نموذج تفاعلي لتطبيق خدمة كنيسة القديسة دميانة بالهرم — **نسخة 0.12.0 (معاينة 12)**.
 
 - كل البيانات والأسماء والحسابات تجريبية ومتألفة.
 - الدخول محاكاة للعرض بس، ومش نظام الدخول الحقيقي. كلمة السر لحسابات الخدام التجريبية 1234.
@@ -24,8 +24,20 @@ python3 run_all.py                        # full regression; logs in test/out/
 | `app/` | Source (React + TypeScript + Vite), lock file, build config — see `app/README.md` |
 | `test/` | Playwright suites, fixtures (incl. the 0.5.0 build for migration tests), runner — see `test/README.md` |
 | `docs/` | Specification, traceability, decisions, permissions, CRUD, screens, test report, acceptance matrix, audit resolution, security, competition architecture, mobile review guide |
-| `docs/requirements/` | The Product Owner's requirement texts as received (missing ones are listed as missing) |
+| `docs/requirements/` | The Product Owner's requirement texts as received (missing ones are listed as missing) and `MASTER_REQUIREMENTS_INDEX.md` |
+| `docs/ux/` | Mobile audit screenshots (contact sheets) |
+| `.github/workflows/validate.yml` | CI: build from source, check the build equals `index.html` (SHA-256), run every suite |
 | `index.html` | The built app served by GitHub Pages (copy of `app/dist/index.html`) |
+
+## الجديد في 0.12.0
+- مراجعة صلاحيات مستقلة: أي مخدوم أو فصل أو أسرة مش موجودين أو بيانات متعارضة بتترفض، والعمليات بالجملة يا كلها يا مفيش. اتقفلت ثغرات تعديل الحساب لنفسه وتغيير دور الخادم من أمين أسرة.
+- «قوالب جاهزة» للصلاحيات (تغطية فصل، مساعد مسابقات، مضيف، مراجع دفعات، قراءة بس) بنطاق ومدة ومعاينة للأثر، وبحث، وتنبيه للصلاحيات الحساسة.
+- استرجاع حساب أمين عام الخدمة بمسؤول احتياطي وإجراء مكتوب، وحالات قفل الحساب مع ملخص تسوية من غير مصادرة أو تحويل تلقائي.
+- كل أنواع الأسئلة بواجهة كتابة ومعاينة للمشارك: ترتيب، توصيل، إجابة قصيرة، استطلاع (من غير درجة)، كمّل الآية (بمصدر معتمد ومراجعة بشرية)، صوت (محاكاة)، وسجل نسخ لكل سؤال.
+- فرق يدوي بأسماء وألوان، مكافأة الفريق للي شاركوا بس (اقتراح)، خصوصية النتايج بصلاحيات منفصلة وموافقة الفايزين، وتحليلات تعلّم من غير ترتيب ولا تقييم روحي.
+- التحديث بيستنى لو إنت في مسابقة أو بتمسح حضور أو عندك حاجة مش محفوظة؛ التحديث الأمني بس اللي مينفعش يتأجل. إدارة الإصدارات فيها المنصة ورقم البناء والبيئة.
+- مركز قرارات صاحب المنتج بالعربي (موافقة تجريبية / رفض / طلب تعديل — مش اعتماد نهائي).
+- مراجعة موبايل آلية (مقاسات، عرضي، داكن، تكبير، كيبورد، مساحة اللمس) وصور في `docs/ux/`، وفحص CI يتأكد إن النسخة المختبرة هي المنشورة.
 
 ## الجديد في 0.11.0
 - محرك صلاحيات مركزي حسب المورد (الأسرة والفصل والمخدوم): السماح والمنع لنطاق محدد بيتطبقوا صح، وكل عملية بتتراجع على المورد الفعلي.

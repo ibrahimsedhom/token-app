@@ -1,6 +1,6 @@
-# Screen Inventory — TOKEN 0.11.0
+# Screen Inventory — TOKEN 0.12.0
 
-Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **92 routes**.
+Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **95 routes**.
 
 Role = the home role the screen belongs to; Permission = what opening it requires (— = public or always available to that role).
 
@@ -56,6 +56,7 @@ Role = the home role the screen belongs to; Permission = what opening it require
 | `k-invites` | مركز الدعوات والواتساب | أمين الخدمة | `accounts.bulk.invite` | قوالب ومعاينة ونسخ ومشاركة يدوية وإرسال تجريبي |
 | `k-export` | التصدير | أمين الخدمة | `export.data` | أدلة وتقارير CSV / طباعة PDF / JSON مع نسخ |
 | `k-visit` | زيارة رعوية | أمين الخدمة | `members.address` | العنوان والخريطة وتسجيل الزيارة |
+| `k-decisions` | مركز قرارات صاحب المنتج | أمين الخدمة | `audit.view` | القرارات المفتوحة والاقتراحات بشرح بسيط — ردود تجريبية مش اعتماد نهائي |
 | `k-versions` | إدارة الإصدارات | أمين الخدمة | `releases.manage` | تحديثات سريعة ونسخ متجر وحد أدنى للنسخة |
 | `x-devices` | الإشعارات والأجهزة | المخدوم | — | السماح بالإشعارات والتفضيلات والأجهزة المتسجلة |
 | `x-updates` | تحديث التطبيق | المخدوم | — | التحقق والتحميل وإعادة التشغيل |
@@ -90,6 +91,8 @@ Role = the home role the screen belongs to; Permission = what opening it require
 | `c-live-host` | إدارة المسابقة المباشرة | أمين الخدمة | `comp.view` | غرفة الانتظار والبداية والإيقاف والتخطي والنشر |
 | `c-live-split` | عرض مقسوم للمسابقة المباشرة | أمين الخدمة | `comp.view` | المضيف ومشاركين اتنين وساعة مشتركة — محاكاة على جهاز واحد |
 | `c-qtypes` | أنواع الأسئلة وإحصائيات البنك | أمين الخدمة | `comp.view` | عقود التصحيح (منفذ/مقترح/مؤجل) والاستخدام ونسبة الصح والتكرار |
+| `c-analytics` | تحليلات التعلّم | أمين الخدمة | `comp.view` | أصعب الأسئلة والمواضيع والمشاركة ومراجعة المساعد — مجمّعة من غير أسماء |
+| `m-learning` | تقدّمي في التعلّم | المخدوم | `comp.results.own` | تقدّمك إنت بس — من غير ترتيب |
 | `m-practice` | تدريب ومراجعة | المخدوم | `comp.take` | أسئلة للتدريب من غير توكن ومن غير ترتيب |
 | `c-fam` | إعدادات المسابقات للأسر | أمين الخدمة | `comp.view` | اليومية والمباشرة لكل أسرة |
 | `m-live` | المسابقات المباشرة | المخدوم | `comp.take` | غرفة الانتظار والأسئلة المتزامنة والنتيجة |

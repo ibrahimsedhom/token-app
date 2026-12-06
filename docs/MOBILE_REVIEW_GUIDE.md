@@ -1,4 +1,4 @@
-# Mobile Review Guide — TOKEN 0.11.0
+# Mobile Review Guide — TOKEN 0.12.0
 
 This guide is for the Product Owner reviewing the prototype on a phone. It's a review aid, not an approval.
 
@@ -36,6 +36,21 @@ Tap the small flask button «وضع العرض» on any screen, then **«مرك�
 | 11 | Switch to the dark theme and repeat a couple of screens | Readable text, no white flashes |
 | 12 | Turn the phone sideways / try a tablet | No sideways scrolling |
 
+## New in 0.12.0 — 10 more minutes
+
+| # | Do this | You should see |
+|---|---|---|
+| 13 | As General Admin: «المزيد» → «قرارات صاحب المنتج» | Each open decision in plain Arabic: what happens now, alternatives, recommendation, impact. «موافقة تجريبية» is recorded as a demo response only |
+| 14 | «الأدوار والصلاحيات» → a servant → «قوالب جاهزة» → «تغطية فصل أثناء غياب الخادم» | Scope picker (family or class only), 14-day expiry pre-filled, the permissions it adds, the number of members affected |
+| 15 | Same screen → search «تصدير» | Only matching permissions; sensitive ones carry «حساسة» |
+| 16 | «بنك الأسئلة» → new question → type «ترتيب» / «توصيل» / «إجابة قصيرة» → «معاينة المشارك» | Participant view of each type; polls have no correct answer; «كمّل الآية» refuses to publish without an approved source |
+| 17 | As a member, start today's competition, then «تحديث التطبيق» → check → download → apply | «التحديث مستني: إنت بتحل المسابقة اليومية» — your answers stay |
+| 18 | «إدارة الإصدارات» | Platform, build number, patch number, environment, type (security updates cannot be postponed) |
+| 19 | «حالات واجهة المستخدم» | Loading, skeletons, button loading, disabled, empty, success, error/retry, offline, permission denied, confirmation, unsaved changes, sound |
+| 20 | Turn the phone sideways | Compact header and tab bar so the content has room |
+
+Automated screenshots of the new screens in four configurations (360 light, 390 dark, 844×390 landscape, 125 % zoom) are in `docs/ux/`. They are evidence from headless Chrome, not a replacement for this review on your phone.
+
 ## What is simulated
 
 - Sign-in, passwords, sessions and devices (browser-local; production uses a real server).
@@ -45,7 +60,7 @@ Tap the small flask button «وضع العرض» on any screen, then **«مرك�
 
 ## Known limitations to keep in mind
 
-- Some question types are engine-only (order, matching, short text, poll). Complete-the-verse is a proposal and audio is deferred.
-- Team formation is automatic (balanced split). Manual selection is an open decision (U4).
+- Complete-the-verse questions cannot be published until an approved Bible text is chosen; audio questions use a simulated player.
+- Teams can be formed automatically or edited manually; which policy to keep is a PO decision (U4 / D48).
 - The balance settlement of a closed account is undecided (U1).
-- Viewport checks are automated at 320/360/390/430/768 px on key screens. A full visual pass on a real device is still a manual review.
+- Viewport, landscape, dark-theme contrast, zoom, keyboard and touch-target checks are automated (accept_v12 UX1–UX10). A full visual pass on a real Android and iOS phone is still a manual review.

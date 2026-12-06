@@ -262,7 +262,7 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
       if (simulateFail) { c.update = { state: 'failed', progress: 0, error: 'مفيش اتصال بسيرفر التحديثات' }; return { ok: true, msg: 'التحقق فشل — جرّب تاني', data: { failed: true } } }
       const store = rel.find((r) => r.kind === 'store' && cmpVer(r.version, c.version) > 0)
       const min = rel.find((r) => r.minVersion && cmpVer(c.version, r.minVersion) < 0)
-      if (min || (store && store.mandatory)) { const r = (min ?? store)!; c.update = { state: 'store_required', progress: 0, releaseId: r.id, urgent: r.urgency === 'security' || !!min }; return { ok: true, msg: r.urgency === 'security' ? 'تحديث أمني مطلوب من المتجر' : 'لازم تحديث من المتجر' } }
+      if (min || (store && store.mandatory)) { const r = (min ?? store)!; c.update = { state: 'store_required', progress: 0, releaseId: r.id, urgent: r.urgency === 'security' }; return { ok: true, msg: r.urgency === 'security' ? 'تحديث أمني مطلوب من المتجر' : 'لازم تحديث من المتجر' } }
       const patch = rel.find((r) => r.kind === 'patch' && r.version === c.version && +(r.id.split('-p')[1] ?? 0) > c.patch)
       if (patch) { c.update = { state: 'available', progress: 0, releaseId: patch.id }; return { ok: true, msg: 'فيه تحديث سريع متاح' } }
       if (store && c.update.skipped !== store.id) { c.update = { state: 'available', progress: 0, releaseId: store.id }; return { ok: true, msg: 'فيه نسخة جديدة في المتجر (اختيارية)' } }

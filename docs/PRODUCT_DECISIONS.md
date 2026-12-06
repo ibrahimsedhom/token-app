@@ -1,4 +1,4 @@
-# Product Decisions Log — TOKEN 0.11.0
+# Product Decisions Log — TOKEN 0.12.0
 
 Nothing in this file is a final approval. Final approval belongs to the Product Owner only.
 
@@ -63,6 +63,22 @@ Every decision has one of four classes:
 | D43 | Exports have no silent row limit; the preview may show fewer rows. CSV cells starting with = + - @ are prefixed with ' | Confirmed (PO §193) |
 | D44 | A family admin's individual overrides are always scoped to a family or class they administer. The screen starts in their own family when they have only one | Proposed default |
 
+## Added in 0.12.0 (§196–220)
+
+All of these are **Proposed defaults** or **Unresolved** items implemented as configurable proposals. Each one also appears in the in-app decision centre (`k-decisions`, «مركز قرارات صاحب المنتج»), where the General Admin can record a demo response (approve / reject / request modification). A demo response changes no behaviour and is **not** the Product Owner's final sign-off.
+
+| # | Decision | Status |
+|---|---|---|
+| D45 | General Admin recovery: another General Admin or a designated backup administrator may issue a recovery link; every use is audited and notifies the other General Admins; an offline written procedure is documented. No recovery from an unverified phone number alone | Proposed default (answers U5, needs PO) |
+| D46 | Result privacy: a member sees only their own result; named results, aggregate results, publishing results, publishing winners, regrading, rewards and export are separate permissions. Winner names are shown publicly only with consent | Proposed default (answers U2, needs PO) |
+| D47 | Complete-the-verse questions can be published only with an approved Bible source and a recorded human review. The demo source is deliberately unapproved, so verse questions cannot be published in the prototype | Proposed default (U3 still open: which approved text) |
+| D48 | Teams: automatic balanced split plus manual editing (names, colours, members) before the start; unassigned eligible members block the start; teams freeze when the run starts | Proposed default (answers U4, needs PO) |
+| D49 | Team reward: 5 tokens per member of the winning team through the rule engine, only for members who took part; rewarding absent members is an explicit option, off by default; practice sessions grant nothing | Proposed default |
+| D50 | Updates wait while the user is in a critical operation (daily or live competition, hosting, scanning, pending offline scans, payment evidence, booking, unsaved profile or competition draft). Only a security minimum version cannot be postponed; optional updates can be postponed per version | Proposed default |
+| D51 | Database-first onboarding: a source ID repeated inside one file is an error that cannot be forced; a source ID that belongs to a member of another family is refused, never merged; provisioning is all-or-nothing | Proposed default |
+| D52 | Poll questions are unscored and never rewarded; they appear only in analytics | Proposed default |
+| D53 | Closed accounts: the only settlement state in the prototype is «retain recorded» with a mandatory note and a settlement summary; no forfeit, donation, transfer, refund or new withdrawal path | Proposed default (U1 still open) |
+
 ## Proposed defaults that still need final review (§195)
 
 All of these are implemented and configurable. **None is approved.**
@@ -84,10 +100,11 @@ All of these are implemented and configurable. **None is approved.**
 ## Unresolved (needs a Product Owner decision)
 
 - **U1**: Settlement policy for the balance of a closed account (keep, cash refund, donate, other). The prototype keeps it recorded.
-- **U2**: Who can see live competition results by name besides staff (members see only their own result and the winners).
+- **U2**: Who can see competition results by name besides staff. 0.12 proposes D46 (separate permissions + consent).
 - **U3**: Whether complete-the-verse questions should exist, and from which approved Bible text.
-- **U4**: Team formation policy: automatic balanced split (implemented) or manual selection by the host.
-- **U5**: Recovery for the General Admin account itself (a second General Admin, or an offline procedure).
+- **U4**: Team formation policy. 0.12 proposes D48 (automatic + manual).
+- **U5**: Recovery for the General Admin account itself. 0.12 proposes D45 (backup administrator + offline procedure).
+- **U6**: Production backend framework and database engine — not selected; needs PO approval (decision centre R1).
 
 ## Production-only
 

@@ -1,4 +1,4 @@
-# Permissions Matrix — TOKEN 0.11.0
+# Permissions Matrix — TOKEN 0.12.0
 
 Generated from the shipped build (`test/gen_docs.py` reads `window.__tokenPerm`), so it matches `app/src/engine/perm.ts` exactly.
 
@@ -8,7 +8,7 @@ Generated from the shipped build (`test/gen_docs.py` reads `window.__tokenPerm`)
 
 **Protected** (only the General Admin grants or denies them; never in a family admin's delegation): 18 permissions marked «yes».
 
-Total permissions: **104**.
+Total permissions: **107**.
 
 ## المخدوم
 
@@ -189,6 +189,14 @@ Total permissions: **104**.
 | `comp.results.publish` | نشر نتايج المسابقات | — | — | — | ✓ | نشر نتايج المسابقات وتصديرها |  |
 | `comp.rewards` | إدارة جوايز المسابقات | — | — | — | ✓ | — |  |
 | `comp.export` | تصدير نتايج المسابقات | — | — | — | ✓ | نشر نتايج المسابقات وتصديرها |  |
+| `comp.results.aggregate` | عرض نتايج المسابقات مجمّعة (من غير أسماء) | — | — | — | ✓ | نشر نتايج المسابقات وتصديرها |  |
+| `comp.winners.publish` | إعلان أسماء الفايزين | — | — | — | ✓ | نشر نتايج المسابقات وتصديرها |  |
+
+## Other
+
+| Permission | المعنى | المخدوم | خادم الفصل | خادم التقييم | أمين الخدمة | R | Protected |
+|---|---|---|---|---|---|---|---|
+| `comp.results.own` | عرض نتيجتي في المسابقات | ✓ | — | — | — | — |  |
 
 ## Responsibility bundles
 
@@ -200,7 +208,7 @@ Total permissions: **104**.
 | مسؤول المسابقات (تحضير واستيراد ونتايج) | `comp.view`, `comp.manage`, `comp.import`, `comp.results` |
 | جدولة المسابقات واعتمادها | `comp.publish`, `comp.approve`, `comp.review` |
 | تقديم المسابقة المباشرة (بدء وإيقاف وتخطي وإلغاء) | `comp.view`, `comp.host`, `comp.start`, `comp.pause`, `comp.resume`, `comp.skip`, `comp.cancel` |
-| نشر نتايج المسابقات وتصديرها | `comp.view`, `comp.results`, `comp.results.publish`, `comp.export` |
+| نشر نتايج المسابقات وتصديرها | `comp.view`, `comp.results`, `comp.results.aggregate`, `comp.results.publish`, `comp.winners.publish`, `comp.export` |
 | إعادة تصحيح المسابقات | `comp.view`, `comp.results`, `comp.regrade` |
 
 ## Scope rules
