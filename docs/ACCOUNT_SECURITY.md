@@ -1,4 +1,4 @@
-# Account Security — TOKEN 0.11.0 (prototype)
+# Account Security — TOKEN 0.14.0 (prototype)
 
 > **Read this first.** Everything here runs in the browser on demonstration data. It is a *simulation* of the
 > account flows. It is not authentication. Passwords are stored in browser storage in the clear because there is no
@@ -102,3 +102,10 @@ structure (not a fixed user). The reviewer approves or rejects with a note. Clos
 - Delivery through WhatsApp Business / SMS providers with delivery reports.
 - Audit storage that admins can't edit.
 - Recovery procedure for the General Admin (U5).
+
+## 0.14.0
+
+- Activation-link validity is one value shared by «أمان الحسابات» and the settings centre section «دعوات تفعيل الحسابات» (accept_v14 ST6, UN3).
+- Resend policy (max resends, cooldown) prevents duplicate invitations (accept_v14 WA4).
+- Approved D58: closing an account with open financial obligations closes access only («التسوية المالية مستنية»); personal data is anonymized at final closure after settlement; closure is separate from suspension (accept_v14 DC1–DC4).
+- Username patterns (tk + number, first name + number, member code, administrator-defined) with preview; duplicates refused in the batch and against every existing account (accept_v14 UN1–UN2).

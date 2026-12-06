@@ -61,7 +61,8 @@ function Person({ id }: { id: string }) {
   const u = s.staff.find((x) => x.id === id)
   const [sc, setSc] = useState<Scope>(() => defScope(s)); const [only, setOnly] = useState<'all' | 'on' | 'custom'>('all')
   const [pq, setPq] = useState('')
-  const mode = s.prefs.permMode ?? 'advanced'
+  // D60 (approved): simple by default for family admins, advanced for the General Admin; each user's choice is remembered
+  const mode = s.prefs.permModes?.[s.userId] ?? (R.scopeOf(s, s.userId).general ? 'advanced' : 'simple')
   if (!u) return <><TopBar title="صلاحيات" back /><div className="scroll-area"><Empty title="الحساب مش موجود" /></div></>
   const ctx: Ctx | undefined = sc.familyId || sc.classId ? sc : undefined
   const eff = effectiveFor(s, id, ctx); const map = new Map(eff.map((e) => [e.perm, e]))
@@ -71,7 +72,7 @@ function Person({ id }: { id: string }) {
   return <>
     <TopBar title={u.name} back sub={`${ROLE_LABEL[u.role]} — الصلاحيات الفعلية`} />
     <div className="scroll-area">
-      <Seg label="طريقة العرض" value={mode} onChange={(v) => st.setPrefs({ permMode: v as 'simple' | 'advanced' })} items={[{ id: 'simple', label: 'بسيط' }, { id: 'advanced', label: 'متقدم' }]} />
+      <Seg label="طريقة العرض" value={mode} onChange={(v) => st.setPrefs({ permMode: v as 'simple' | 'advanced', permModes: { ...(s.prefs.permModes ?? {}), [s.userId]: v as 'simple' | 'advanced' } })} items={[{ id: 'simple', label: 'بسيط' }, { id: 'advanced', label: 'متقدم' }]} />
       {mode === 'simple' ? <SimpleMode u={u} liveOv={liveOv} /> : <>
       <Warn tone="info">ترتيب القرار: منع فردي ← سماح فردي ← دور مخصص ← مسؤولية ← الدور. الصلاحية الأساسية للدور (قفل) ما بتتمنعش.</Warn>
       <b className="tiny">اعرض الصلاحيات في</b>

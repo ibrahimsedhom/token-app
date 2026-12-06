@@ -1,6 +1,12 @@
 # Stakeholder voice messages
 
-> **Status: audio available, written transcripts NOT stored yet.**
+> **Status (0.14.0): the available transcription files have been supplied and are archived verbatim in
+> [`VOICE_TRANSCRIPTS_ORIGINAL.md`](VOICE_TRANSCRIPTS_ORIGINAL.md)** (token01, token02, token04-skip, token05-skip;
+> copied with timestamps and transcription imperfections, not re-transcribed or verified against the audio).
+> Comparison with the prototype: [`COMPLIANCE_084_101.md`](COMPLIANCE_084_101.md#voice-note-transcripts).
+> The audio files themselves are still not published (they contain a real person's voice).
+
+History (earlier status, kept for traceability):
 
 | File (as uploaded) | Received | Format |
 |---|---|---|

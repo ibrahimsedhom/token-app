@@ -406,7 +406,7 @@ function EventDetail({ param }: { param?: string }) {
         <div style={{ padding: '0 20px' }}>
           <Badge tone="gold">{R.EVENT_TYPE[e.type]}</Badge>
           <h1 style={{ fontSize: 26, marginTop: 8, color: '#fff' }}>{e.title}</h1>
-          <div className="row wrap small" style={{ color: '#E9D3DC', marginTop: 8, gap: 14 }}><span className="row" style={{ gap: 4 }}><CalendarDays size={15} />{R.fmtDate(e.date, true)}{e.endDate ? ` لـ ${R.fmtDate(e.endDate)}` : ''}</span><span className="row" style={{ gap: 4 }}><MapPin size={15} />{e.place}</span></div>
+          <div className="row wrap small" style={{ color: '#E9D3DC', marginTop: 8, gap: 14 }}><span className="row" style={{ gap: 4 }}><CalendarDays size={15} />{R.fmtDate(e.date, true)}{e.endDate ? ` لـ ${R.fmtDate(e.endDate)}` : ''}</span><span className="row" style={{ gap: 4 }}><MapPin size={15} />{e.place}</span>{e.loc?.mapsLink && <a href={e.loc.mapsLink} target="_blank" rel="noreferrer" style={{ color: '#fff', textDecoration: 'underline' }}>افتح المكان في الخرائط</a>}</div>
         </div>
       </div>
       <div className="scroll-area" style={{ paddingTop: 14 }}>

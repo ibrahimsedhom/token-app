@@ -70,7 +70,7 @@ The Product Owner selected the following as the **prototype baseline** in §222.
 | Area | Selected baseline | In the prototype | Tests |
 |---|---|---|---|
 | Accounts | Activation link 72 h, reset 30 min, both configurable; purpose-bound and single-use; reset revokes sessions; passwords never shown or exported; suspension keeps balances; explicit reactivation; last General Admin protected; GA recovery by backup admin + documented emergency procedure; no recovery from an unverified phone | Implemented (D24, D25, D45) | accept_v11 AC*, accept_v12 GR1–GR4 |
-| Closed accounts | Never forfeits; keeps balance, history and ledger until authorized settlement; no automatic donation/transfer/refund/withdrawal; closing is refused while bookings, reservations or withdrawals are unresolved; open reconciliations and cash dues stay open and are recorded in the settlement summary, the audit and the message — never bypassed silently | Implemented (D53, D58) | CL1–CL4, FN16, CR7, CR8 |
+| Closed accounts | Never forfeits; keeps balance, history and ledger until authorized settlement; no automatic donation/transfer/refund/withdrawal; closing is refused while bookings, reservations or withdrawals are unresolved; open reconciliations and cash dues stay open and are recorded in the settlement summary, the audit and the message — never bypassed silently; **0.14 (approved D58): access closes and the account stays «settlement pending» until final closure after settlement; closure is separate from suspension** | Implemented (D53, D58) | CL1–CL4, FN16, CR7, CR8, v14 DC1–DC4 |
 | Organization | One deployment per church; Church → General Service Admin → Family/Service → optional Classes; optional class admin and coordinator; multiple scoped assignments, custom roles, temporary assignments, delegation; family admins promote/transfer inside their family; cross-family transfer needs the General Admin; graduates move on or get «graduated», never deleted | Implemented (decision centre O1) | accept_org, accept_v11 |
 | Permissions | Precedence: active account → scope → explicit deny → explicit allow → custom roles → responsibilities → base role; protected invariants separate; family-admin payment-approval delegation kept | Implemented (decision centre O2) | AU, ES, PX, PM |
 | Finance | Original values are requirements, not proposals: 1 token = 1 EGP, no expiry, no transfers, annual cap 4,000, quarterly withdrawal ≥ 1,000, 25 % event contribution, budget 200,000 / 300,000 with alerts at 70 % and 90 % | Verified (decision centre F1) | FD1, accept_pa T*, accept_v11 FN* |
@@ -81,6 +81,26 @@ The Product Owner selected the following as the **prototype baseline** in §222.
 | Result privacy | Own results; named results in scope; separate aggregate / publish / winners / regrade / rewards / export permissions; public winner names need consent; no permanent ranking, no member classification, no spiritual scores | Implemented (D46) | RP1–RP6, AN1–AN5 |
 | Bible reading / verse | Original reading values and weekly cap; completion bonus off by default; verse questions included; **Van Dyke suggested, not approved** — publishing stays blocked, demo content labelled, no invented quotations | Implemented; source decision still open (U3) | FD5, QT6, QT7, QT11 |
 
+## Approved by the Product Owner for the design phase (0.14.0)
+
+Approved in the 0.14.0 request (quoted), implemented and tested. Approval for the design phase is not final visual approval and not approval to start production.
+
+| # | Approved wording | In the prototype | Tests |
+|---|---|---|---|
+| D58 | "Separate account suspension from final financial closure. Unresolved financial obligations must remain in a settlement-pending state." | Closing with an open reconciliation or cash due closes **access** (account inactive, links revoked, devices signed out) and keeps the request in «الدخول مقفول — التسوية المالية مستنية» with personal data kept. «إغلاق نهائي» is refused until the obligations are settled; only then is personal data anonymized. Closure never sets the suspension flag; suspension stays a separate action. Unresolved bookings, reservations and withdrawals still block closing. The balance and ledger are never forfeited | accept_v14 DC1–DC4; accept_v12 CL1–CL4 (CL4 updated for D58); accept_v11 FN16; accept_v13 CR7–CR8 |
+| D60 | "Simple permission mode by default for Family Admins and Advanced mode for the General Admin. Remember each user's preference." | Default by role; the choice is stored per user (`prefs.permModes[userId]`) | accept_v14 DC5–DC6; accept_pa P3–P4 (fixture opens «متقدم» first, per D60); accept_v13 PM1–PM6 |
+| D61 | "Restrict technical JSON exports to authorized migration administrators with appropriate export permissions." | JSON offered and accepted only with `data.import` **and** `export.data`; the General Admin is no longer an automatic exception; audited | accept_v14 DC7–DC8; accept_v13 EX6 |
+| D62 | "Allow unreviewed Bible questions as drafts only. Block their use until the source and answers are approved." | A verse question without human review or with an unapproved source saves as «مسودة» (form notice and bank badge with the reasons); it fails competition validation and is excluded from automatic selection | accept_v14 DC9–DC10; accept_v13 QI-series |
+| D63 | "Staff can view private practice summaries within their scope, but detailed questions and answers remain private to the member." | The summary renders only for members inside the viewer's scope; questions and answers are never shown to staff | accept_v14 DC11–DC12; accept_v13 PH1–PH4 |
+
+Prototype-default choices made in 0.14.0 (documented, reversible, flagged for PO review — not new features):
+
+| # | Choice | Why |
+|---|---|---|
+| D64 | WhatsApp consent: a recorded refusal always blocks sending; «لازم موافقة متسجلة» is a setting, **off by default in the prototype** | Nothing is sent in the prototype; production with the WhatsApp Business API must turn it on (opt-in is a provider requirement). Listed under remaining PO decisions |
+| D65 | Approved invitation templates are managed by the General Admin (setting «قوالب الرسائل», on by default) | §96 «The General Admin must be able to manage approved communication templates» |
+| D66 | Default WhatsApp recipient for a member invitation is the guardian when a guardian number exists, otherwise the member; the sender can switch per invitation | Minors' contact goes through guardians by default |
+
 ## Added in 0.13.0
 
 | # | Decision | Status |
@@ -89,12 +109,12 @@ The Product Owner selected the following as the **prototype baseline** in §222.
 | D55 | Live competition results wait for review before publication by default | Selected baseline (§231) |
 | D56 | Van Dyke listed as a *suggested, unapproved* verse source; no Bible text stored | Selected baseline, approval open (§234) |
 | D57 | Cross-family transfers need the General Admin; graduates are never deleted | Selected baseline (§223) |
-| D58 | Closing an account carries open reconciliations and cash dues into the settlement summary, audit and message (they stay open); unresolved bookings, reservations and withdrawals still block closing | Selected baseline (§222) |
+| D58 | Superseded in 0.14.0 by the approved D58 below (settlement-pending state) | — |
 | D59 | Permission precedence as listed in §224 | Selected baseline |
-| D60 | Permissions centre opens in **advanced** mode by default and remembers the last mode per device; the simple mode is one tap away. Both edit the same overrides | Proposed default — PO may prefer simple as the default for family admins |
-| D61 | Structured JSON export is offered only to accounts with the data-migration permission (`data.import`) or the General Admin | Proposed default |
-| D62 | An unreviewed complete-the-verse question may be imported into the bank; it stays flagged and unusable until a person reviews it and the source is approved | Proposed default |
-| D63 | Staff see only a summary of a member's Smart Practice (sessions, count, topics); the questions and answers stay private to the member | Proposed default |
+| D60 | Superseded in 0.14.0 by the approved D60 below | — |
+| D61 | Superseded in 0.14.0 by the approved D61 below | — |
+| D62 | Superseded in 0.14.0 by the approved D62 below | — |
+| D63 | Superseded in 0.14.0 by the approved D63 below | — |
 
 ## Added in 0.12.0 (§196–220)
 

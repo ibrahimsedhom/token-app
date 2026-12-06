@@ -1,6 +1,6 @@
 # توكن
 
-نموذج تفاعلي لتطبيق خدمة كنيسة القديسة دميانة بالهرم — **نسخة 0.13.0 (معاينة 13)**.
+نموذج تفاعلي لتطبيق خدمة كنيسة القديسة دميانة بالهرم — **نسخة 0.14.0 (إغلاق مرحلة التصميم — مستنية اعتماد صاحب المنتج)**.
 
 - كل البيانات والأسماء والحسابات تجريبية ومتألفة.
 - الدخول محاكاة للعرض بس، ومش نظام الدخول الحقيقي. كلمة السر لحسابات الخدام التجريبية 1234.
@@ -24,10 +24,23 @@ python3 run_all.py                        # full regression; logs in test/out/
 | `app/` | Source (React + TypeScript + Vite), lock file, build config — see `app/README.md` |
 | `test/` | Playwright suites, fixtures (incl. the 0.5.0 build for migration tests), runner — see `test/README.md` |
 | `docs/` | Specification, traceability, decisions, permissions, CRUD, screens, test report, acceptance matrix, audit resolution, security, competition architecture, mobile review guide |
-| `docs/requirements/` | The Product Owner's requirement texts as received (missing ones are listed as missing) and `MASTER_REQUIREMENTS_INDEX.md` |
+| `docs/requirements/` | The Product Owner's requirement texts as received (incl. the original §84–101 and the voice transcriptions since 0.14), `COMPLIANCE_084_101.md` and `MASTER_REQUIREMENTS_INDEX.md` |
 | `docs/ux/` | Mobile audit screenshots (contact sheets) |
 | `.github/workflows/validate.yml` | CI: build from source, check the build equals `index.html` (SHA-256), run every suite |
 | `index.html` | The built app served by GitHub Pages (copy of `app/dist/index.html`) |
+
+## الجديد في 0.14.0
+- النص الأصلي للبنود 84–101 ونصوص الرسائل الصوتية اتحفظوا زي ما اتبعتوا، واتقارنوا بند ببند مع النموذج (`docs/requirements/COMPLIANCE_084_101.md`).
+- قرارات صاحب المنتج المعتمدة D58 وD60 وD61 وD62 وD63 اتطبقت واتختبرت.
+- مركز «إعدادات التشغيل والبيانات» بالأقسام العشرة (العناوين، الخرائط، الاستيراد، الحسابات، الدعوات، الواتساب، القوالب، الإشعارات، الأجهزة، الإصدارات).
+- العنوان بقى فيه الدولة والرمز البريدي وقوائم محافظات وأحياء قابلة للتعديل وحذف العنوان، وعنوان للخادم كمان.
+- مواقع الكنيسة وأماكن اجتماع الأسر وأماكن الأحداث والرحلات بمنتقي خريطة تجريبي بكل حالات الخطأ.
+- الزيارة الرعوية: تحديد زيارة، نتيجتها، المتابعة الجاية، السجل، وفتح الملاحة بيتسجل.
+- استيراد الخدام والأسر والفصول والتكليفات، وتصحيح السطور قبل الاستيراد، وأنماط أسماء المستخدمين بمعاينة.
+- مركز إرسال الدعوات: اختيار المستلم، فلاتر الموافقة والرقم الصالح، معاينة وتأكيد وشريط تقدم، وحالة الحساب منفصلة عن حالة الدعوة.
+- سحب للتحديث، تخطيط تابلت، أذونات الكاميرا والمعرض، وحالات التحديث من غير نت ومحتاج إعادة تشغيل واتطبق.
+- الثلاثين سيناريو المطلوبين في §101 في مركز السيناريوهات.
+- مواصفات «0.14.0 Final Design Closure §251–263» ما اتبعتتش مع الطلب، فما اتنفذتش حرفيًا (مذكورة في الفجوات).
 
 ## الجديد في 0.13.0
 - قرارات صاحب المنتج اتطبقت كأساس للنموذج ومتسجلة في مركز القرارات (مش موافقة على الشكل ولا بداية للإنتاج).

@@ -3,18 +3,24 @@
    Product Owner decision centre (§218). Each entry explains one open or proposed product decision in plain Arabic.
    A choice recorded here is a demo response inside the prototype: it never changes behaviour by itself and it is never
    the Product Owner's final sign-off, which happens outside the prototype. */
-export type DecisionStatus = 'selected' | 'proposed' | 'unresolved' | 'spec' | 'production'
+export type DecisionStatus = 'approved' | 'selected' | 'proposed' | 'unresolved' | 'spec' | 'production'
 export interface Decision {
   id: string; title: string; explain: string; current: string; alternatives: string[]; recommended: string; impact: string
   status: DecisionStatus; doc: string
 }
 export const STATUS_AR: Record<DecisionStatus, string> = {
-  selected: 'اختاره صاحب المنتج للنموذج (0.13)', proposed: 'اقتراح مطبّق ومحتاج مراجعة', unresolved: 'محتاج قرار', spec: 'مكتوب في المواصفات — للتأكيد', production: 'بيتقرر في الإنتاج',
+  approved: 'اعتمده صاحب المنتج لمرحلة التصميم (0.14)', selected: 'اختاره صاحب المنتج للنموذج (0.13)', proposed: 'اقتراح مطبّق ومحتاج مراجعة', unresolved: 'محتاج قرار', spec: 'مكتوب في المواصفات — للتأكيد', production: 'بيتقرر في الإنتاج',
 }
 export const CHOICE_AR = { approve: 'موافقة تجريبية', reject: 'رفض', modify: 'طلب تعديل' } as const
 export type Choice = keyof typeof CHOICE_AR
 
 export const DECISIONS: Decision[] = [
+  { id: 'D58', status: 'approved', doc: 'D58', title: 'قفل الحساب منفصل عن التسوية المالية', explain: 'مخدوم طلب يقفل حسابه وعليه أو ليه التزامات مالية.', current: 'الإيقاف حاجة والإغلاق حاجة. لو فيه تسوية مفتوحة أو كاش مستحق، الدخول بيتقفل والحساب بيفضل في «التسوية المالية مستنية» ببياناته، والإغلاق النهائي وإخفاء البيانات بعد التسوية بس.', alternatives: [], recommended: 'زي ما هو', impact: 'مفيش التزام بيتعدّى من غير تسوية.' },
+  { id: 'D60', status: 'approved', doc: 'D60', title: 'طريقة عرض الصلاحيات', explain: 'شاشة صلاحيات الأفراد فيها «بسيط» و«متقدم».', current: 'أمين الأسرة بيشوف «بسيط» افتراضيًا، وأمين عام الخدمة «متقدم»، واختيار كل مستخدم بيتفتكر.', alternatives: [], recommended: 'زي ما هو', impact: 'أسهل لغير المتخصصين.' },
+  { id: 'D61', status: 'approved', doc: 'D61', title: 'تصدير JSON التقني', explain: 'ملف JSON بكل البيانات للنقل التقني.', current: 'متاح بس للي معاه صلاحية نقل البيانات وصلاحية التصدير مع بعض، وبيتسجل في سجل التدقيق.', alternatives: [], recommended: 'زي ما هو', impact: 'بيقلل خروج البيانات.' },
+  { id: 'D62', status: 'approved', doc: 'D62', title: 'أسئلة الآيات من غير مراجعة', explain: 'سؤال «كمّل الآية» قبل ما يتراجع.', current: 'بيتحفظ مسودة بس، ومينفعش يتستخدم في أي مسابقة لحد ما الإجابات تتراجع والمصدر يتعتمد.', alternatives: [], recommended: 'زي ما هو', impact: 'مفيش آية غلط توصل للمخدومين.' },
+  { id: 'D63', status: 'approved', doc: 'D63', title: 'ملخص التدريب للخدام', explain: 'التدريب الذاتي خاص بالمخدوم.', current: 'الخادم بيشوف ملخص بس (عدد الجلسات والمواضيع) للمخدومين اللي في نطاقه، والأسئلة والإجابات للمخدوم بس.', alternatives: [], recommended: 'زي ما هو', impact: 'خصوصية مع متابعة.' },
+
   { id: 'O1', status: 'selected', doc: 'D57', title: 'النقل بين الأسر والترقي', explain: 'نقل المخدوم بين الفصول والأسر.', current: 'أمين الأسرة بيرقّي وبينقل جوه أسرته. النقل لأسرة تانية محتاج أمين عام الخدمة. المتخرج بيتنقل للأسرة اللي بعدها أو بياخد حالة «متخرج» ومحدش بيتمسح، والحساب والرصيد والتاريخ محفوظين.', alternatives: ['أمين الأسرة ينقل لأي أسرة'], recommended: 'زي ما هو', impact: 'بيمنع خروج بيانات أسرة لأسرة تانية من غير موافقة.' },
   { id: 'O2', status: 'selected', doc: 'D59', title: 'ترتيب الصلاحيات', explain: 'لما الشخص عنده أكتر من مصدر صلاحية.', current: 'الحساب لازم يكون شغال، وبعدين النطاق، وبعدين المنع الفردي، وبعدين السماح الفردي، وبعدين الأدوار المخصصة، وبعدين المسؤوليات، وبعدين صلاحيات الدور الأساسي. الثوابت المحمية لوحدها.', alternatives: [], recommended: 'زي ما هو', impact: 'المنع الفردي دايمًا أقوى من أي سماح.' },
   { id: 'F1', status: 'selected', doc: 'Original', title: 'القواعد المالية الأصلية', explain: 'قيم المتطلبات الأصلية — مش اقتراح جديد.', current: 'التوكن = 1 جنيه، مبيخلصش، مفيش تحويل بين المخدومين، سقف سنوي 4000، سحب كل ربع سنة وأقل سحب 1000، مساهمة توكن 25% افتراضي في الأحداث، ميزانية متوقعة 200,000 وسقف 300,000 وتنبيه عند 70% و90%.', alternatives: [], recommended: 'زي ما هي', impact: 'أي تغيير محتاج قاعدة معتمدة بتاريخ سريان.' },

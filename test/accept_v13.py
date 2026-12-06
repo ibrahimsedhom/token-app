@@ -78,7 +78,7 @@ async def main():
         b2 = await act("st.applyPreset('a3','publish',{familyId:'fs',reason:'أسرة تانية'})"); b3 = await act("st.applyPreset('s4a','attend',{reason:'من غير نطاق'})")
         st3 = await state()
         check(not b1['ok'] and not b2['ok'] and not b3['ok'] and len(next(x for x in st3['staff'] if x['id'] == 's4a')['overrides']) == n0, f"PM5 [MUT] presets cannot bypass scope: another family, another family's admin and church-wide are refused as a whole ({b1['msg']} / {b3['msg']})")
-        await login('general'); await edit("s.prefs.permMode='advanced'"); await go('k-perms--s4a', 1200)
+        await login('general'); await edit("s.prefs.permMode='advanced';s.prefs.permModes={...(s.prefs.permModes||{}),g1:'advanced'}"); await go('k-perms--s4a', 1200)
         await pg.select_option('#pp-cmp', 's5a' if any(x['id'] == 's5a' for x in st3['staff']) else next(x['id'] for x in st3['staff'] if x['id'] not in ('s4a',) and x['role'] == 'servant')); await pg.wait_for_timeout(400)
         cmp_ = await pg.locator('[aria-label="نتيجة المقارنة"]').inner_text(); t = await body()
         check(len(cmp_) > 5 and 'قالب «تسجيل الحضور»' in t and 'دوّر على صلاحية' in t and 'سجل التغييرات' in t, 'PM6 [UI] advanced mode keeps search, groups, comparison with another account and the audit history (including the preset)')
@@ -291,7 +291,7 @@ async def main():
         check(r_['ok'] and a1_['username'] == a0['username'] and a1_['password'] == a0['password'] and [x for x in st1['ledger'] if x['memberId'] == mm['id']] == [x for x in st0['ledger'] if x['memberId'] == mm['id']] and a1_['guardianPhone'] == '01077778888', 'OB1 [MUT] updating an existing member from the central database keeps the account, password and wallet')
         # ================= MX — mobile checks for the screens added in 0.13 (automated; not a real-device review) =================
         OVER = "document.documentElement.scrollWidth > window.innerWidth + 1"
-        await login('general'); await edit("s.prefs.permMode='simple'"); bad_ = []
+        await login('general'); await edit("s.prefs.permMode='simple';s.prefs.permModes={...(s.prefs.permModes||{}),g1:'simple'}"); bad_ = []
         scr = [('general', 'k-perms--s4a'), ('general', 'k-export'), ('general', 'k-decisions'), ('mariam', 's-member--' + mm['id']), ('peter', 'c-import'), ('peter', 'c-bank')]
         cur = None
         for wpx in (320, 390):

@@ -1,9 +1,16 @@
 # Addendum — Sections 84–101 (Mobile architecture & integrations)
 
-> **Status: consolidated restatement supplied by the Product Owner in §198 (0.12.0). The exact original text is still NOT recovered.**
-> The text below is copied verbatim from §198 of `EXTENSION_196_220.md`. The Product Owner labels it
-> "a consolidated restatement, not a verbatim copy of the missing original document". If the original text is found,
-> it will be archived here verbatim next to this restatement and compared with it (§101).
+> **Status (0.14.0): the original text has been supplied by the Product Owner and is archived verbatim in
+> [`ADDENDUM_084_101_ORIGINAL.md`](ADDENDUM_084_101_ORIGINAL.md).** The original is the authoritative source.
+> The consolidated restatement from §198 below is kept unchanged for history, clearly labelled as a restatement.
+> The requirement-by-requirement comparison of the original against the prototype is in
+> [`COMPLIANCE_084_101.md`](COMPLIANCE_084_101.md).
+>
+> Differences found between the original and the restatement: the original has a dedicated §86 (native mobile UX:
+> pull-to-refresh, camera/gallery permissions, tablet layouts), §88 «إدارة إصدارات التطبيق» with a backend-configuration
+> update type, §91 visit scheduling and outcomes, §93 step 1 record types (servants, families, classes, assignments),
+> §94 bulk organisational assignment, §97 consent and valid-WhatsApp filters with independent account/invitation
+> statuses, §100 the ten-section settings centre, and §101 thirty named scenarios. All were closed in 0.14.0.
 
 ## Earlier evidence (unchanged)
 - Addendum 102–115 (§102) names "Flutter, Shorebird, Google Maps, Central Data Management, Bulk Onboarding, WhatsApp and Push Notifications sections 84–101".

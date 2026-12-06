@@ -1,9 +1,9 @@
-# Test Report — TOKEN 0.13.0 (Preview 13)
+# Test Report — TOKEN 0.14.0 (final design closure)
 
 Executed on 6 December 2026 against the release build `app/dist/index.html`.
 
-- SHA-256 of the tested build: `07c57ecb94518a2b759669f4e6a14672cf526043415ba000c5e6853fa594584e`
-- SHA-256 of the published `index.html` (GitHub Pages and the artifact): `07c57ecb94518a2b759669f4e6a14672cf526043415ba000c5e6853fa594584e` — **identical**
+- SHA-256 of the tested build: `2bc33dc14c7b29e923c8a0c15e6f7bb9166a7a339126c2617a9f77ffabb6033e`
+- SHA-256 of the published `index.html` (GitHub Pages and the artifact): `2bc33dc14c7b29e923c8a0c15e6f7bb9166a7a339126c2617a9f77ffabb6033e` — **identical**
 - The CI workflow `.github/workflows/validate.yml` rebuilds from source on GitHub and fails if the rebuilt file differs from `index.html`.
 
 Every number below comes from a run that executed (`test/out/*.log`). Nothing is reported as passed without being run.
@@ -12,7 +12,7 @@ Every number below comes from a run that executed (`test/out/*.log`). Nothing is
 | Suite | Category | Checks | Result |
 |---|---|---|---|
 | `smoke.py` | Smoke: every role signs in, main screens render, no page errors | all screens | **No errors** |
-| `routes.py` | Route sweep: every route for every role, access refusals | all 96 routes | **No errors** |
+| `routes.py` | Route sweep: every route for every role, access refusals | all 98 routes | **No errors** |
 | `flows.py` | End-to-end user flows | 30 | **30 passed, 0 failed** |
 | `edge.py` | Edge cases and validation | 39 | **39 passed, 0 failed** |
 | `images.py` | Images, branding, uploads | 46 | **46 passed, 0 failed** |
@@ -25,21 +25,18 @@ Every number below comes from a run that executed (`test/out/*.log`). Nothing is
 | `accept_cd.py` | Plans, care review, addresses, data centre, accounts, exports, notifications, updates | 54 | **54 passed, 0 failed** |
 | `accept_v11.py` | 0.11 audit fixes and enhancements | 119 | **119 passed, 0 failed** |
 | `accept_v12.py` | 0.12 — AU, ES, GR, CL, RP, QT, TM, AN, UP, DB, DC, PX, UX | 104 | **104 passed, 0 failed** |
-| `accept_v13.py` | **New**: 0.13 — PM 6, MP 7, CR 9 (incl. CR2b), FD 5, QI 12, QH 5, PH 4, EX 8, OB 1, MX 2, X 1 | 60 | **60 passed, 0 failed** |
-| **Total scripted checks** | | **777** + smoke + route sweep | **0 failures** |
+| `accept_v13.py` | 0.13 — PM, MP, CR, FD, QI, QH, PH, EX, OB, MX | 60 | **60 passed, 0 failed** |
+| `accept_v14.py` | **New**: 0.14 — DC 12, ST 10, AD 7, LC 6, VS 7, IM 11, UN 4, WA 10, RL 4, UX 4, SC 1, X 1 | 77 | **77 passed, 0 failed** |
+| **Total scripted checks** | | **854** + smoke + route sweep | **0 failures** |
 
-Baseline reproduced: the 14 suites of 0.12.0 (717 checks) still run on the 0.13.0 build — the previous suites now total 717 checks — and `accept_v13` adds 60.
+Baseline reproduced: the 15 suites of 0.13.0 (777 checks) still run on the 0.14.0 build — the previous suites now total 777 checks — and `accept_v14` adds 77.
 
-## Coverage of the §243 list — each area by its own test
-- Simple and advanced modes share state: PM3; presets cannot bypass scope: PM5; both modes keep search, groups, comparison and history: PM6.
-- Member profile actions: MP1, MP3, MP6, MP7; reading-plan detail: MP2; sensitive information protection: MP5, EX7.
-- Question import for all structured types: QI1–QI12; version comparison and restore: QH1–QH5.
-- Personal practice history: PH1–PH4.
-- Closed account balance preservation and obligations: accept_v12 CL1–CL4, accept_v11 FN16, accept_v13 CR7.
-- Team participation reward eligibility: accept_v12 TM4, TM5; result privacy: accept_v12 RP1–RP6.
-- Financial integrity: accept_v11 FN1–FN18, accept_v13 FD1, CR4; bulk onboarding: accept_v12 DB1–DB11, accept_v13 OB1.
-- Export integrity: EX1 (genuine XLSX), EX5 (filters, no truncation), EX7 (no secrets), EX8 (download + audit), QI10–QI11.
-- CRUD operations: CR1–CR7 (+ intentionally unavailable operations in `CRUD_MATRIX.md`).
+## Coverage of the 0.14 closure — each area by its own test
+- Approved decisions: D58 DC1–DC4 (+ accept_v12 CL1–CL4, accept_v11 FN16, accept_v13 CR7–CR8); D60 DC5–DC6; D61 DC7–DC8 (+ accept_v13 EX6); D62 DC9–DC10; D63 DC11–DC12.
+- Settings centre (§100): ST1–ST10. Addresses (§89): AD1–AD7. Locations and map feedback (§90): LC1–LC6. Visits (§91): VS1–VS7.
+- Bulk import of all record types, correction before import, assignment (§92–§94): IM1–IM11. Provisioning and username patterns (§95): UN1–UN4.
+- Invitations and distribution centre (§96–§97): WA1–WA10. Releases and update states (§87–§88): RL1–RL4. Native mobile patterns (§86): UX1–UX4. §101 scenarios: SC1.
+- Earlier coverage (unchanged): see the 0.13 report sections preserved in `test/logs-0.13.0/final.txt` and `ACCEPTANCE_60_MATRIX.md`.
 
 ## Test levels (kept separate)
 - **Domain logic / unit level, [LOGIC]**: real engine functions inside the built page (`window.__tokenAuthz`, `__tokenFin`, `__tokenOps`, `__tokenSC`, `__tokenQT`, `__tokenLive` …) or saved state.
@@ -61,12 +58,15 @@ python3 ux_shots.py ../docs/ux     # regenerates the mobile audit contact sheets
 ```
 
 ## Changes to older tests in this round
-No existing check was changed or removed in 0.13. Two app texts were adjusted so the established checks keep matching while the new behaviour applies: the profile's «دعوة جديدة للحساب» button avoids the word an edge-suite locator uses, and the after-close notice now says «النتيجة والإجابات الصح هتظهر للكل بعد القفل» (the daily default became «score after close»).
+No check was removed. Four expectations changed **only because the Product Owner approved new behaviour** in 0.14.0; each change keeps the original assertion and adds the new one:
+- `accept_v12` CL4 (D58): after closing with an open reconciliation the account first shows «الدخول مقفول — التسوية المالية مستنية»; the check then settles the reconciliation, runs «إغلاق نهائي» and still asserts the original «مقفول (الرصيد محفوظ)».
+- `accept_pa` P3–P4 (D60): family admins now open in «بسيط»; the fixture taps «متقدم» before editing an individual permission. The permission assertions are unchanged.
+- `accept_v12` QT6 (D62): an unreviewed complete-the-verse question used to be unsavable until the review box was ticked; it can now be saved only as a draft. The check keeps the approved-source warning and asserts the draft notice before review and its removal after review.
+- `accept_v13` PM6 and MX1 fixtures (D60): the saved mode is per user (`prefs.permModes`), so the fixture that forces a mode sets the per-user value as well.
 
 ## Defects found during this round and fixed
-- The member address card used a navigation-level permission check, so a class-scoped deny on `members.address` still showed the address (MP5) — now checked for the member's own context.
-- Closing an account with an open reconciliation or cash due did not mention them in the audit or the message; they are now recorded there and in the settlement summary (CR7). A first attempt that blocked closing in that case contradicted the approved 0.12 check CL3 and was reverted to the recorded behaviour.
-- A matching question with a malformed pair crashed the import validator instead of reporting the row (found by QI4).
+- The invitation centre assumed every invitation belongs to a member; a staff account's invitation (servant / family admin) would have broken the screen for the General Admin. Staff recipients are now supported (WA9).
+- The in-app requirements status table numbered the §84–101 rows from the restatement (84–86, 87–89 …); corrected to the original numbering.
 
 ## Not tested / not possible here
 Real multi-device synchronization, push notifications, maps, WhatsApp delivery, store/code-push updates, payments, server security and real-device rendering. All are deferred to production or to the PO's manual review.

@@ -74,7 +74,8 @@ export function compActions(cur: () => State, mut: (fn: (d: State) => Result) =>
     /* ----- question bank ----- */
     saveQuestion: (q: Question, reason = ''): Result => {
       const den = need('comp.manage'); if (den) return den
-      const issues = C.questionIssues(q); if (issues.length) return { ok: false, msg: issues[0] }
+      // D62 (approved): an unreviewed complete-the-verse question may be saved as a draft; it stays unusable until reviewed and its source approved
+      const issues = C.questionIssues(q).filter((m) => m !== QT.REVIEW_MSG); if (issues.length) return { ok: false, msg: issues[0] }
       return mut((d) => {
         const i = d.questions.findIndex((x) => x.id === q.id)
         if (i >= 0) {

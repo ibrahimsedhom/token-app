@@ -73,7 +73,10 @@ export function ReadingPanel({ m, onFollow }: { m: Member; onFollow: () => void 
 
 /** summary only: the questions themselves stay private to the member (§237) */
 export function PracticeSummary({ m }: { m: Member }) {
-  const { s } = useStore(); const P2 = SC.practiceStats(s, m.id)
+  const { s } = useStore()
+  // D63 (approved): staff see the summary only for members inside their own scope; the questions and answers stay private
+  if (s.role === 'member' ? s.userId !== m.id : !R.memberInScope(s, s.userId, m.id)) return null
+  const P2 = SC.practiceStats(s, m.id)
   return <Section title="التدريب الذاتي"><div className="card stack" style={{ gap: 4 }} aria-label="ملخص التدريب">
     {P2.total ? <><span className="small">{P2.sessions.length} جلسة — {P2.total} سؤال — آخر تدريب {P2.sessions[0].at.slice(0, 10)}</span><span className="tiny">مواضيع: {P2.topics.map((x) => x.topic).join('، ')}</span></> : <span className="tiny mute">مفيش تدريب لسه.</span>}
     <span className="tiny mute">ملخص بس — الأسئلة والإجابات خاصة بالمخدوم. مفيش توكن ولا ترتيب.</span>

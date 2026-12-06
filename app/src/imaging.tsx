@@ -87,6 +87,7 @@ export function SlotPreview({ refId, shape, name, hue, size = 120 }: { refId?: s
   return url ? <img src={url} alt="" className={'slot-prev ' + shape} style={{ width: w, height: h }} /> : <div className={'slot-prev empty ' + shape} style={{ width: w, height: h }}><ImagePlus size={26} /><span className="tiny">مفيش صورة</span></div>
 }
 
+const DEVICE_PERM: { camera?: 'granted' | 'denied'; gallery?: 'granted' | 'denied' } = {}
 /** full image manager for one target: upload / crop / replace / remove / restore default, with permissions */
 export function ImageManager({ imgKey, name, hue, onClose }: { imgKey: string; name?: string; hue?: number; onClose?: () => void }) {
   const st = useStore(); const { s } = st; const media = useMedia(); const ui = useUI()
@@ -95,7 +96,10 @@ export function ImageManager({ imgKey, name, hue, onClose }: { imgKey: string; n
   const [crop, setCrop] = useState<{ src: string; png: boolean; bytes: number } | null>(null)
   const [err, setErr] = useState(''); const [consent, setConsent] = useState(false); const [report, setReport] = useState('')
   const [prog, setProg] = useState<{ p: number; t: string } | null>(null); const [saving, setSaving] = useState(false)
-  const inp = useRef<HTMLInputElement>(null)
+  const inp = useRef<HTMLInputElement>(null); const cam = useRef<HTMLInputElement>(null)
+  // §86 camera / gallery permission experience (simulated device prompt; remembered for this session)
+  const [ask, setAsk] = useState<null | 'choose' | 'camera' | 'gallery'>(null); const [, force] = useState(0)
+  const openSrc = (k: 'camera' | 'gallery') => { if (DEVICE_PERM[k] === 'granted') { setAsk(null); (k === 'camera' ? cam : inp).current?.click() } else setAsk(k) }
   const needConsent = imgKey.startsWith('member:') && s.config.privacy.guardianConsent && s.userId !== imgKey.slice(7)
   const pick = async (f?: File) => { setErr(''); setReport(''); if (!f) return; if (needConsent && !consent) { setErr('أكّد موافقة ولي الأمر الأول'); return } try { setProg({ p: 2, t: 'بنقرا الصورة' }); const r = await readImage(f, shape, (p, t) => setProg({ p, t })); await wait(180); setCrop({ src: r.src, png: r.png, bytes: r.bytes }) } catch (e) { setErr((e as Error).message); sound.play('error') } finally { setProg(null) } }
   const apply = (ref: string | null | 'default') => {
@@ -117,11 +121,17 @@ export function ImageManager({ imgKey, name, hue, onClose }: { imgKey: string; n
   return (
     <div className="stack">
       <input ref={inp} type="file" accept={TYPES.join(',')} hidden data-testid="img-input" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+      <input ref={cam} type="file" accept="image/*" capture="environment" hidden data-testid="img-camera" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
       <div className="slot-wrap"><SlotPreview refId={cur} shape={shape} name={name} hue={hue} /></div>
       {report && <div className="tiny" style={{ textAlign: 'center', color: 'var(--ok)' }} role="status">{report}</div>}
       {err && <div role="alert"><Warn tone="err">{err}</Warn></div>}
       {needConsent && <label className="row small card flat" style={{ gap: 8, padding: 10 }}><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> ولي الأمر موافق على رفع صورة المخدوم</label>}
-      <button className="btn pri" onClick={() => inp.current?.click()}><ImagePlus size={18} /> {cur ? 'تغيير الصورة' : 'رفع صورة'}</button>
+      <button className="btn pri" onClick={() => setAsk(ask ? null : 'choose')}><ImagePlus size={18} /> {cur ? 'تغيير الصورة' : 'رفع صورة'}</button>
+      {ask === 'choose' && <div className="row" style={{ gap: 8 }} aria-label="مصدر الصورة"><button className="btn sm sec grow" onClick={() => openSrc('camera')}>صوّر بالكاميرا</button><button className="btn sm sec grow" onClick={() => openSrc('gallery')}>اختار من المعرض</button></div>}
+      {(ask === 'camera' || ask === 'gallery') && (DEVICE_PERM[ask] === 'denied'
+        ? <Warn>{ask === 'camera' ? 'إذن الكاميرا مرفوض' : 'إذن الصور مرفوض'}. فعّله من إعدادات الجهاز{ask === 'camera' ? '، أو اختار صورة من المعرض' : ''}. <button className="chip" onClick={() => { DEVICE_PERM[ask] = undefined; force((n) => n + 1) }}>أعد المحاولة</button></Warn>
+        : <div className="card stack" role="dialog" aria-label={ask === 'camera' ? 'طلب إذن الكاميرا' : 'طلب إذن الصور'}><b className="small">«توكن» عايز يوصل {ask === 'camera' ? 'للكاميرا' : 'لصورك'} علشان ترفع الصورة</b><span className="tiny mute">محاكاة لنافذة الإذن في الجهاز — الصورة بتفضل على الجهاز ده</span>
+          <div className="row" style={{ gap: 6 }}><button className="btn sm pri" onClick={() => { DEVICE_PERM[ask] = 'granted'; const k = ask; setAsk(null); (k === 'camera' ? cam : inp).current?.click() }}>اسمح</button><button className="btn sm sec" onClick={() => { DEVICE_PERM[ask] = 'denied'; force((n) => n + 1) }}>ارفض</button></div></div>)}
       <div className="row wrap" style={{ gap: 8 }}>
         {cur && <button className="btn sm sec grow" onClick={() => { const u = media.resolve(cur); if (u) setCrop({ src: u, png: false, bytes: u.startsWith('data:image/svg') ? u.length : dataBytes(u) }) }}><Crop size={15} /> قص وتحريك</button>}
         {cur && <button className="btn sm ghost grow" onClick={() => ui.confirm({ title: 'تشيل الصورة؟', body: shape === 'avatar' ? 'هيظهر مكانها الحروف الأولى من الاسم.' : 'هيظهر مكانها شكل فاضي.', ok: 'إزالة', danger: true, onOk: () => apply(null) })}><Trash2 size={15} /> إزالة</button>}

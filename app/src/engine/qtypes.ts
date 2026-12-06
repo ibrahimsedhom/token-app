@@ -20,6 +20,14 @@ export const CHOICE_TYPES: QType[] = ['single', 'multi', 'tf', 'audio', 'poll']
 export const isScored = (q: Pick<Question, 'type'>) => q.type !== 'poll'
 /** placeholder approved-source registry for the demo — no Bible text is included */
 export const REVIEW_MSG = 'سؤال الآية محتاج مراجعة بشرية قبل الاستخدام'
+/** D62: a verse question that is not yet usable (no human review or no approved source) is a draft */
+export function verseDraftReasons(q: Question, sources: BibleSource[] = DEMO_SOURCES): string[] {
+  if (q.type !== 'verse') return []
+  const out: string[] = []
+  if (!q.verse?.reviewedBy) out.push('الإجابات لسه ما اتراجعتش')
+  if (!sources.find((x) => x.id === q.verse?.sourceId)?.approved) out.push('المصدر لسه مش معتمد')
+  return out
+}
 export const DEMO_SOURCES: BibleSource[] = [
   { id: 'src-demo', name: 'مصدر تجريبي (مكان الترجمة المعتمدة)', approved: false, note: 'لازم الكنيسة تعتمد ترجمة أو نص مرخّص قبل الإنتاج' },
   /** §234: suggested by the PO, NOT approved — no Bible text is stored in the prototype */
@@ -107,4 +115,4 @@ export function shuffleFor<T extends { id: string }>(xs: T[], seed: string): T[]
   if (out.length > 1 && out.every((x, i) => x.id === xs[i].id)) out.push(out.shift()!)
   return out
 }
-;(globalThis as unknown as { __tokenQT: unknown }).__tokenQT = { isRight, typeIssues, publishIssues, isScored, modelAnswer, shuffleFor }
+;(globalThis as unknown as { __tokenQT: unknown }).__tokenQT = { isRight, typeIssues, publishIssues, isScored, modelAnswer, shuffleFor, verseDraftReasons, REVIEW_MSG }

@@ -62,6 +62,8 @@ async def main():
         pick = await hook("(()=>{const a=P.effective(s,'a1',today), m=P.effective(s,'s4a',today);const f=a.find(e=>e.on&&!e.protected&&!m.find(x=>x.perm===e.perm).on&&!P.overrideBlock(s,'a1','s4a',e.perm,'allow','fe'));return f&&[f.perm,f.label]})()")
         check(bool(pick), 'P3 [LOGIC] found a permission the family admin may delegate')
         await go('k-perms--s4a', 1000)
+        # 0.14 — PO decision D60: family admins open in «بسيط» by default; individual permissions are edited in «متقدم»
+        await pg.get_by_role('button', name='متقدم', exact=True).click(); await pg.wait_for_timeout(400)
         await pg.get_by_role('button', name='صلاحية '+pick[1]).click(); await pg.wait_for_timeout(300)
         await pg.get_by_role('button', name='سماح', exact=True).last.click(); await pg.wait_for_timeout(200)
         pv = await body()

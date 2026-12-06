@@ -252,17 +252,39 @@ export function accountActions({ cur, mut, genUser, notify, audit }: H) {
       if (settlement !== 'retain') return { ok: false, msg: 'سياسة التسوية الوحيدة المتاحة دلوقتي: الاحتفاظ بالرصيد مسجّل لحد قرار صاحب المنتج' }
       if (note.trim().length < 3) return { ok: false, msg: 'اكتب ملاحظة ملخص التسوية' }
       if (snap.openBookings || snap.pendingWithdrawals || snap.reserved) return { ok: false, msg: `فيه التزامات مفتوحة: ${snap.openBookings} حجز، ${snap.pendingWithdrawals} سحب، ${snap.reserved} توكن محجوزة — اقفلها الأول` }
-      // open reconciliations and cash still due are not bypassed silently: they stay open, recorded in the settlement summary and the audit (§222)
+      // D58 (approved): account access and final financial closure are separate. With open reconciliations or cash still due,
+      // the account's access closes now and the request stays «settlement pending»; personal data is anonymized only at final closure.
+      const owed = [snap.reconcileOpen ? `تسوية مفتوحة ${snap.reconcileOpen} توكن` : '', snap.cashDue ? `كاش مستحق ${snap.cashDue} ج` : ''].filter(Boolean).join('، ')
+      return mut((d) => {
+        const y = d.deletions.find((z) => z.id === id)!; const m = d.members.find((z) => z.id === y.memberId)!
+        for (const o of d.invites) if (o.memberId === m.id && live(o)) o.status = 'revoked'
+        for (const dv of d.devices) if (dv.userId === m.id) dv.loggedOut = true
+        y.snapshot = snap; y.settlement = 'retain'; y.settlementNote = note.trim()
+        if (owed) {
+          m.active = false; y.status = 'settling'; y.accessClosedAt = nowISO()
+          audit(d, 'قفل دخول حساب — التسوية المالية مستنية', `${m.name} — الرصيد ${snap.available} توكن محفوظ — التزامات فضلت مفتوحة ومتسجلة: ${owed}`, true)
+          return { ok: true, msg: `الدخول اتقفل والحساب في «التسوية المالية مستنية». الرصيد (${snap.available}) محفوظ. التزامات فضلت مفتوحة: ${owed}. الإغلاق النهائي بعد التسوية.` }
+        }
+        const tag = 'حساب مغلق ' + m.id.slice(-4)
+        Object.assign(m, { name: tag, username: '', password: '', phone: undefined, guardianName: undefined, guardianPhone: undefined, address: undefined, addr: undefined, photo: undefined, active: false })
+        y.status = 'closed'
+        audit(d, 'قفل حساب وإخفاء البيانات', `${tag} — الرصيد ${snap.available} توكن محفوظ في الدفتر لحد سياسة التسوية`, true)
+        return { ok: true, msg: `الحساب اتقفل والبيانات الشخصية اتخفت. الرصيد (${snap.available}) محفوظ ومش متلغي.` }
+      })
+    },
+    /** D58: final closure once every obligation is settled — anonymizes personal data; the ledger and balance stay */
+    finalizeClosure: (id: string, note = ''): Result => {
+      const st = cur(); const x = st.deletions.find((y) => y.id === id); if (!x || x.status !== 'settling') return { ok: false, msg: 'الإغلاق النهائي للحسابات اللي تسويتها مستنية بس' }
+      const b = accountBlock(st, st.userId, x.memberId, 'accounts.delete.review'); if (b) return { ok: false, msg: b }
+      const snap = deletionSnapshot(st, x.memberId)
+      if (snap.reconcileOpen || snap.cashDue || snap.openBookings || snap.pendingWithdrawals || snap.reserved) return { ok: false, msg: `لسه فيه التزامات: ${snap.reconcileOpen} تسوية، ${snap.cashDue} ج كاش، ${snap.openBookings} حجز — سوّيها الأول` }
       return mut((d) => {
         const y = d.deletions.find((z) => z.id === id)!; const m = d.members.find((z) => z.id === y.memberId)!
         const tag = 'حساب مغلق ' + m.id.slice(-4)
-        Object.assign(m, { name: tag, username: '', password: '', phone: undefined, guardianName: undefined, guardianPhone: undefined, address: undefined, addr: undefined, photo: undefined, active: false, suspended: true })
-        for (const o of d.invites) if (o.memberId === m.id && live(o)) o.status = 'revoked'
-        for (const dv of d.devices) if (dv.userId === m.id) dv.loggedOut = true
-        y.status = 'closed'; y.snapshot = snap; y.settlement = 'retain'; y.settlementNote = note.trim()
-        const owed = [snap.reconcileOpen ? `تسوية مفتوحة ${snap.reconcileOpen} توكن` : '', snap.cashDue ? `كاش مستحق ${snap.cashDue} ج` : ''].filter(Boolean).join('، ')
-        audit(d, 'قفل حساب وإخفاء البيانات', `${tag} — الرصيد ${snap.available} توكن محفوظ في الدفتر لحد سياسة التسوية${owed ? ' — التزامات فضلت مفتوحة ومتسجلة: ' + owed : ''}`, true)
-        return { ok: true, msg: `الحساب اتقفل والبيانات الشخصية اتخفت. الرصيد (${snap.available}) محفوظ ومش متلغي.${owed ? ' التزامات فضلت مفتوحة: ' + owed : ''}` }
+        Object.assign(m, { name: tag, username: '', password: '', phone: undefined, guardianName: undefined, guardianPhone: undefined, address: undefined, addr: undefined, photo: undefined, active: false })
+        y.status = 'closed'; y.snapshot = snap; if (note.trim()) y.settlementNote = (y.settlementNote ? y.settlementNote + ' — ' : '') + note.trim()
+        audit(d, 'إغلاق نهائي بعد التسوية', `${tag} — الرصيد ${snap.available} توكن محفوظ في الدفتر`, true)
+        return { ok: true, msg: 'التسوية خلصت والحساب اتقفل نهائيًا. الرصيد والدفتر محفوظين.' }
       })
     },
     saveSecurity: (p: Partial<ReturnType<typeof secOf>>): Result => {

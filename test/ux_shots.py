@@ -6,7 +6,8 @@ from PIL import Image, ImageDraw, ImageFont
 from conf import BUILD_URL, CHROME, OUT_DIR
 KEY = 'token-demo-v10'
 SHOTS = [('general', 'k-perms--s4a'), ('general', 'k-export'), ('general', 'k-decisions'), ('mariam', 's-member--C4'),
-         ('peter', 'c-bank'), ('member', 'm-practice'), ('member', 'm-practice-history'), ('general', 'x-states')]
+         ('peter', 'c-bank'), ('member', 'm-practice'), ('member', 'm-practice-history'), ('general', 'x-states'),
+         ('general', 'k-settings'), ('general', 'k-locations'), ('general', 'k-invites'), ('general', 'k-data'), ('mariam', 'k-visit--mar'), ('mariam', 'x-address')]
 CONFIGS = [('portrait-360-light', 360, 780, 'light', 1), ('portrait-390-dark', 390, 844, 'dark', 1),
            ('landscape-844x390', 844, 390, 'light', 1), ('large-text-390-zoom125', 390, 844, 'light', 1.25)]
 OUT = pathlib.Path(OUT_DIR) / 'ux'; DOCS = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else OUT

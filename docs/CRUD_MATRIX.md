@@ -1,4 +1,4 @@
-# CRUD Matrix — TOKEN 0.13.0 (prototype, entity-by-entity audit §227)
+# CRUD Matrix — TOKEN 0.14.0 (prototype, entity-by-entity audit §227, extended for §101)
 
 Legend: ✓ implemented · ◐ partial (see notes) · — not applicable by design · ✗ gap.
 "Archive" means a status change that hides the record but keeps it (deactivate, close, revoke, cancel).
@@ -57,6 +57,19 @@ Financial and historical records are **never hard-deleted**. Corrections are new
 | Reopen an attendance session after 48 hours | Late fixes use attendance corrections with approval routing |
 | Reopen an event whose date has passed | Bookings for past events are not reopened |
 | Restore a question version saved before 0.13 | Those history entries kept only text and type, not the full question |
+
+## Added in 0.14.0 (original §89–§100)
+
+| Entity | Create | List | View | Search | Filter | Edit | Archive | Restore | Delete policy | Permission(s) | Dependency validation | Audit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Member structured address (country, postal code added) | ✓ | — | ✓ | — | — | ✓ | — | — | Removal allowed (optional data) | member self; staff with `members.address` in scope; «who sees addresses» setting | required fields from settings; postal code 5 digits; coordinates inside the demo area | ✓ sensitive |
+| Servant structured address | ✓ | — | ✓ | — | — | ✓ | — | — | Removal allowed | the servant himself; General Admin | same as members | ✓ sensitive |
+| Organisational location (church, family meeting place, event venue / trip destination) | ✓ | ✓ (`k-locations`) | ✓ | ✓ (picker search) | — | ✓ | — | — | Removal allowed | church: General Admin; family: its admin (`org.manage`); event: `events.manage` | label required; text or coordinates; demo area | ✓ |
+| Pastoral visit plan | ✓ | ✓ (per member) | ✓ | — | status | outcome / next follow-up | cancel (reason required) | — | Never deleted; outcome also written as a follow-up | staff with address access in scope | date today or later; next follow-up after the visit | ✓ (+ navigation access audited) |
+| WhatsApp consent (per member) | ✓ | filter | ✓ | — | consent filter | ✓ | — | — | Recorded value replaced; history in audit | `accounts.bulk.invite` in scope | source note required | ✓ |
+| Operational settings (§100) | — | ✓ | ✓ | — | section | ✓ | — | reset to default | — | view: `rules.configure`; save/reset: General Admin | per-setting validation | ✓ |
+| Release of kind «backend configuration» | ✓ | ✓ | ✓ | — | — | status | rolled back | — | Never deleted | `releases.manage` | version x.y.z | ✓ |
+| Organisational import run (servants, families, classes, assignments) | ✓ | last run | ✓ | — | — | rows corrected before import | — | — | Import history kept | `data.import` + `users.manage` / `org.manage`; families: General Admin | store re-validates scope, families, classes, phones, dates, cross-family | ✓ |
 
 ## Remaining partial items
 

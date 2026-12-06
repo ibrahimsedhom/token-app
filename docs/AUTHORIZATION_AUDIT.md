@@ -1,4 +1,4 @@
-# Authorization Audit — TOKEN 0.13.0 (§201–202, §224–225)
+# Authorization Audit — TOKEN 0.14.0 (§201–202, §224–225, original §89–§100)
 
 Scope: the central authorization engine (`app/src/engine/authz.ts`) and every store action that changes a resource. The prototype is browser-local, so this audit is about the **rules** the production backend must reproduce. It is not a penetration test of a server.
 
@@ -77,3 +77,18 @@ Defined in `app/src/engine/perm.ts` and applied in `screens/roles.tsx` / `store-
 - **Member profile**: every section checks the permission for *this member's* context. Found and fixed while testing: the address card used the navigation-level check («allowed anywhere?»), so a class-scoped deny on `members.address` still showed the address. It now checks `members.address` for the member and fails closed (MP5).
 - **New mutations** (reopen session, reopen event, restore exception, edit follow-up, restore question version, plan reminder, practice recording) each check scope and permission for the resource and are audited; the negative cases are tested (CR1–CR3, MP4, MP6, QH5, PH4).
 - **Exports**: the technical JSON format is limited to the data-migration permission; sensitive fields still need `export.sensitive`; no dataset contains passwords, hashes or activation secrets (EX6, EX7).
+
+## 0.14.0 additions
+
+| Action | Check | Refused case tested |
+|---|---|---|
+| Save / reset operational settings (`saveOps`, `resetOps`) | General Admin **and** `rules.configure` | family admin (accept_v14 ST8) |
+| Member address save / remove | member self, or staff in scope with `members.address`; the «who sees addresses» setting can limit it to family admins | servant when family-admin-only (AD7) |
+| Servant address | the servant himself or the General Admin | — |
+| Organisational location (`saveLoc`) | church: General Admin; family: `org.manage` within the family; event: `events.manage` | family admin on the church (LC5) |
+| Visits (`scheduleVisit`, `completeVisit`, `cancelVisit`, `logLocationAccess`) | staff with address access to that member | servant of another family (VS7) |
+| WhatsApp consent (`setWaConsent`) | `accounts.bulk.invite` for that member | — |
+| Organisational import (`importOrg`) | `data.import` + `users.manage` (servants) / `org.manage` (classes, assignments) / General Admin (families); every row re-validated against scope in the store | family admin creating families or importing into another family (IM8) |
+| Technical JSON export (D61) | `data.import` **and** `export.data`; no General-Admin bypass | General Admin with `data.import` denied (DC7) |
+| Practice summary (D63) | rendered only for members inside the viewer's scope | servant of another family (DC12) |
+| Template editing | General Admin when «قوالب الرسائل» is on (default) | family admin (WA10) |

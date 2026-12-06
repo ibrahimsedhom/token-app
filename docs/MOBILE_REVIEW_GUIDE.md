@@ -1,4 +1,4 @@
-# Mobile Review Guide — TOKEN 0.13.0
+# Mobile Review Guide — TOKEN 0.14.0
 
 This guide is for the Product Owner reviewing the prototype on a phone. It's a review aid, not an approval.
 
@@ -63,6 +63,24 @@ Automated screenshots of the new screens in four configurations (360 light, 390 
 | 26 | As a member: «تدريب ومراجعة» → answer two → «سجل تدريبي» | Your own sessions, topics and questions to revise — no tokens, no ranking |
 | 27 | «التصدير» → «Excel (.xlsx)» | A real Excel file; «طباعة / PDF من المتصفح» is clearly the browser's print, not a generated PDF |
 
+## New in 0.14.0 — final design review (15 minutes)
+
+| # | Where | What you should see |
+|---|---|---|
+| 28 | As General Admin: «المزيد» → «إعدادات التشغيل والبيانات» | Ten sections; each value has a description, default, preview; save asks first; «إلغاء» and «رجوع للافتراضي»; a history at the bottom |
+| 29 | As مارينا: «عنواني» → «ضيف عنوان» | Country, governorate/district suggestions, postal code; save without the map works; «شيل العنوان» asks first |
+| 30 | As General Admin: «المزيد» → «المواقع» → a family → «حدد المكان» | Search with suggestions, «العنوان ده مش موجود», invalid link, GPS off, map loading error with retry, offline; coordinates and nearest place |
+| 31 | As مريم: a member's profile → «زيارة رعوية» | Call buttons, «حدد الزيارة», then «سجّل النتيجة» with the next follow-up; history; opening navigation is recorded |
+| 32 | «مركز إدارة البيانات» → «نوع السجلات» → «الخدام» | Source → mapping → review with total/valid/new/existing/duplicate/needs-correction; «صحّح السطر» before importing |
+| 33 | «إدارة الحسابات» → «تجهيز بالجملة» | Username preview in the configured pattern; existing active accounts are not recreated |
+| 34 | «مركز إرسال الدعوات» | Account status and invitation status side by side; filters (consent, valid WhatsApp number…); choose member or guardian; preview and confirm; progress bar; «وصلت/اتقرت» only in production |
+| 35 | «إدارة إصدارات التطبيق» (technical permission) | Android/iOS current releases, latest and minimum supported versions, four release kinds incl. «إعدادات السيرفر» |
+| 36 | «تحديث التطبيق» → «محاكاة: من غير نت», then download and restart | Offline check message; «محتاج إعادة تشغيل»; «التحديث اتطبق بنجاح» |
+| 37 | Any list: pull down from the top | «اسحب للتحديث» → «بنحدّث…» |
+| 38 | Change a photo → «صوّر بالكاميرا» → «ارفض» | Clear denied message with guidance; «اختار من المعرض» as an alternative |
+| 39 | On a tablet | Wider content column; nothing stretched or cut |
+| 40 | «مركز السيناريوهات» → «مراجعة التصميم §101» | 30 scenarios, each opens the right screen as the right account |
+
 ## Real-device review checklist (Android and iPhone)
 
 Automated browser checks are **not** a device test. Nothing below has been done on a physical phone yet. Tick each item on one recent Android phone (Chrome) and one iPhone (Safari), portrait and landscape.
@@ -86,6 +104,12 @@ Automated browser checks are **not** a device test. Nothing below has been done 
 | 15 | Unsaved changes | Leaving a half-filled form warns first; updates wait | ☐ | ☐ |
 | 16 | Sound | Success/error sounds play; silent mode and the in-app switch mute them | ☐ | ☐ |
 | 17 | Branding | Church colours and the TOKEN identity look right on the real screen | ☐ | ☐ |
+| 18 | Location permission | «موقعي الحالي»: allow once, deny, GPS off — each shows a clear state; nothing tracks in the background | ☐ | ☐ |
+| 19 | Camera and gallery | Photo change asks for camera/gallery permission; denying shows guidance | ☐ | ☐ |
+| 20 | Pull to refresh | Pulling at the top of a screen shows the indicator and refreshes | ☐ | ☐ |
+| 21 | Tablet | A tablet shows the wider layout without sideways scrolling | ☐ | ☐ |
+| 22 | Links out | «افتح في الخرائط» and «مشاركة واتساب» open the phone's maps / WhatsApp apps | ☐ | ☐ |
+| 23 | Notifications | Permission prompt, lock-screen preview without private details, tapping opens the right screen | ☐ | ☐ |
 
 Record the phone model, OS version and any screenshot of a problem next to the item.
 

@@ -18,11 +18,11 @@ export interface ClassRoom { id: string; name: string; short: string; gender: 'm
 export type ImgRef = string | undefined
 /** Church → Family/Service (one entity, called «خدمة» in the UI) → Classes */
 export interface Org {
-  church: { name: string; place: string; logo?: ImgRef; cover?: ImgRef }
+  church: { name: string; place: string; logo?: ImgRef; cover?: ImgRef; /** §90 church location (fictional coordinates in the prototype) */ loc?: Loc }
   families: Family[]
 }
 /** الأسرة / الخدمة — one organizational entity between the church and its classes */
-export interface Family { id: string; name: string; logo?: ImgRef; cover?: ImgRef; adminIds: string[]; archived?: boolean; overrides?: FamilyOverrides; structure?: Partial<FamilyStructure>; coordinatorId?: string }
+export interface Family { id: string; name: string; logo?: ImgRef; cover?: ImgRef; adminIds: string[]; archived?: boolean; overrides?: FamilyOverrides; structure?: Partial<FamilyStructure>; coordinatorId?: string; /** §90 family meeting location */ loc?: Loc }
 /** per-family administrative structure (A: classes + class admins, B: classes only, C: no classes, D: + servants coordinator) */
 export interface FamilyStructure {
   useClasses: boolean; classAdmins: boolean; coordinator: boolean; multiAssign: boolean
@@ -50,6 +50,8 @@ export interface Member {
   weeks: number[]
   bibleWeek: number
   photo?: ImgRef; photoConsent?: boolean; shareFollowups?: boolean
+  /** §97 (0.14): guardian/member consent to receive WhatsApp invitations (fictional in the prototype) */ waConsent?: boolean
+  /** §89 address of a servant/staff member is on Staff.addr */
   deletionRequested?: boolean
   username: string; password: string; mustChange: boolean; active: boolean
   suspended?: boolean; lastLoginAt?: string
@@ -58,7 +60,7 @@ export interface Member {
   /** code from the existing church database (data migration) */ legacyCode?: string
 }
 
-export interface Staff { id: string; name: string; role: Exclude<Role, 'member'>; /** extra responsibilities granted by an admin, e.g. competitions */ resp?: Resp[]; /** individual permission overrides */ overrides?: PermOverride[]; roleAssignments?: RoleAssignment[]; suspended?: boolean; lastLoginAt?: string; /** active class context (servants) */ classId?: string; assignments?: Assignment[]; hue: number; photo?: ImgRef; /** General Service Admin (church-wide); other admins are Family Admins */ general?: boolean; familyId?: string; username: string; password: string; mustChange: boolean; active: boolean; phone?: string; /** explicit authorization to approve money (servants only; admins always can) */ finance?: boolean }
+export interface Staff { id: string; name: string; role: Exclude<Role, 'member'>; /** §89 (0.14) servant's own structured address */ addr?: Address; /** extra responsibilities granted by an admin, e.g. competitions */ resp?: Resp[]; /** individual permission overrides */ overrides?: PermOverride[]; roleAssignments?: RoleAssignment[]; suspended?: boolean; lastLoginAt?: string; /** active class context (servants) */ classId?: string; assignments?: Assignment[]; hue: number; photo?: ImgRef; /** General Service Admin (church-wide); other admins are Family Admins */ general?: boolean; familyId?: string; username: string; password: string; mustChange: boolean; active: boolean; phone?: string; /** explicit authorization to approve money (servants only; admins always can) */ finance?: boolean }
 export interface Collector { primary: string; backup: string }
 export type TemplateKey = 'invite' | 'bookingPending' | 'bookingApproved' | 'bookingRejected' | 'paymentVerified' | 'paymentRejected' | 'reminder' | 'expired'
 export interface ClassRoomExt { active?: boolean }
@@ -105,7 +107,7 @@ export interface Withdrawal {
 export interface RefundStep { daysBefore: number; refundPct: number }
 
 export interface EventItem {
-  id: string; type: EventType; title: string; desc: string; place: string
+  id: string; type: EventType; title: string; desc: string; place: string; /** §90 venue / trip destination */ loc?: Loc
   date: string; endDate?: string; price: number; capacity: number; deadline: string; opensAt?: string
   minPct: number; refund: RefundStep[]; payDays: number; priority: Priority
   cond: { on: boolean; pct: number; period: Period; customWeeks: number; criteria: { vespers: boolean; meeting: boolean; liturgy: boolean }; exceptions: { memberId: string; reason: string }[] }
@@ -160,6 +162,7 @@ export interface Config {
   /** approved Bible text sources for complete-the-verse questions (§208) — the demo ships only a placeholder */ bibleSources?: BibleSource[]
   security?: { activationHours: number; resetMinutes: number; revokeSessionsOnReset: boolean; maxResetPerHour: number; backupAdminId?: string; emergencyDrill?: string }
   inviteTemplates?: { id: string; label: string; text: string }[]
+  /** §100 settings centre (0.14) */ ops?: Partial<import('./engine/opsset').OpsSettings>
   customResp?: CustomResp[]
   exc?: Partial<ExcConfig>
   comp?: Partial<CompConfig>
@@ -197,7 +200,7 @@ export interface Config {
   privacy: { memberSelfPhoto: boolean; servantMemberPhoto: boolean; guardianConsent: boolean }
 }
 
-export interface Prefs { theme: 'light' | 'dark' | 'system'; notify: Record<string, boolean>; onboarded: boolean; loggedIn: boolean; /** simulated 'in the middle of something' (payment, attendance, unsaved form) used by the update flow */ busy?: string; /** permissions centre view (§225); both modes edit the same overrides */ permMode?: 'simple' | 'advanced' }
+export interface Prefs { theme: 'light' | 'dark' | 'system'; notify: Record<string, boolean>; onboarded: boolean; loggedIn: boolean; /** simulated 'in the middle of something' (payment, attendance, unsaved form) used by the update flow */ busy?: string; /** permissions centre view (§225); both modes edit the same overrides */ permMode?: 'simple' | 'advanced'; /** D60: remembered per user */ permModes?: Record<string, 'simple' | 'advanced'> }
 
 export interface State {
   version: number
@@ -217,6 +220,7 @@ export interface State {
   /** demo responses in the Product Owner decision centre (§218) — never a final sign-off */
   /** private Smart Practice history (§237): never rewarded, never ranked; visible to the member and, as a summary, to their class staff */
   practice?: PracticeEntry[]
+  /** §91 (0.14) */ visits?: VisitPlan[]
   poDecisions?: Record<string, { choice: 'approve' | 'reject' | 'modify'; note: string; by: string; at: string }[]>
   awards: Award[]
   /** offline scans: pending → synced; transient failures stay for retry; suspicious items wait for manual review (never auto-accepted) */
@@ -358,25 +362,30 @@ export interface PracticeEntry { id: string; memberId: string; qid: string; at: 
 export interface PlanProgress { planId: string; itemId: string; memberId: string; at: string; answer?: string[]; correct?: boolean; txId?: string; tokens: number }
 
 /* ===== structured addresses ===== */
+/** a saved location for an organisational entity (church, family meeting place, event venue / trip destination) */
+export interface Loc { label: string; line?: string; lat?: number; lng?: number; placeId?: string; mapsLink?: string; source?: 'search' | 'pin' | 'current' | 'link' | 'manual'; updatedBy?: string; updatedAt?: string }
+/** §91 pastoral visit: planned by an authorized servant; the outcome is recorded by a person — no tracking */
+export interface VisitPlan { id: string; memberId: string; by: string; at: string; date: string; purpose: string; status: 'scheduled' | 'done' | 'cancelled'; outcome?: string; nextFollowUp?: string; doneAt?: string; cancelWhy?: string }
 export interface Address {
+  /** §89 (0.14) */ country?: string; postal?: string
   governorate: string; city: string; district: string; street: string; building?: string; floor?: string; apartment?: string; landmark?: string; notes?: string
   lat?: number; lng?: number; placeId?: string; mapsLink?: string; source?: 'search' | 'pin' | 'current' | 'link' | 'manual'; updatedBy?: string; updatedAt?: string
 }
 
 /* ===== accounts, invitations, data migration ===== */
-export interface Invite { id: string; /** account id (member or staff) */ memberId: string; /** activation = first password, reset = password recovery */ purpose?: 'activation' | 'reset'; token: string; createdAt: string; expiresAt: string; usedAt?: string; status: 'created' | 'sent' | 'failed' | 'activated' | 'expired' | 'revoked'; attempts: number; lastError?: string; by: string; template?: string }
+export interface Invite { id: string; /** account id (member or staff) */ memberId: string; /** activation = first password, reset = password recovery */ purpose?: 'activation' | 'reset'; token: string; createdAt: string; expiresAt: string; usedAt?: string; status: 'created' | 'sent' | 'failed' | 'activated' | 'expired' | 'revoked'; attempts: number; lastError?: string; by: string; template?: string; /** §96 (0.14) */ recipient?: 'member' | 'guardian' | 'staff'; lastSentAt?: string }
 export interface ImportRun { id: string; at: string; by: string; source: string; total: number; created: number; updated: number; skipped: number; errors: { row: number; name: string; msg: string }[]; failedRows: Record<string, string>[] }
 /* ===== notifications & devices ===== */
 export type NotifCat = 'tokens' | 'bookings' | 'payments' | 'competitions' | 'live' | 'plans' | 'followups' | 'approvals' | 'system' | 'updates'
 export interface Device { id: string; userId: string; name: string; platform: 'android' | 'ios' | 'web'; permission: 'default' | 'granted' | 'denied'; registeredAt: string; lastSeen: string; current?: boolean; loggedOut?: boolean }
 export interface NotifPrefs { cats: Partial<Record<NotifCat, boolean>>; sound: boolean; preview: 'full' | 'hidden' }
 /* ===== app updates (Shorebird-style patches + store releases) ===== */
-export interface Release { id: string; version: string; kind: 'patch' | 'store'; notes: string; mandatory: boolean; minVersion?: string; platform?: 'android' | 'ios' | 'both'; build?: number; env?: 'staging' | 'production'; urgency?: 'security' | 'feature' | 'ui'; status: 'draft' | 'rolling' | 'released' | 'rolled_back'; rollout: number; at: string; by: string }
-export interface ClientState { version: string; patch: number; update: { state: 'idle' | 'checking' | 'none' | 'available' | 'downloading' | 'ready' | 'failed' | 'store_required' | 'deferred'; progress: number; releaseId?: string; error?: string; deferredWhy?: string; urgent?: boolean; skipped?: string } }
+export interface Release { id: string; version: string; kind: 'patch' | 'store' | 'config'; notes: string; mandatory: boolean; minVersion?: string; platform?: 'android' | 'ios' | 'both'; build?: number; env?: 'staging' | 'production'; urgency?: 'security' | 'feature' | 'ui'; status: 'draft' | 'rolling' | 'released' | 'rolled_back'; rollout: number; at: string; by: string }
+export interface ClientState { version: string; patch: number; update: { state: 'idle' | 'checking' | 'none' | 'available' | 'downloading' | 'ready' | 'failed' | 'store_required' | 'deferred' | 'offline'; progress: number; releaseId?: string; error?: string; deferredWhy?: string; urgent?: boolean; skipped?: string; /** §87 (0.14) «update completed» notice after a restart */ completed?: string } }
 
 /* ===== account recovery ===== */
 export interface RecoveryRequest { id: string; accountId: string; by: string; at: string; note: string; status: 'requested' | 'issued' | 'rejected'; decidedBy?: string; decidedAt?: string; inviteId?: string }
 /** simulated messages delivered to an account's verified contact (stands in for WhatsApp/SMS; never a real message) */
 export interface InboxMsg { id: string; to: string; at: string; channel: 'whatsapp' | 'sms'; text: string; link?: string; purpose: 'activation' | 'reset' | 'notice' }
 /** account closure / personal data deletion review (no automatic forfeiture of tokens) */
-export interface DeletionRequest { id: string; memberId: string; by: string; at: string; reason: string; status: 'requested' | 'approved' | 'rejected' | 'closed'; reviewer?: string; decidedBy?: string; decidedAt?: string; note?: string; settlement?: 'retain' | 'keep_balance' | 'refund_cash' | 'pending_owner'; settlementNote?: string; snapshot?: { available: number; reserved: number; pendingWithdrawals: number; openBookings: number; reconcileOpen?: number; cashDue?: number } }
+export interface DeletionRequest { id: string; memberId: string; by: string; at: string; reason: string; status: 'requested' | 'approved' | 'rejected' | 'settling' | 'closed'; reviewer?: string; /** D58: access closed while financial obligations stay open; final closure (anonymization) only after settlement */ accessClosedAt?: string; decidedBy?: string; decidedAt?: string; note?: string; settlement?: 'retain' | 'keep_balance' | 'refund_cash' | 'pending_owner'; settlementNote?: string; snapshot?: { available: number; reserved: number; pendingWithdrawals: number; openBookings: number; reconcileOpen?: number; cashDue?: number } }

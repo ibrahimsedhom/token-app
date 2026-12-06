@@ -11,6 +11,8 @@ import * as L from './engine/live'
 import { mayAll } from './engine/authz'
 import * as C from './engine/comp'
 import * as PO from './engine/decisions'
+import * as OS from './engine/opsset'
+import { staffMaySeeAddress } from './store-ops2'
 
 type Result = { ok: boolean; msg: string; data?: any } // eslint-disable-line @typescript-eslint/no-explicit-any
 interface H {
@@ -37,7 +39,12 @@ export const CATS: { id: NotifCat; label: string; sensitive?: boolean }[] = [
   { id: 'system', label: 'النظام والحساب' }, { id: 'updates', label: 'تحديثات التطبيق' },
 ]
 const PREF0: NotifPrefs = { cats: {}, sound: true, preview: 'hidden' }
-export const prefsOf = (st: State, uid: string): NotifPrefs => ({ ...PREF0, ...(st.notifPrefs?.[uid] ?? {}) })
+/** a user's own choices win; anything not chosen yet follows the settings centre defaults (§100 «الإشعارات الفورية») */
+export const prefsOf = (st: State, uid: string): NotifPrefs => {
+  const o = OS.opsOf(st.config); const own = st.notifPrefs?.[uid]
+  const base: NotifPrefs = { ...PREF0, sound: o.pushSound, preview: o.pushLockPreview, cats: Object.fromEntries(CATS.filter((c) => !o.pushDefaultCats.includes(c.id)).map((c) => [c.id, false])) }
+  return { ...base, ...(own ?? {}), cats: { ...base.cats, ...(own?.cats ?? {}) } }
+}
 export const catOn = (p: NotifPrefs, c: NotifCat) => p.cats[c] !== false
 export const inviteLink = (i: Invite) => ACTIVATE_BASE + i.token
 export const inviteLive = (i: Invite, now = nowISO()) => (i.status === 'created' || i.status === 'sent' || i.status === 'failed') && i.expiresAt > now
@@ -135,6 +142,24 @@ export function busyReasonOf(st: State) {
   const c = criticalNow(); if (c.length) return c[0]
   return st.prefs.busy ?? ''
 }
+/** §95 username from the configured pattern (unique across every account) */
+function usernameOf(d: State, m: Member, o: OS.OpsSettings, custom?: string) {
+  const taken = (u: string) => d.members.some((x) => x.username === u) || d.staff.some((x) => x.username === u)
+  return OS.usernameFor({ pattern: o.userPattern, prefix: o.userPrefix, first: m.name, memberId: m.id, custom }, taken, 1000 + d.members.length + d.staff.length)
+}
+/** §96/§97 recipient resolution with consent, valid number and resend policy */
+export function recipientOf(st: State, i: Invite, want?: 'member' | 'guardian'): { kind: 'member' | 'guardian' | 'staff'; phone?: string; block?: string } {
+  const o = OS.opsOf(st.config); const m = st.members.find((x) => x.id === i.memberId); const f = st.staff.find((x) => x.id === i.memberId)
+  const name = m?.name ?? f?.name ?? '—'
+  if (i.lastSentAt && o.resendCooldownHours > 0 && (Date.now() - new Date(i.lastSentAt).getTime()) < o.resendCooldownHours * 3600000 && i.status === 'sent') return { kind: 'member', block: `${name}: اتبعتله من شوية — استنى ${o.resendCooldownHours} ساعة قبل الإعادة` }
+  if (i.attempts >= o.resendMax + 1) return { kind: 'member', block: `${name}: وصل لأقصى عدد محاولات (${o.resendMax + 1}) — اعمل لينك جديد` }
+  if (f) return { kind: 'staff', phone: f.phone }
+  if (!m) return { kind: 'member', block: 'الحساب مش موجود' }
+  if (m.waConsent === false) return { kind: 'member', block: `${name}: مفيش موافقة على رسائل الواتساب` }
+  if (o.waConsentRequired && m.waConsent !== true) return { kind: 'member', block: `${name}: الموافقة على الواتساب مش متسجلة` }
+  const kind = want ?? (o.waDefaultRecipient === 'guardian' && m.guardianPhone ? 'guardian' : m.phone ? 'member' : 'guardian')
+  return { kind, phone: kind === 'guardian' ? m.guardianPhone || m.phone : m.phone || m.guardianPhone }
+}
 export function opsActions({ cur, mut, genUser, notify, audit }: H) {
   const busyReason = busyReasonOf
   return {
@@ -142,8 +167,9 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
     saveAddress: (memberId: string, a: Address, reason?: string): Result => {
       const st = cur(); const m = st.members.find((x) => x.id === memberId); if (!m) return { ok: false, msg: 'مش موجود' }
       const self = st.role === 'member' && st.userId === memberId
-      if (!self && !(st.role !== 'member' && hasPerm(st, 'members.address', { memberId }))) return { ok: false, msg: 'العنوان خاص — بيعدّله المخدوم نفسه أو خدام فصله المسموح لهم' }
-      const iss = M.addressIssues(a); if (iss.length) return { ok: false, msg: 'ناقص: ' + iss.join('، ') }
+      if (!self && !(st.role !== 'member' && staffMaySeeAddress(st, memberId))) return { ok: false, msg: 'العنوان خاص — بيعدّله المخدوم نفسه أو خدام فصله المسموح لهم' }
+      // §89/§100: required fields come from the settings centre (nothing is mandatory unless configured)
+      const iss = OS.addressIssuesFor(a, OS.opsOf(st.config)); if (iss.length) return { ok: false, msg: 'ناقص: ' + iss.join('، ') }
       if (a.lat !== undefined && !M.inBox(a.lat, a.lng!)) return { ok: false, msg: 'الموقع برا منطقة المعاينة التجريبية' }
       return mut((d) => {
         const x = d.members.find((y) => y.id === memberId)!; x.addr = { ...a, mapsLink: a.lat !== undefined ? M.mapsLink(a.lat, a.lng!) : undefined, updatedBy: d.userId, updatedAt: nowISO() }
@@ -169,7 +195,7 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
             Object.assign(m, { phone: c.data.phone ?? m.phone, guardianName: c.data.guardianName ?? m.guardianName, guardianPhone: c.data.guardianPhone ?? m.guardianPhone, address: c.data.address ?? m.address }); updated++; continue
           }
           if (c.status === 'duplicate' && opt.dupPolicy === 'skip') { skipped++; continue }
-          d.members.push({ id: nid('mi'), name: c.data.name, gender: c.data.gender!, classId: c.data.classId!, hue: Math.floor(Math.random() * 360), weeks: Array(13).fill(0), bibleWeek: 0, username: '', password: '', mustChange: true, active: true, phone: c.data.phone, guardianName: c.data.guardianName, guardianPhone: c.data.guardianPhone, address: c.data.address, legacyCode: c.data.legacyCode, createdAt: nowISO() })
+          d.members.push({ id: nid('mi'), name: c.data.name, gender: c.data.gender!, classId: c.data.classId!, hue: Math.floor(Math.random() * 360), weeks: Array(13).fill(0), bibleWeek: 0, username: '', password: '', mustChange: true, active: true, phone: c.data.phone, guardianName: c.data.guardianName, guardianPhone: c.data.guardianPhone, address: c.data.address, legacyCode: c.data.legacyCode, createdAt: nowISO(), addr: c.data.lat !== undefined ? { country: 'مصر', governorate: '', city: '', district: '', street: c.data.address ?? '', lat: c.data.lat, lng: c.data.lng, mapsLink: M.mapsLink(c.data.lat, c.data.lng!), source: 'link', updatedBy: d.userId, updatedAt: nowISO() } : undefined })
           created++
         }
         const run = { id: nid('im'), at: nowISO(), by: d.userId, source: opt.source, total: checks.length, created, updated, skipped, errors, failedRows }
@@ -179,13 +205,23 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
       })
     },
     /* ----- bulk account provisioning: usernames + single-use expiring activation links (no plaintext passwords) ----- */
-    provisionAccounts: (memberIds: string[], reissue = false): Result => {
+    provisionAccounts: (memberIds: string[], reissue = false, custom: Record<string, string> = {}): Result => {
       const st = cur(); if (!hasPerm(st, 'accounts.bulk.provision')) return { ok: false, msg: 'مش من صلاحياتك' }
       // all-or-nothing (§201/§216): an unauthorized member in the batch refuses the whole batch instead of being dropped silently
       const bad = memberIds.filter((id) => !hasPerm(st, 'accounts.bulk.provision', { memberId: id }))
       if (bad.length) return { ok: false, msg: `${bad.length} من المختارين برا صلاحيتك — شيلهم وكمّل`, data: { refused: bad } }
       const ids = memberIds
       if (!ids.length) return { ok: false, msg: 'اختار مخدومين من نطاقك' }
+      // §95: username pattern from the settings centre; a duplicate (in the church or inside this batch) refuses the batch
+      const o = OS.opsOf(st.config)
+      if (o.userPattern === 'custom') {
+        const need = ids.filter((id) => !st.members.find((m) => m.id === id)?.username)
+        const miss = need.filter((id) => !custom[id]?.trim()); if (miss.length) return { ok: false, msg: `اكتب اسم مستخدم لـ ${miss.length} مخدوم (النمط: اسم يحدده المسؤول)` }
+        const names = need.map((id) => custom[id].trim().toLowerCase())
+        const taken = (u: string) => st.members.some((m) => m.username === u) || st.staff.some((x) => x.username === u)
+        const bad = names.find((u, i) => !/^[a-z][a-z0-9._-]{2,23}$/.test(u) || taken(u) || names.indexOf(u) !== i)
+        if (bad) return { ok: false, msg: `اسم المستخدم «${bad}» مستخدم أو مش صالح — مينفعش يتكرر` }
+      }
       return mut((d) => {
         let made = 0, skipped = 0
         for (const id of ids) {
@@ -194,9 +230,9 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
           if (m.username && m.password && !m.mustChange && !reissue) { skipped++; continue }
           if (live && !reissue) { skipped++; continue }
           if (live) live.status = 'revoked'
-          if (!m.username) m.username = genUser(d)
+          if (!m.username) m.username = usernameOf(d, m, o, custom[id]) ?? genUser(d)
           m.mustChange = true
-          d.invites.push({ id: nid('iv'), memberId: id, token: token(), createdAt: nowISO(), expiresAt: hours(INVITE_HOURS), status: 'created', attempts: 0, by: d.userId })
+          d.invites.push({ id: nid('iv'), memberId: id, token: token(), createdAt: nowISO(), expiresAt: hours(o.activationHours), status: 'created', attempts: 0, by: d.userId })
           made++
         }
         audit(d, 'تجهيز حسابات بالجملة', `${made} لينك تفعيل${skipped ? `، ${skipped} عنده حساب أو لينك شغال` : ''}`, true)
@@ -214,24 +250,28 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
     },
     revokeInvite: (id: string): Result => { const st = cur(); const i = st.invites.find((x) => x.id === id); if (!i || !R.memberInScope(st, st.userId, i.memberId)) return { ok: false, msg: 'مش متاح' }; return mut((d) => { d.invites.find((x) => x.id === id)!.status = 'revoked'; audit(d, 'إلغاء لينك تفعيل', d.members.find((m) => m.id === i.memberId)?.name ?? ''); return { ok: true, msg: 'اللينك اتلغى' } }) },
     /** simulated bulk sending: nothing leaves the device; numbers that can't receive are marked failed */
-    sendInvites: (ids: string[], template: string): Result => {
+    sendInvites: (ids: string[], template: string, recipients: Record<string, 'member' | 'guardian'> = {}): Result => {
       const st = cur(); if (!hasPerm(st, 'accounts.bulk.invite')) return { ok: false, msg: 'مش من صلاحياتك' }
       const list = st.invites.filter((i) => ids.includes(i.id) && inviteLive(i) && hasPerm(st, 'accounts.bulk.invite', { memberId: i.memberId }))
       if (!list.length) return { ok: false, msg: 'مفيش دعوات صالحة للإرسال' }
       return mut((d) => {
-        let sent = 0, failed = 0
+        let sent = 0, failed = 0; const blocked: string[] = []
         for (const i0 of list) {
-          const i = d.invites.find((x) => x.id === i0.id)!; const m = d.members.find((x) => x.id === i.memberId)!; const ph = m.phone || m.guardianPhone
-          i.attempts++; i.template = template
-          if (!ph || !DF.PHONE.test(ph)) { i.status = 'failed'; i.lastError = ph ? 'رقم غير صالح' : 'مفيش رقم موبايل'; failed++ } else { i.status = 'sent'; i.lastError = undefined; sent++ }
+          const i = d.invites.find((x) => x.id === i0.id)!
+          const r = recipientOf(d, i, recipients[i.id]); if (r.block) { blocked.push(r.block); continue }
+          i.attempts++; i.template = template; i.recipient = r.kind; i.lastSentAt = nowISO()
+          if (!r.phone || !DF.PHONE.test(r.phone)) { i.status = 'failed'; i.lastError = r.phone ? 'رقم غير صالح' : 'مفيش رقم موبايل'; failed++ } else { i.status = 'sent'; i.lastError = undefined; sent++ }
         }
-        audit(d, 'إرسال دعوات (محاكاة)', `${sent} اتبعت، ${failed} فشل`)
-        return { ok: true, msg: `محاكاة: ${sent} اتبعت و${failed} فشل — مفيش رسائل حقيقية بتتبعت`, data: { sent, failed } }
+        if (!sent && !failed) return { ok: false, msg: blocked[0] ?? 'مفيش دعوات صالحة للإرسال', data: { blocked } }
+        audit(d, 'إرسال دعوات (محاكاة)', `${sent} اتبعت، ${failed} فشل${blocked.length ? `، ${blocked.length} اتمنع` : ''}`)
+        return { ok: true, msg: `محاكاة: ${sent} اتبعت و${failed} فشل${blocked.length ? ` و${blocked.length} اتمنع (${blocked[0]})` : ''} — مفيش رسائل حقيقية بتتبعت`, data: { sent, failed, blocked } }
       })
     },
     markShared: (id: string): Result => mut((d) => { const i = d.invites.find((x) => x.id === id); if (!i || !inviteLive(i)) return { ok: false, msg: 'اللينك مش صالح' }; i.status = 'sent'; i.attempts++; i.lastError = undefined; return { ok: true, msg: 'اتعلّم إنه اتبعت يدوي' } }),
     saveTemplate: (t: { id: string; label: string; text: string }): Result => {
       const st = cur(); if (!hasPerm(st, 'accounts.bulk.invite') || st.role !== 'admin') return { ok: false, msg: 'القوالب بيعدّلها أمين الأسرة أو أمين عام الخدمة' }
+      // §96: the General Admin manages the approved templates (settings: «قوالب الرسائل»)
+      if (OS.opsOf(st.config).templatesGeneralOnly && !R.scopeOf(st, st.userId).general) return { ok: false, msg: 'القوالب المعتمدة بيديرها أمين عام الخدمة' }
       if (!t.text.includes('{link}')) return { ok: false, msg: 'القالب لازم يحتوي {link}' }
       return mut((d) => { const list = d.config.inviteTemplates ?? [...DEFAULT_TEMPLATES]; const i = list.findIndex((x) => x.id === t.id); if (i >= 0) list[i] = t; else list.push({ ...t, id: nid('tp') }); d.config.inviteTemplates = list; audit(d, 'قالب دعوة', t.label); return { ok: true, msg: 'القالب اتحفظ' } })
     },
@@ -239,10 +279,12 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
     logExport: (ds: Dataset, count: number, sensitive: boolean, format: string): Result => {
       const st = cur(); if (!hasPerm(st, 'export.data')) return { ok: false, msg: 'مش من صلاحياتك' }
       if (sensitive && !hasPerm(st, 'export.sensitive')) return { ok: false, msg: 'تصدير الموبايلات والعناوين محتاج صلاحية «تصدير بيانات حساسة»' }
+      // D61 (approved): technical JSON is for migration administrators — data import permission AND export permission
+      if (format.includes('json') && !hasPerm(st, 'data.import')) return { ok: false, msg: 'JSON للنقل التقني بس — محتاج صلاحية نقل البيانات مع صلاحية التصدير' }
       return mut((d) => { audit(d, 'تصدير بيانات', `${DATASETS[ds].label} — ${count} سطر — ${format}${sensitive ? ' — فيه بيانات حساسة' : ''}`, sensitive); return { ok: true, msg: 'اتسجل في سجل التدقيق' } })
     },
     /* ----- notifications & devices ----- */
-    registerDevice: (name: string, platform: 'android' | 'ios' | 'web', other = false): Result => mut((d) => { if (other) { d.devices.push({ id: nid('dv'), userId: d.userId, name, platform, permission: 'granted', registeredAt: nowISO(), lastSeen: nowISO() }); return { ok: true, msg: 'محاكاة: جهاز تاني دخل بنفس الحساب' } } const ex = d.devices.find((x) => x.userId === d.userId && x.current); if (ex) { ex.lastSeen = nowISO(); ex.loggedOut = false; return { ok: true, msg: 'الجهاز ده متسجل' } } d.devices.push({ id: nid('dv'), userId: d.userId, name, platform, permission: 'default', registeredAt: nowISO(), lastSeen: nowISO(), current: true }); return { ok: true, msg: 'الجهاز اتسجل للإشعارات' } }),
+    registerDevice: (name: string, platform: 'android' | 'ios' | 'web', other = false): Result => mut((d) => { if (other) { if (d.devices.filter((x) => x.userId === d.userId && !x.loggedOut).length >= OS.opsOf(d.config).maxDevices) return { ok: false, msg: `وصلت لأقصى عدد أجهزة (${OS.opsOf(d.config).maxDevices}) — اعمل خروج من جهاز الأول` }; d.devices.push({ id: nid('dv'), userId: d.userId, name, platform, permission: 'granted', registeredAt: nowISO(), lastSeen: nowISO() }); return { ok: true, msg: 'محاكاة: جهاز تاني دخل بنفس الحساب' } } const ex = d.devices.find((x) => x.userId === d.userId && x.current); if (ex) { ex.lastSeen = nowISO(); ex.loggedOut = false; return { ok: true, msg: 'الجهاز ده متسجل' } } if (d.devices.filter((x) => x.userId === d.userId && !x.loggedOut).length >= OS.opsOf(d.config).maxDevices) return { ok: false, msg: `وصلت لأقصى عدد أجهزة (${OS.opsOf(d.config).maxDevices}) — اعمل خروج من جهاز الأول` }; d.devices.push({ id: nid('dv'), userId: d.userId, name, platform, permission: 'default', registeredAt: nowISO(), lastSeen: nowISO(), current: true }); return { ok: true, msg: 'الجهاز اتسجل للإشعارات' } }),
     setPermission: (deviceId: string, perm: 'granted' | 'denied'): Result => mut((d) => { const x = d.devices.find((y) => y.id === deviceId && y.userId === d.userId); if (!x) return { ok: false, msg: 'الجهاز مش موجود' }; x.permission = perm; return { ok: true, msg: perm === 'granted' ? 'الإشعارات اتفعّلت على الجهاز ده' : 'الإشعارات مقفولة — تقدر تفتحها من إعدادات الجهاز' } }),
     logoutDevice: (deviceId: string): Result => mut((d) => { const x = d.devices.find((y) => y.id === deviceId && y.userId === d.userId); if (!x) return { ok: false, msg: 'الجهاز مش موجود' }; x.loggedOut = true; audit(d, 'خروج جهاز', x.name); return { ok: true, msg: `اتعمل خروج من «${x.name}» — مش هيوصله إشعارات` } }),
     setNotifPrefs: (p: Partial<NotifPrefs>): Result => mut((d) => { d.notifPrefs = { ...(d.notifPrefs ?? {}), [d.userId]: { ...prefsOf(d, d.userId), ...p, cats: { ...prefsOf(d, d.userId).cats, ...(p.cats ?? {}) } } }; return { ok: true, msg: 'اتحفظت' } }),
@@ -260,8 +302,9 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
     /** deep links re-check permission at open time */
     openDeepLink: (route: string): Result => { const st = cur(); const id = route.split('--')[0]; return canOpen(st.role, id) ? { ok: true, msg: '', data: route } : { ok: false, msg: 'الصفحة دي مش متاحة لحسابك دلوقتي' } },
     /* ----- app updates ----- */
-    checkUpdate: (simulateFail = false): Result => mut((d) => {
+    checkUpdate: (simulateFail = false, offline = false): Result => mut((d) => {
       const c = d.client; const rel = d.releases.filter((r) => r.status === 'released' || r.status === 'rolling').sort((a, b) => cmpVer(b.version, a.version) || b.at.localeCompare(a.at))
+      if (offline) { c.update = { state: 'offline', progress: 0, skipped: c.update.skipped }; return { ok: true, msg: 'مفيش إنترنت — هنتحقق لما النت يرجع', data: { offline: true } } }
       if (simulateFail) { c.update = { state: 'failed', progress: 0, error: 'مفيش اتصال بسيرفر التحديثات' }; return { ok: true, msg: 'التحقق فشل — جرّب تاني', data: { failed: true } } }
       const store = rel.find((r) => r.kind === 'store' && cmpVer(r.version, c.version) > 0)
       const min = rel.find((r) => r.minVersion && cmpVer(c.version, r.minVersion) < 0)
@@ -275,7 +318,7 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
     applyUpdate: (): Result => {
       const st = cur(); const why = busyReason(st)
       if (why) return mut((d) => { d.client.update.state = 'deferred'; d.client.update.deferredWhy = why; return { ok: true, msg: `${why} — هنطبّق التحديث بعد ما تخلص`, data: { deferred: why } } })
-      return mut((d) => { const r = d.releases.find((x) => x.id === d.client.update.releaseId); if (r?.kind === 'patch') d.client.patch = +(r.id.split('-p')[1] ?? 0); d.client.update = { state: 'none', progress: 0 }; audit(d, 'تطبيق تحديث', r ? `${r.version}${r.kind === 'patch' ? ' تحديث سريع' : ''}` : ''); return { ok: true, msg: 'التطبيق اتحدّث — اتعمل إعادة تشغيل' } })
+      return mut((d) => { const r = d.releases.find((x) => x.id === d.client.update.releaseId); if (r?.kind === 'patch') d.client.patch = +(r.id.split('-p')[1] ?? 0); d.client.update = { state: 'none', progress: 0, completed: r ? `${r.version}${r.kind === 'patch' ? ' + تحديث سريع ' + d.client.patch : ''}` : 'آخر تحديث' }; audit(d, 'تطبيق تحديث', r ? `${r.version}${r.kind === 'patch' ? ' تحديث سريع' : ''}` : ''); return { ok: true, msg: 'التطبيق اتحدّث — اتعمل إعادة تشغيل' } })
     },
     saveRelease: (r: Partial<Release> & { version: string; kind: Release['kind']; notes: string }): Result => {
       const st = cur(); if (!hasPerm(st, 'releases.manage')) return { ok: false, msg: 'إدارة الإصدارات صلاحية تقنية منفصلة' }
@@ -283,7 +326,7 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
       if (r.notes.trim().length < 3) return { ok: false, msg: 'اكتب ملاحظات الإصدار' }
       if (r.build !== undefined && (!Number.isInteger(r.build) || r.build < 1)) return { ok: false, msg: 'رقم البناء لازم يكون رقم صحيح' }
       if (r.minVersion && !/^\d+\.\d+\.\d+$/.test(r.minVersion)) return { ok: false, msg: 'أقل نسخة لازم تكون زي 1.2.3' }
-      return mut((d) => { const patches = d.releases.filter((x) => x.kind === 'patch' && x.version === r.version).length; const x: Release = { id: r.kind === 'patch' ? `rel-${r.version}-p${patches + 1}` : `rel-${r.version}`, version: r.version, kind: r.kind, notes: r.notes.trim(), mandatory: !!r.mandatory, minVersion: r.minVersion || undefined, platform: r.platform ?? 'both', build: r.build, env: r.env ?? 'staging', urgency: r.urgency ?? (r.kind === 'patch' ? 'ui' : 'feature'), status: 'draft', rollout: 0, at: nowISO(), by: d.userId }; d.releases.unshift(x); audit(d, 'إصدار', `${x.version} ${x.kind === 'patch' ? 'تحديث سريع' : 'متجر'}`, true); return { ok: true, msg: 'الإصدار اتعمل كمسودة', data: x.id } })
+      return mut((d) => { const patches = d.releases.filter((x) => x.kind === 'patch' && x.version === r.version).length; const x: Release = { id: r.kind === 'patch' ? `rel-${r.version}-p${patches + 1}` : r.kind === 'config' ? `rel-cfg-${r.version}-${d.releases.filter((y) => y.kind === 'config').length + 1}` : `rel-${r.version}`, version: r.version, kind: r.kind, notes: r.notes.trim(), mandatory: !!r.mandatory, minVersion: r.minVersion || undefined, platform: r.platform ?? 'both', build: r.build, env: r.env ?? 'staging', urgency: r.urgency ?? (r.kind === 'patch' ? 'ui' : 'feature'), status: 'draft', rollout: 0, at: nowISO(), by: d.userId }; d.releases.unshift(x); audit(d, 'إصدار', `${x.version} ${x.kind === 'patch' ? 'تحديث سريع' : 'متجر'}`, true); return { ok: true, msg: 'الإصدار اتعمل كمسودة', data: x.id } })
     },
     setReleaseStatus: (id: string, status: Release['status'], rollout = 100): Result => {
       const st = cur(); if (!hasPerm(st, 'releases.manage')) return { ok: false, msg: 'إدارة الإصدارات صلاحية تقنية منفصلة' }

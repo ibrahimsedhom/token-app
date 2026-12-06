@@ -404,3 +404,12 @@ button.is-busy{cursor:progress;opacity:.92}
   .demo-fab{bottom:calc(var(--nav-h) + 10px + env(safe-area-inset-bottom,0px));padding:0 10px}
   .demo-fab .demo-fab-t{display:none}
 }
+/* 0.14 §86 pull-to-refresh indicator and tablet layout */
+.ptr{display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden;color:var(--pri);font-size:13px;font-weight:600;transition:height .15s}
+@media (min-width:768px){
+  .phone{max-width:760px}
+  .bnav{max-width:760px}
+  .sheet{max-width:600px}
+  .scroll-area{padding-inline:28px}
+  .tab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}

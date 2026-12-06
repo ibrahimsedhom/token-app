@@ -1,6 +1,6 @@
 import type React from 'react'
 import { useEffect, useRef, useState, createContext, useContext, type ReactNode } from 'react'
-import { House, Wallet, QrCode, CalendarDays, User, Users, ScanLine, HeartHandshake, Ellipsis, Sparkles, History, Landmark, Bell, FlaskConical, ChevronRight, Moon, Sun, Smartphone, RotateCcw, LogIn, BookOpen, ListChecks, ArrowLeft, KeyRound, Copy, MessageCircle, Eye, EyeOff, X, ShieldCheck } from 'lucide-react'
+import { RefreshCw, House, Wallet, QrCode, CalendarDays, User, Users, ScanLine, HeartHandshake, Ellipsis, Sparkles, History, Landmark, Bell, FlaskConical, ChevronRight, Moon, Sun, Smartphone, RotateCcw, LogIn, BookOpen, ListChecks, ArrowLeft, KeyRound, Copy, MessageCircle, Eye, EyeOff, X, ShieldCheck } from 'lucide-react'
 import { useStore } from './store'
 import { useUI, Denied, Offline, Seg, Avatar, Badge, Warn } from './ui'
 import { LogoMark, Wordmark } from './logo'
@@ -24,6 +24,7 @@ import { PaScreens } from './screens/pa'
 import { LiveScreens } from './screens/live'
 import { PlanScreens } from './screens/plans'
 import { OpsScreens } from './screens/ops'
+import { Ops2Screens } from './screens/ops2'
 import { RolesScreens } from './screens/roles'
 import { SmartScreens } from './screens/smart'
 import { AccountScreens, PUBLIC_ROUTES, SuspendedScreen, SessionExpired } from './screens/accounts'
@@ -31,7 +32,7 @@ import { MemberCompScreens } from './screens/compm'
 import { sound } from './sound'
 import { FullPageLoader, PageBar, Spinner, wait } from './loading'
 
-const SCREENS: Record<string, (p: { param?: string }) => ReactNode> = { ...MemberScreens, ...ServantScreens, ...ScoreScreens, ...AdminScreens, ...SharedScreens, ...ManageScreens, ...DemoScreens, ...SystemScreens, ...CompScreens, ...MemberCompScreens, ...ExcScreens, ...OrgScreens2, ...PaScreens, ...LiveScreens, ...PlanScreens, ...OpsScreens, ...RolesScreens, ...AccountScreens , ...SmartScreens }
+const SCREENS: Record<string, (p: { param?: string }) => ReactNode> = { ...MemberScreens, ...ServantScreens, ...ScoreScreens, ...AdminScreens, ...SharedScreens, ...ManageScreens, ...DemoScreens, ...SystemScreens, ...CompScreens, ...MemberCompScreens, ...ExcScreens, ...OrgScreens2, ...PaScreens, ...LiveScreens, ...PlanScreens, ...OpsScreens, ...Ops2Screens, ...RolesScreens, ...AccountScreens , ...SmartScreens }
 
 /* ---------- navigation ---------- */
 interface Nav { route: string; param?: string; go: (route: string, param?: string) => void; back: () => void }
@@ -143,6 +144,7 @@ export default function App() {
       <div className="stage">
         <div className="phone">
           {!s.online && <Offline queued={s.offlineQueue.length} />}
+          <PullToRefresh />
           <PageBar k={route + (nav.param ?? '')} />
           <div key={route + (nav.param ?? '')} style={{ display: 'flex', flexDirection: 'column', flex: 1, animation: 'fade .2s' }}>{body}</div>
           <nav className={'bnav' + (items.length === 4 ? ' four' : '')} aria-label="التنقل الرئيسي">
@@ -361,3 +363,22 @@ function Login() {
   )
 }
 export { Moon, Sun, ListChecks }
+
+/** §86 pull-to-refresh (0.14): a downward pull at the top of a screen shows the native-style indicator and refreshes
+ *  the screen's data from saved state. In the prototype there is no server, so «refresh» re-reads the local state. */
+function PullToRefresh() {
+  const [d, setD] = useState(0); const [busy, setBusy] = useState(false); const ui = useUI()
+  useEffect(() => {
+    let y0: number | null = null; let cur = 0
+    const top = () => (document.scrollingElement?.scrollTop ?? 0) <= 0
+    const run = () => { setBusy(true); setD(56); window.setTimeout(() => { setBusy(false); setD(0); try { window.dispatchEvent(new Event('token-refresh')) } catch { /* */ } ui.toast('اتحدّث', 'ok') }, 700) }
+    const ts = (e: TouchEvent) => { y0 = top() && !(e.target as HTMLElement)?.closest?.('.sheet,.dialog,[role=application]') ? e.touches[0].clientY : null; cur = 0 }
+    const tm = (e: TouchEvent) => { if (y0 === null) return; cur = Math.max(0, Math.min(90, (e.touches[0].clientY - y0) * 0.5)); setD(cur) }
+    const te = () => { if (y0 !== null && cur >= 56) run(); else setD(0); y0 = null; cur = 0 }
+    window.addEventListener('touchstart', ts, { passive: true }); window.addEventListener('touchmove', tm, { passive: true }); window.addEventListener('touchend', te)
+    ;(window as unknown as { __tokenPull?: () => void }).__tokenPull = run
+    return () => { window.removeEventListener('touchstart', ts); window.removeEventListener('touchmove', tm); window.removeEventListener('touchend', te) }
+  }, [ui])
+  if (!d && !busy) return null
+  return <div className="ptr" role="status" aria-label="السحب للتحديث" style={{ height: d }}><RefreshCw size={18} className={busy ? 'spin-ic' : ''} style={{ transform: busy ? undefined : `rotate(${d * 4}deg)` }} />{busy ? 'بنحدّث…' : d >= 56 ? 'سيب للتحديث' : 'اسحب للتحديث'}</div>
+}

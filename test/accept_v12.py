@@ -148,8 +148,13 @@ async def main():
         c5 = await act(f"st.closeAccount('{dl['id']}', 'retain', 'الرصيد محفوظ مسجّل لحد قرار التسوية')"); st = await state()
         bal1 = await ev(f"return FIN.walletCheck(s,'{cm['id']}').available")
         check(c5['ok'] and bal1 == bal0 and len([x for x in st['ledger'] if x['memberId'] == cm['id']]) == ln0 and any(r['id'] == 'rc-cl' and r['status'] == 'open' for r in st['reconciles']) and next(d for d in st['deletions'] if d['id'] == dl['id'])['settlement'] == 'retain', f'CL3 [MUT] closing keeps the balance ({bal1}), the ledger and the open reconciliation; nothing is forfeited, donated or transferred')
-        await go('k-accounts', 900)
-        check('مقفول (الرصيد محفوظ)' in await body(), 'CL4 [UI] closed state shown separately from financial entitlement')
+        # 0.14 — PO decision D58: with an open reconciliation the account's access closes and it stays «settlement pending»;
+        # the closed state (anonymized) is reached only by a final closure after the obligation is settled
+        await go('k-accounts', 900); t3 = await body(); m3 = next(m for m in (await state())['members'] if m['id'] == cm['id'])
+        f0 = await act(f"st.finalizeClosure('{dl['id']}', '')")
+        await edit("s.reconciles.find(r=>r.id==='rc-cl').status='resolved'")
+        f1 = await act(f"st.finalizeClosure('{dl['id']}', 'التسوية خلصت')"); await go('k-accounts', 900)
+        check('التسوية المالية مستنية' in t3 and not m3['active'] and not m3['name'].startswith('حساب مغلق') and not f0['ok'] and f1['ok'] and 'مقفول (الرصيد محفوظ)' in await body(), f"CL4 [UI] closed state shown separately from financial entitlement — D58: settlement pending first, closed only after settlement ({f0['msg']} / {f1['msg']})")
 
         # ================= RP — result privacy (§213) =================
         st = await state(); c7s = [m for m in st['members'] if m['classId'] == 'c7' and m.get('active', True) and m.get('username')][:3]
@@ -208,9 +213,10 @@ async def main():
         check('دي هتتحسب صح' in sh and any(q['text'] == 'اكتب اسم أول سفر' and q['type'] == 'short' for q in st['questions']), 'QT5 [UI] short answer: accepted variants, diacritics ignored in the participant preview, saved')
         await go('c-bank', 700); await click('سؤال جديد', 600); await pg.locator('#qf-type').select_option('verse'); await pg.wait_for_timeout(200)
         vt = await body(); await pg.fill('#qf-t', 'كمّل الآية — تجربة'); await pg.fill('#qv-b', 'يوحنا'); await pg.fill('#qv-v', '1'); await pg.fill('#qv-p', '[نص من المصدر المعتمد ___ ]'); await pg.fill('#qs-acc', 'كلمة')
-        dis1 = await pg.get_by_role('button', name='احفظ السؤال').is_disabled()
-        await pg.get_by_label('راجعت النص والإجابة').check(); await pg.wait_for_timeout(200); dis2 = await pg.get_by_role('button', name='احفظ السؤال').is_disabled()
-        check('مش هنولّد آيات' in vt and dis1 and not dis2, 'QT6 [UI] complete-the-verse: approved-source warning, cannot be saved until a person ticks the human review')
+        # 0.14 — PO decision D62: an unreviewed verse question may be saved, but only as a draft that stays unusable until reviewed
+        dis1 = await pg.get_by_role('button', name='احفظ السؤال').is_disabled(); b1 = await body()
+        await pg.get_by_label('راجعت النص والإجابة').check(); await pg.wait_for_timeout(200); dis2 = await pg.get_by_role('button', name='احفظ السؤال').is_disabled(); b2 = await body()
+        check('مش هنولّد آيات' in vt and not dis1 and 'مسودة' in b1 and 'الإجابات لسه ما اتراجعتش' in b1 and not dis2 and 'الإجابات لسه ما اتراجعتش' not in b2, 'QT6 [UI] complete-the-verse: approved-source warning; before a person ticks the human review it can only be saved as a draft (D62)')
         await pg.keyboard.press('Escape'); await login('general')
         qv = json.dumps(B['qt-verse'], ensure_ascii=False)
         r6 = await act("st.saveLive({...JSON.parse(JSON.stringify(st.s.live[0]||{})),id:'new',title:'مسابقة آية',familyIds:['fs'],classIds:[],startAt:'" + D(2) + "T18:00',questions:[" + qv + "],status:'draft'},'schedule')")

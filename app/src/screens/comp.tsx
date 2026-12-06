@@ -163,7 +163,8 @@ const blankQ = (): Question => ({ id: 'new', text: '', type: 'single', options: 
 export function QuestionForm({ q0, onSave, saveLabel = 'احفظ السؤال', withReason }: { q0?: Question; onSave: (q: Question, reason?: string) => { ok: boolean; msg: string } | void; saveLabel?: string; withReason?: boolean }) {
   const [q, setQ] = useState<Question>(() => structuredClone(q0 ?? blankQ()))
   const [why, setWhy] = useState('')
-  const issues = C.questionIssues(q)
+  const issues = C.questionIssues(q).filter((m) => m !== QT.REVIEW_MSG) // D62: unreviewed verse = draft
+  const { s: s0 } = useStore(); const draft = QT.verseDraftReasons(q, QT.sourcesOf(s0.config))
   const setType = (t: Question['type']) => setQ(retype(q, t))
   const [pv, setPv] = useState(false)
   const choice = ['single', 'multi', 'tf', 'audio', 'poll'].includes(q.type)
@@ -190,6 +191,7 @@ export function QuestionForm({ q0, onSave, saveLabel = 'احفظ السؤال', 
       {issues.length > 0 ? <Warn tone="err"><CircleAlert size={14} style={{ verticalAlign: -2 }} /> {issues.join(' — ')}</Warn> : <Warn tone="ok"><CircleCheck size={14} style={{ verticalAlign: -2 }} /> السؤال كامل وليه إجابة نموذجية</Warn>}
       <button className="btn sm sec" onClick={() => setPv(!pv)}>{pv ? 'اقفل المعاينة' : 'معاينة المشارك'}</button>
       {pv && <QPreview q={q} />}
+      {draft.length > 0 && <Warn tone="info">هيتحفظ <b>مسودة</b>: {draft.join('، ')}. مينفعش يتستخدم في مسابقة لحد ما يتراجع والمصدر يتعتمد.</Warn>}
       {withReason && q0 && <Field label="سبب التعديل (بيتسجل في تاريخ السؤال)" id="qf-why"><input id="qf-why" className="input" value={why} onChange={(e) => setWhy(e.target.value)} /></Field>}
       <AsyncButton disabled={issues.length > 0} delay={250} busy="بنحفظ" onRun={() => onSave(q, why) ?? { ok: true, msg: '' }}>{saveLabel}</AsyncButton>
     </div>
@@ -367,7 +369,7 @@ export function QuestionBank() {
         {!ready ? <SectionLoader /> : list.length === 0 ? <Empty icon={<BookOpen size={26} />} title={q ? 'مفيش نتايج' : 'مفيش أسئلة هنا'} /> : <div className="list" style={{ marginTop: 10 }}>{list.map((x) => { const bad = C.questionIssues(x)
           return <div key={x.id} className="li" style={{ gap: 8 }}>
             {bad.length ? <CircleAlert size={18} className="errc" /> : <CircleCheck size={18} style={{ color: 'var(--ok)' }} />}
-            <button className="grow" style={{ background: 'none', border: 0, textAlign: 'start', padding: 0 }} onClick={() => open(x)}><div className="small">{x.text}</div><div className="tiny mute">{QT.QTYPE_AR[x.type]} — {x.score} درجة — {x.ref ?? 'من غير مرجع'} — نسخة {x.version}{bad.length ? ' — ' + bad[0] : ''}</div>{(x.history?.length ?? 0) > 0 && <div className="tiny mute" aria-label={'تاريخ نسخ السؤال ' + x.text.slice(0, 20)}>نسخ سابقة: {x.history!.map((h) => `${h.version} (${h.at.slice(0, 10)})`).join('، ')}</div>}</button>
+            <button className="grow" style={{ background: 'none', border: 0, textAlign: 'start', padding: 0 }} onClick={() => open(x)}><div className="small">{x.text}{QT.verseDraftReasons(x, QT.sourcesOf(s.config)).length > 0 && <> <Badge tone="warn">مسودة — {QT.verseDraftReasons(x, QT.sourcesOf(s.config)).join('، ')}</Badge></>}</div><div className="tiny mute">{QT.QTYPE_AR[x.type]} — {x.score} درجة — {x.ref ?? 'من غير مرجع'} — نسخة {x.version}{bad.length ? ' — ' + bad[0] : ''}</div>{(x.history?.length ?? 0) > 0 && <div className="tiny mute" aria-label={'تاريخ نسخ السؤال ' + x.text.slice(0, 20)}>نسخ سابقة: {x.history!.map((h) => `${h.version} (${h.at.slice(0, 10)})`).join('، ')}</div>}</button>
             <button className="btn sm ghost" aria-label={'تاريخ ' + x.text} onClick={() => ui.sheet({ title: 'تاريخ السؤال', body: <QuestionHistory id={x.id} /> })}><History size={15} /></button>
             <button className="btn sm ghost" aria-label={'نسخة من ' + x.text} onClick={() => { const r = st.duplicateQuestion(x.id); ui.toast(r.msg, r.ok ? 'ok' : 'err') }}><Copy size={15} /></button>
             <button className="btn sm ghost" aria-label={(x.archived ? 'استرجاع ' : 'أرشفة ') + x.text} onClick={() => { const r = st.archiveQuestion(x.id, !x.archived); ui.toast(r.msg, r.ok ? 'ok' : 'err') }}>{x.archived ? <RotateCcw size={15} /> : <Archive size={15} />}</button>

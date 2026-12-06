@@ -1,4 +1,4 @@
-# Financial Integrity Report — TOKEN 0.13.0 (§214, §228)
+# Financial Integrity Report — TOKEN 0.14.0 (§214, §228, approved D58)
 
 The prototype's token ledger is browser-local and fictional. This report lists the financial rules the prototype enforces and the executed test that covers each one directly. Production must enforce the same rules on the server inside database transactions.
 
@@ -35,3 +35,13 @@ The prototype's token ledger is browser-local and fictional. This report lists t
 ## Production notes
 
 Server-side double-entry ledger, transactions with row locks on wallets, idempotency keys per reward source, and an immutable audit log. See `docs/PRODUCTION_BACKLOG.md`.
+
+## 0.14.0 — approved D58: settlement-pending closure
+
+| Rule | Test |
+|---|---|
+| Closing with an open reconciliation or cash due closes access only; the request stays «التسوية المالية مستنية»; balance, ledger and reconciliation are kept | accept_v14 DC1, DC4 |
+| Final closure (anonymization) is refused while any obligation is open | accept_v14 DC3 |
+| Closure never sets the suspension flag; suspension is a separate, explicit action | accept_v14 DC4 |
+| Closing without obligations anonymizes immediately and keeps the ledger | accept_v11 FN16 |
+| Unresolved bookings, reservations or withdrawals still refuse closing | accept_v13 CR8 |

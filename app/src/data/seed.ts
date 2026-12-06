@@ -353,7 +353,7 @@ export function createSeed(): State {
     role: 'member', userId: DEMO.member, bibleAnswered: [],
     perms: JSON.parse(JSON.stringify(PERMS)), pendingCreds: null,
     org: {
-      church: { name: 'كنيسة القديسة دميانة', place: 'الهرم', logo: 'gen:church-logo:1', cover: 'gen:church-cover:1' },
+      church: { name: 'كنيسة القديسة دميانة', place: 'الهرم', logo: 'gen:church-logo:1', cover: 'gen:church-cover:1', loc: { label: 'كنيسة القديسة دميانة (موقع تجريبي)', line: 'شارع الكنيسة، الطالبية، الهرم، الجيزة', lat: 29.9862, lng: 31.1448, placeId: 'pl-church', mapsLink: 'https://www.google.com/maps?q=29.9862,31.1448', source: 'search' } },
       families: [
         { id: 'fp', name: 'أسرة ابتدائي', logo: 'gen:family-logo:fp', cover: 'gen:family-cover:fp', adminIds: ['a2'], structure: structures.fp },
         { id: 'fe', name: 'أسرة إعدادي', logo: 'gen:family-logo:fe', cover: 'gen:family-cover:fe', adminIds: ['a1'], structure: structures.fe },

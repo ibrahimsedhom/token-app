@@ -2,6 +2,7 @@
    Mapping → validation → duplicates / existing accounts → class assignment → preview → confirm. */
 import type { State } from '../types'
 import * as R from './rules'
+import * as M from './map'
 
 export const LEGACY_COLUMNS = ['الكود', 'الاسم الكامل', 'النوع', 'الفصل', 'موبايل', 'اسم ولي الأمر', 'موبايل ولي الأمر', 'العنوان']
 /** fictional export of the existing database (no real people) */
@@ -23,16 +24,22 @@ export const LEGACY_ROWS: Record<string, string>[] = [
 export const TARGETS = [
   { id: 'legacyCode', label: 'الكود القديم' }, { id: 'name', label: 'الاسم', required: true }, { id: 'gender', label: 'النوع', required: true },
   { id: 'class', label: 'الفصل', required: true }, { id: 'phone', label: 'موبايل المخدوم' }, { id: 'guardianName', label: 'ولي الأمر' },
-  { id: 'guardianPhone', label: 'موبايل ولي الأمر' }, { id: 'address', label: 'العنوان (نص)' },
+  { id: 'guardianPhone', label: 'موبايل ولي الأمر' }, { id: 'address', label: 'العنوان (نص)' }, { id: 'location', label: 'الموقع (لينك خريطة أو إحداثيات)' },
 ] as const
 export type Target = typeof TARGETS[number]['id']
 export type Mapping = Partial<Record<Target, string>>
-const GUESS: Record<Target, RegExp> = { legacyCode: /كود|code/i, name: /اسم(?!.*ولي)|name/i, gender: /نوع|gender/i, class: /فصل|class/i, phone: /^موبايل$|mobile|phone/i, guardianName: /ولي الأمر$|اسم ولي/i, guardianPhone: /موبايل ولي|guardian/i, address: /عنوان|address/i }
+const GUESS: Record<Target, RegExp> = { legacyCode: /كود|code/i, name: /اسم(?!.*ولي)|name/i, gender: /نوع|gender/i, class: /فصل|class/i, phone: /^موبايل$|mobile|phone/i, guardianName: /ولي الأمر$|اسم ولي/i, guardianPhone: /موبايل ولي|guardian/i, location: /موقع|location|maps/i, address: /عنوان|address/i }
 export function guessMapping(cols: string[]): Mapping { const m: Mapping = {}; for (const t of TARGETS) { const c = cols.find((x) => GUESS[t.id].test(x) && !Object.values(m).includes(x)); if (c) m[t.id] = c } return m }
 export const PHONE = /^01[0125]\d{8}$/
+/** Arabic-Indic digits, spaces, dashes and +20 / 0020 prefixes → 01xxxxxxxxx */
+export function normPhone(p: string) {
+  let x = p.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[\s\-().]/g, '')
+  if (x.startsWith('+20')) x = '0' + x.slice(3); else if (x.startsWith('0020')) x = '0' + x.slice(4); else if (/^20(1\d{9})$/.test(x)) x = '0' + x.slice(2)
+  return x
+}
 const norm = (s: string) => s.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim()
 
-export interface RowCheck { row: number; raw: Record<string, string>; status: 'new' | 'update' | 'duplicate' | 'error'; msgs: string[]; data: { legacyCode?: string; name: string; gender?: 'm' | 'f'; classId?: string; phone?: string; guardianName?: string; guardianPhone?: string; address?: string }; matchId?: string }
+export interface RowCheck { row: number; raw: Record<string, string>; status: 'new' | 'update' | 'duplicate' | 'error'; msgs: string[]; data: { legacyCode?: string; name: string; gender?: 'm' | 'f'; classId?: string; phone?: string; guardianName?: string; guardianPhone?: string; address?: string; lat?: number; lng?: number }; matchId?: string }
 export function classGuess(st: State, txt: string) { const n = norm(txt); return st.classes.find((c) => !c.archived && (norm(c.name) === n || norm(c.short ?? '') === n))?.id }
 export function checkRows(st: State, rows: Record<string, string>[], map: Mapping, classMap: Record<string, string>, scopeClasses: string[] | 'all'): RowCheck[] {
   const seen = new Map<string, number>()
@@ -41,7 +48,10 @@ export function checkRows(st: State, rows: Record<string, string>[], map: Mappin
     const msgs: string[] = []; const ctext = g('class')
     const classId = classMap[ctext] || classGuess(st, ctext)
     const gtxt = g('gender'); const gender = /^(ذكر|ولد|م|m|male)$/i.test(gtxt) ? 'm' : /^(أنثى|انثى|بنت|ف|f|female)$/i.test(gtxt) ? 'f' : undefined
-    const data = { legacyCode: g('legacyCode') || undefined, name: g('name'), gender, classId, phone: g('phone') || undefined, guardianName: g('guardianName') || undefined, guardianPhone: g('guardianPhone') || undefined, address: g('address') || undefined } as RowCheck['data']
+    // §93: Arabic-Indic digits, spaces and +20 prefixes are normalized before the phone check; names are compared normalized
+    const ph = g('phone') ? normPhone(g('phone')) : '', gph = g('guardianPhone') ? normPhone(g('guardianPhone')) : ''
+    const data = { legacyCode: g('legacyCode') || undefined, name: g('name').replace(/\s+/g, ' '), gender, classId, phone: ph || undefined, guardianName: g('guardianName') || undefined, guardianPhone: gph || undefined, address: g('address') || undefined } as RowCheck['data']
+    const loc = g('location'); if (loc) { const p = M.parseLink(loc); if (!p) msgs.push(`الموقع مش مفهوم «${loc}»`); else if (!M.inBox(p.lat, p.lng)) msgs.push('الموقع برا منطقة المعاينة التجريبية'); else { data.lat = p.lat; data.lng = p.lng } }
     if (!data.name) msgs.push('الاسم فاضي')
     if (!gender) msgs.push(`النوع مش مفهوم «${gtxt}»`)
     if (!classId) msgs.push(`الفصل «${ctext}» محتاج ربط`)

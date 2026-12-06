@@ -1,4 +1,4 @@
-# Competition Coverage Report — TOKEN 0.13.0 (§206–213, §230–237)
+# Competition Coverage Report — TOKEN 0.14.0 (§206–213, §230–237)
 
 Each area lists the executed tests that cover it **directly**. Nothing is reported through an unrelated test.
 
@@ -51,3 +51,7 @@ Separate permissions: own result, named results in scope, aggregate results, pub
 ## Smart Practice (§237)
 
 Practice answers are kept privately per session; the member sees sessions, topics, questions to revise and a suggestion; staff see a summary without the questions; nothing is rewarded or ranked (PH1–PH4).
+
+## 0.14.0 — approved D62
+
+Unreviewed complete-the-verse questions (no human review, or a source the church has not approved) are saved as **drafts** («مسودة» with the reasons in the form and the bank). They fail competition validation and are never picked automatically until reviewed with an approved source. Tests: accept_v14 DC9–DC10. No Bible text is stored; the demo prompts are placeholders.

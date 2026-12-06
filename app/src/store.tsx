@@ -11,6 +11,7 @@ import { paActions, type PaActions } from './store-pa'
 import { liveActions, liveHousekeeping, type LiveActions } from './store-live'
 import { planActions, pastoralHousekeeping, planHousekeeping, type PlanActions } from './store-plans'
 import { opsActions, opsHousekeeping, type OpsActions } from './store-ops'
+import { ops2Actions, type Ops2Actions } from './store-ops2'
 import { roleActions, type RoleActions } from './store-roles'
 import { accountActions, type AccountActions } from './store-accounts'
 import * as X from './engine/exc'
@@ -187,7 +188,7 @@ function migrate4(o: any): State | null {
   } as State
 }
 
-export interface Store extends CompActions, ExcActions, OrgActions, PaActions, LiveActions, PlanActions, OpsActions, RoleActions, AccountActions {
+export interface Store extends CompActions, ExcActions, OrgActions, PaActions, LiveActions, PlanActions, OpsActions, Ops2Actions, RoleActions, AccountActions {
   s: State
   me: { id: string; name: string; role: Role; classId?: string; hue: number; photo?: string; general?: boolean }
   today: string
@@ -519,6 +520,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...liveActions({ cur, mut, today, addTx, notify, audit }),
       ...planActions({ cur, mut, today, addTx, notify, audit }),
       ...opsActions({ cur, mut, today, addTx, genUser, notify, audit }),
+      ...ops2Actions({ cur, mut, today, addTx, genUser, genPw, notify, audit }),
       ...roleActions({ cur, mut, today, addTx, notify, audit }),
       ...accountActions({ cur, mut, today, addTx, genUser, notify, audit }),
       s, today: today(), me: userOf(s, s.userId),

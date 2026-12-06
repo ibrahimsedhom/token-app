@@ -1,9 +1,9 @@
 """Generates docs/requirements/MASTER_REQUIREMENTS_INDEX.md and docs/DESIGN_READINESS_REPORT.md from one table (§197, §220)."""
 import pathlib, sys, collections
 ROOT = pathlib.Path(sys.argv[1])
-V = 'Verbatim'; RS = 'Restated (original text not available)'; SUM = 'Summary of voice notes (no transcript)'
+V = 'Verbatim'; VO = 'Verbatim (original supplied in 0.14)'; VT = 'Verbatim transcription as supplied'; RS = 'Restated (original text not available)'; SUM = 'Summary of voice notes (no transcript)'
 IT, VA, PA, MI, PO, PR = 'Implemented and tested', 'Implemented, awaiting visual approval', 'Partially implemented', 'Missing', 'Policy awaiting approval', 'Production-only'
-F = {'x13': 'EXTENSION_221_244.md', 'm': 'MASTER_001_083.md', 'a84': 'ADDENDUM_084_101.md', 'a102': 'ADDENDUM_102_115.md', 'a116': 'ADDENDUM_116_135.md', 'a136': 'ADDENDUM_136_160.md', 'au': 'AUDIT_161_195.md', 'x': 'EXTENSION_196_220.md', 'v': 'VOICE_TRANSCRIPTS.md'}
+F = {'a84o': 'ADDENDUM_084_101_ORIGINAL.md', 'vo': 'VOICE_TRANSCRIPTS_ORIGINAL.md', 'c14': 'COMPLIANCE_084_101.md', 'po14': '../PRODUCT_DECISIONS.md', 'x13': 'EXTENSION_221_244.md', 'm': 'MASTER_001_083.md', 'a84': 'ADDENDUM_084_101.md', 'a102': 'ADDENDUM_102_115.md', 'a116': 'ADDENDUM_116_135.md', 'a136': 'ADDENDUM_136_160.md', 'au': 'AUDIT_161_195.md', 'x': 'EXTENSION_196_220.md', 'v': 'VOICE_TRANSCRIPTS.md'}
 # id, §, file, text, requirement, screens/workflow, roles, permissions, domain logic, configuration, tests, status, limitations, PO approval
 R = [
  ('R001','1–6','m',V,'Design-first prototype; product identity; smart, simple mobile design','whole app; brand settings `a-brand`','all','—','—','branding','smoke, images, UX1–UX10',VA,'Real-device visual review pending','Not approved'),
@@ -22,11 +22,11 @@ R = [
  ('R014','32','m',V,'Bible reading plans','`k-plans`, `m-plans`','admin, member','plans.manage','completion bonus off by default','per plan','accept_cd C1–C11',PO,'Bonus policy proposed','Pending'),
  ('R015','33–45','m',V,'Daily competition, question bank, import, grading','`c-home` … `c-settings`','score servant, admin, member','comp.*','grading engine; caps','per family competition settings','accept_comp K1–K33, accept_live F1–F4','IT','—','Not approved'),
  ('R016','46–83','m',V,'Notifications, reports, privacy, accessibility, testing and remaining master sections','module by module (`docs/PRODUCT_GAPS.md`)','all','by module','—','—','all suites',PA,'See PRODUCT_GAPS for the remaining items','Not approved'),
- ('R017','84–86','a84',RS,'Flutter, Shorebird code push, release management','`x-updates`, `k-versions`','member, technical owner','releases.manage','critical-operation deferral; urgent security vs optional; platform/build/patch/env/status/rollback','release fields','accept_cd D33–D40, accept_v12 UP1–UP13',PR,'Real Shorebird/Flutter is production work; UX simulated','Not approved'),
- ('R018','87–89','a84',RS,'Addresses, Google Maps, pastoral visit','`x-address`, `k-visit`','member, servant','members.address','no tracking; private access','—','accept_cd D1–D9',PR,'Fictional map; Google Maps production-only','Not approved'),
- ('R019','90–95','a84',RS,'Central data management, database-first onboarding, bulk provisioning','`k-data`, `k-accounts` (bulk)','General Admin, family admin','data.import, accounts.bulk.provision','matching by source ID; no cross-family merge; duplicate source ID refused; all-or-nothing provisioning; no wallet reset','duplicate policy, update existing','accept_cd D10–D15, accept_v11 PR6–PR7, accept_v12 DB1–DB11','IT','Excel/CSV optional only (never the operational database)','Not approved'),
- ('R020','96–98','a84',RS,'Bulk WhatsApp invitations, exports','`k-invites`, `k-export`','admin','accounts.bulk.invite, export.data','wa.me is not delivery proof; CSV injection guard','templates','accept_cd D16–D28',PR,'WhatsApp Business API production-only','Not approved'),
- ('R021','99–101','a84',RS,'Firebase notifications and settings','`x-devices`, `x-notices`','all','—','lock-screen privacy; deep links checked against permissions','preferences','accept_cd D29–D32',PR,'FCM/APNs production-only','Not approved'),
+ ('R017','84–88','a84o',VO,'Continuity, future Flutter, native mobile UX, Shorebird OTA updates, release management','every screen; `x-updates`, `k-versions`','member, technical owner','releases.manage','critical-operation deferral; offline/restart/completed states; patch vs store vs backend configuration','release fields; update policy setting','accept_cd D33–D40, accept_v12 UP1–UP13, accept_v14 RL1–RL4, UX1–UX4',PR,'Real Flutter/Shorebird and store releases are production work; all update states simulated and tested','Not approved'),
+ ('R018','89–91','a84o',VO,'Complete addresses, Google Maps location picker, pastoral visits','`x-address`, `k-locations`, `k-visit`','member, servant, admins','members.address, org.manage, events.manage','no tracking; private home access; audited navigation; configurable required fields','address and maps settings','accept_cd D1–D9, accept_v14 AD1–AD7, LC1–LC6, VS1–VS7',PR,'Fictional simulated map; Google Maps/Places/Geocoding production-only','Not approved'),
+ ('R019','92–95','a84o',VO,'Central data management, bulk import of members/servants/families/classes/assignments, organisational assignment, bulk provisioning','`k-data`, `k-accounts` (bulk)','General Admin, family admin','data.import, users.manage, org.manage, accounts.bulk.provision','store re-validates scope; no cross-family; correction before import; username patterns; never recreate accounts','import and account settings','accept_cd D10–D15, accept_v12 DB1–DB11, accept_v14 IM1–IM11, UN1–UN4',PR,'Central backend import service is production work','Not approved'),
+ ('R020','96–98','a84o',VO,'WhatsApp invitations, distribution centre, data export','`k-invites`, `k-export`','admins, servants in scope','accounts.bulk.invite, export.data, export.sensitive, data.import (JSON)','recipient/consent/valid number; account vs invitation status; no delivery-as-activation; CSV injection guard','WhatsApp, invitation and template settings','accept_cd D16–D28, accept_v13 EX1–EX8, accept_v14 WA1–WA10, DC7–DC8',PR,'WhatsApp Business API (queued/delivered/read) production-only','Not approved'),
+ ('R021','99–101','a84o',VO,'Firebase notifications, settings centre (ten sections), 30 design-review scenarios','`x-devices`, `k-settings`, `x-demo`','all; General Admin for settings','rules.configure (+ General Admin to save)','lock-screen privacy; deep links re-checked; defaults from settings','§100 settings','accept_cd D29–D32, accept_v14 ST1–ST10, SC1',PR,'FCM/APNs production-only','Not approved'),
  ('R022','102–112','a102',V,'Member exceptions, booking eligibility, reports','`k-exc`, booking flow','admin, servant','members.exceptions.*','eligibility snapshot; exempt pays cash by default','exception reasons','accept_exc X1–X30',PO,'Voluntary token policy off by default','Pending'),
  ('R023','113','a102',V,'Review decisions: competitions, ranking, promotion, graduation','`k-decisions`','General Admin','audit.view (read), General Admin (respond)','demo responses only','—','accept_v12 DC1–DC4',PO,'Decisions listed for PO','Pending'),
  ('R024','114–115','a102',V,'Demo scenario, acceptance tests, coverage report','`x-demo`, `x-docs`','all','—','—','—','accept_exc','IT','—','Not approved'),
@@ -52,7 +52,7 @@ R = [
  ('R044','196','x',V,'Role and scope of 0.12 (no Flutter/backend/real integrations)','—','—','—','—','—','—','IT','—','Not approved'),
  ('R045','197','x',V,'Master requirements index','this file','—','—','—','—','—','IT','—','Not approved'),
  ('R046','198','x',V,'Archive §84–101 consolidated restatement (not verbatim)','`docs/requirements/ADDENDUM_084_101.md`','—','—','—','—','—','IT','Original text not available — restatement labelled','Not approved'),
- ('R047','199','x',V,'Audio requirement summary','`docs/requirements/VOICE_TRANSCRIPTS.md`','—','—','—','—','—',PA,'No transcript exists; summary only','Not approved'),
+ ('R047','199, 240','vo',VT,'Voice-note requirements (token01, token02, token04-skip, token05-skip)','booking, payments, collectors, exception switch, accounts','member, servant, admin','events.book, approvals.class, members.exceptions.*','exception = no attendance requirement, full cash; approvals routed to the class collector','per-event collectors','accept_exc X1–X30, accept_pa collectors, accept_cd D15–D22',IT,'Transcriptions copied as supplied (not verified against the audio)','Not approved'),
  ('R048','200','x',V,'One-church deployment','—','—','—','—','—','accept_v11 AZ*, routes','IT','—','Not approved'),
  ('R049','201','x',V,'Authorization audit (12 scenarios, fail closed, navigation checks never authorize mutations)','engine/authz.ts `checkCtx`','—','—','unknown/empty/contradictory contexts refused','—','accept_v12 AU1–AU12','IT','—','Not approved'),
  ('R050','202','x',V,'Escalation paths; protected invariants; locked-deny exception; suspension and isolation precedence','store.tsx updateStaff, store-comp setResp','admin','perms.manage, users.manage','runtime field whitelist; delegation limits','—','accept_v12 ES1–ES12','IT','—','Not approved'),
@@ -74,7 +74,7 @@ R = [
  ('R066','218','x',V,'PRODUCT_DECISIONS update and in-app Arabic PO decision centre','`k-decisions`, `docs/PRODUCT_DECISIONS.md`','General Admin (respond), admins (read)','audit.view','demo responses ≠ final sign-off','—','accept_v12 DC1–DC4',VA,'Final sign-off happens outside the prototype','Not approved'),
  ('R067','219','x',V,'Reproduce baseline, no weakened tests, separate tests, SHA-256 of tested/published build, CI validation workflow','`test/`, `.github/workflows/validate.yml`','—','—','—','—','run_all (14 suites)','IT','—','Not approved'),
  ('R068','220','x',V,'Publish 0.12.0 with deliverables and DESIGN_READINESS_REPORT','repo, Pages, artifact','—','—','—','—','—','IT','—','Not approved'),
- ('R069','voice','v',SUM,'Requirements given in voice notes','see `VOICE_TRANSCRIPTS.md`','—','—','—','—','—',PA,'Only a summary exists; no verbatim transcript','Not approved'),
+ ('R069','voice','vo',VT,'Requirements given in voice notes (transcriptions supplied in 0.14)','see `VOICE_TRANSCRIPTS_ORIGINAL.md` and COMPLIANCE','—','—','—','—','see R047 and COMPLIANCE_084_101 (voice section)',IT,'Transcriptions not verified against the audio','Not approved'),
  ('R070','prod','m',V,'Production backend, database engine, real auth, providers','`docs/PRODUCTION_ARCHITECTURE.md`','—','—','—','—','—',PR,'Framework/database not selected without PO approval','Pending'),
 ]
 
@@ -93,26 +93,37 @@ UPD = {
  'R033': (IT, 'accept_pa R1–R3, T1–T13, V1–V2, accept_v13 CR4', '—'),
  'R035': (PA, 'accept_cd, accept_v13 MP2–MP4', 'Production integrations simulated'),
  'R040': (IT, 'accept_v11 AC1–AC34, accept_v12 GR1–GR4', '—'),
- 'R041': (IT, 'accept_v11 FN1–FN18, accept_v12 CL1–CL4, accept_v13 CR7, CR8', '—'),
- 'R047': (PA, '—', 'No transcript exists; §240 adds the PO description of the two audio requirements, recorded as a description'),
- 'R051': (VA, 'accept_pa P*, accept_v12 PX1–PX5, accept_v13 PM1–PM6', 'Visual review of both modes'),
+ 'R041': (IT, 'accept_v11 FN1–FN18, accept_v12 CL1–CL4, accept_v13 CR7, CR8, accept_v14 DC1–DC4', '—'),
+ 'R051': (VA, 'accept_pa P*, accept_v12 PX1–PX5, accept_v13 PM1–PM6, accept_v14 DC5–DC6', 'Visual review of both modes'),
  'R052': (IT, 'accept_v12 GR1–GR4', '—'),
- 'R053': (IT, 'accept_v12 CL1–CL4, accept_v11 FN15–FN16, accept_v13 CR7, CR8', '—'),
+ 'R053': (IT, 'accept_v12 CL1–CL4, accept_v11 FN15–FN16, accept_v13 CR7, CR8, accept_v14 DC1–DC4', '—'),
  'R055': (IT, 'accept_v12 QT1–QT12, accept_v13 QI1–QI12, QH1–QH5', 'Audio playback and images are simulations (no file storage)'),
- 'R056': (IT, 'accept_v12 QT6, QT7, QT11, accept_v13 FD5', 'Church approval of the Van Dyke text and usage rights'),
+ 'R056': (IT, 'accept_v12 QT6, QT7, QT11, accept_v13 FD5, accept_v14 DC9–DC10', 'Church approval of the Van Dyke text and usage rights; unreviewed questions are drafts (D62)'),
  'R059': (IT, 'accept_live, accept_v11 CP1–CP3, CP19', '—'),
  'R060': (IT, 'accept_v12 TM1–TM5, accept_v11 CP9–CP11', '—'),
  'R061': (IT, 'accept_v12 RP1–RP6', '—'),
- 'R065': (VA, 'accept_v12 UX1–UX10, accept_v13 MX1–MX2', 'Real-device review still required'),
+ 'R065': (VA, 'accept_v12 UX1–UX10, accept_v13 MX1–MX2, accept_v14 UX1–UX4', 'Real-device review still required'),
 }
 POLICY = {  # policy decision status per row
  'R008': 'Selected baseline 0.13 (O1)', 'R009': 'Selected baseline 0.13 (P1, P2)', 'R011': 'Original requirement (F1)', 'R014': 'Selected baseline 0.13 (bonus off)',
  'R022': 'Selected baseline 0.13 (§229)', 'R023': 'Decision centre in place', 'R027': 'Selected baseline 0.13 (§223)', 'R033': 'Selected baseline 0.13', 'R040': 'Selected baseline 0.13',
- 'R041': 'Selected baseline 0.13', 'R051': 'D60 default mode proposed', 'R052': 'Selected baseline 0.13 (U5)', 'R053': 'Selected baseline 0.13 (P7)', 'R056': 'Open — source approval (U3)',
- 'R059': 'Selected baseline 0.13 (P3–P6)', 'R060': 'Selected baseline 0.13 (U4, N1)', 'R061': 'Selected baseline 0.13 (U2)', 'R070': 'Open — needs PO (R1)', 'R003': 'Selected baseline 0.13 (O2)', 'R039': 'Selected baseline 0.13 (O2)',
+ 'R041': 'Approved D58 (0.14)', 'R051': 'Approved D60 (0.14)', 'R052': 'Selected baseline 0.13 (U5)', 'R053': 'Approved D58 (0.14)', 'R056': 'Open — source approval (U3)',
+ 'R059': 'Selected baseline 0.13 (P3–P6)', 'R060': 'Selected baseline 0.13 (U4, N1)', 'R061': 'Selected baseline 0.13 (U2)', 'R070': 'Open — needs PO (R1)', 'R087': 'Open — consent default for production (D64)', 'R090': 'Open — specification not supplied', 'R003': 'Selected baseline 0.13 (O2)', 'R039': 'Selected baseline 0.13 (O2)',
 }
 PROD = {'R017': 'Flutter + Shorebird', 'R018': 'Google Maps', 'R019': 'Central backend + database', 'R020': 'WhatsApp Business Cloud API', 'R021': 'FCM / APNs', 'R034': 'Server clock + realtime channel', 'R035': 'Backend, push, maps',
         'R055': 'Secure file storage (audio/images)', 'R063': 'Shorebird', 'R070': 'Backend framework + database (undecided)', 'R010': 'Camera scanning on device', 'R057': 'AI provider (optional, needs PO)', 'R064': 'Central backend import service', 'R065': 'Physical devices', 'R007': '—'}
+NEW14 = [
+ ('R081','84–101','c14',V,'Original §84–101 and voice transcripts archived verbatim and compared requirement by requirement','`docs/requirements/COMPLIANCE_084_101.md`','—','—','every bullet classified IT / SIM / PROD / DOC with evidence','—','see COMPLIANCE (accept_cd, accept_v12–v14)',IT,'—','—'),
+ ('R082','0.14','po14',V,'D58: account access closed and settlement-pending until obligations are settled; suspension separate','`k-accounts--del`','family admin, General Admin','accounts.delete.review','final closure only after settlement; anonymize at final closure','—','accept_v14 DC1–DC4, accept_v12 CL1–CL4',IT,'—','Approved for design (0.14)'),
+ ('R083','0.14','po14',V,'D60 per-user permission mode; D61 JSON for migration administrators; D62 verse drafts; D63 practice summary in scope','`k-perms--id`, `k-export`, `c-bank`, `s-member--id`','admins, score servant, servants','perms.manage, data.import + export.data, comp.manage','—','permModes per user','accept_v14 DC5–DC12',IT,'—','Approved for design (0.14)'),
+ ('R084','100','a84o',VO,'Settings centre with the ten §100 sections, defaults, validation, preview, audit, reset','`k-settings`','General Admin (save), admins (view)','rules.configure','store validation; activation hours shared with account security','all §100 settings','accept_v14 ST1–ST10',VA,'New screen awaiting visual review','—'),
+ ('R085','89–91','a84o',VO,'0.14 closure: country/postal/configurable lists/removal; servant address; church/family/event locations; full map feedback; visit schedule/outcome/history; audited navigation','`x-address`, `k-locations`, `k-visit`','member, servant, admins','members.address, org.manage, events.manage','see R018','address/maps settings','accept_v14 AD1–AD7, LC1–LC6, VS1–VS7',IT,'Map is a simulation','—'),
+ ('R086','92–95','a84o',VO,'0.14 closure: record types, correction before import, phone normalization, one-class assignment, create missing class, multiple servants, username patterns','`k-data`, `k-accounts--bulk`','admins','data.import, org.manage, users.manage, accounts.bulk.provision','see R019','import/accounts settings','accept_v14 IM1–IM11, UN1–UN4',IT,'—','—'),
+ ('R087','96–97','a84o',VO,'0.14 closure: recipients (member/guardian/servant/family admin), consent and number filters, confirmation, simulated queue, separate account and invitation status, GA-managed templates','`k-invites`','admins, servants in scope','accounts.bulk.invite','refusal always blocks; resend cooldown','WhatsApp/invitation/template settings','accept_v14 WA1–WA10',IT,'Delivered/read only with the WhatsApp Business API','—'),
+ ('R088','86–88','a84o',VO,'0.14 closure: pull-to-refresh, tablet layout, camera/gallery permissions, offline/restart/completed update states, backend-configuration releases and release summary','every screen, `x-updates`, `k-versions`','all','releases.manage','—','update settings','accept_v14 UX1–UX4, RL1–RL4',VA,'Real-device review required','—'),
+ ('R089','101','a84o',VO,'The 30 interactive design-review scenarios','`x-demo` → «مراجعة التصميم §101»','all','—','each scenario opens the right screen as the right account','—','accept_v14 SC1 + the evidence per scenario in COMPLIANCE',IT,'—','—'),
+ ('R090','251–263','po14',RS,'«TOKEN 0.14.0 Final Design Closure specification» named in the 0.14 request','—','—','—','—','—','—',MI,'Not attached to the request and not in the project — not executed verbatim','Awaiting the specification'),
+]
 NEW = [
  ('R071','221','x13',V,'Continuity: same artifact, no new modules, no Flutter/backend/real providers','—','—','—','—','—','run_all',IT,'—','—'),
  ('R072','222','x13',V,'Product decision baseline (accounts, closed accounts) recorded','`k-decisions`, PRODUCT_DECISIONS','General Admin','audit.view','selected ≠ visual approval ≠ production','security settings','accept_v13 FD3–FD4, CR7, accept_v12 GR*',IT,'—','—'),
@@ -123,13 +134,14 @@ NEW = [
  ('R077','228–234','x13',V,'Financial, exception, daily, live, team, privacy and verse decisions applied','competition centre, wallet, exceptions','admins, members','by module','original values preserved','defaults','accept_v13 FD1–FD5 + earlier suites',IT,'Verse source approval (U3)','—'),
  ('R078','235–237','x13',V,'Structured question import/export, version history, private practice history','`c-import`, `c-bank`, `m-practice-history`','score servant, admin, member','comp.import, comp.manage, comp.take','schema token-questions/1; restore = new version; practice never rewarded','—','accept_v13 QI1–QI12, QH1–QH5, PH1–PH4',IT,'Media files simulated','—'),
  ('R079','238–239','x13',V,'Database-first onboarding and complete reports/exports (CSV, genuine XLSX, print-to-PDF, technical JSON)','`k-data`, `k-export`','admins','data.import, export.data, export.sensitive','filters, field selection, preview, row counts, audit, injection guard, no secrets','—','accept_v12 DB1–DB11, accept_v13 EX1–EX8, OB1',IT,'Generated (server) PDF is production-only','—'),
- ('R080','240–244','x13',V,'Documentation refresh, mobile design completion, production boundary, testing and readiness gate','docs/, `x-states`','—','—','—','—','run_all (15 suites), accept_v13 MX1–MX2',PA,'§84–101 original text and voice transcripts still missing; real-device review pending','—'),
+ ('R080','240–244','x13',V,'Documentation refresh, mobile design completion, production boundary, testing and readiness gate','docs/, `x-states`','—','—','—','—','run_all (15 suites), accept_v13 MX1–MX2',VA,'§84–101 original and voice transcripts were supplied and closed in 0.14 (see R081)','—'),
 ]
 
 rows = []
-for r in R + NEW:
+for r in R + NEW + NEW14:
     r = list(r)
     if r[11] == 'IT': r[11] = IT
+    if r[0] in ('R090',): r[11] = MI
     if r[0] in UPD: r[11], r[10], r[12] = UPD[r[0]]
     rows.append(r)
 def functional(r): return {IT: 'Complete', VA: 'Complete', PA: 'Partial', MI: 'Missing', PO: 'Complete', PR: 'Production-only'}[r[11]]
@@ -138,12 +150,13 @@ def visual(r): return 'Awaiting PO visual approval' if r[11] == VA or r[0] in ('
 def prod(r): return PROD.get(r[0]) or ('Required' if r[11] == PR else '—')
 def readiness(r):  # one class per row; an open policy decision outranks functional completion, production-only stays production-only
     if r[11] == PR: return PR
+    if r[11] == MI: return MI
     if policy(r).startswith('Open'): return PO
     if r[11] == PO: return IT
     return r[11]
 H = '| ID | § | Source | Text | Requirement | Screen | Responsible role | Permission | Domain logic | Configuration | Acceptance tests | Functional status | Remaining gap | Policy decision | Visual approval | Production dependency |'
-out = ['# Master Requirements Index — TOKEN 0.13.0 (§197, §244)', '',
- 'One row per requirement group, in section order: the 70 groups of 0.12 plus R071–R080 for §221–244. **Text** says whether the original wording is archived verbatim; §84–101 and the voice notes are not available verbatim and are labelled. A requirement counts as implemented only when the prototype has it **and** an executed test covers it directly — never because it is documented. **No row is approved by the Product Owner**; «selected baseline» means the PO chose the prototype behaviour in §222, not visual approval or production approval.', '',
+out = ['# Master Requirements Index — TOKEN 0.14.0 (§197, §244, §101)', '',
+ 'One row per requirement group, in section order: the 70 groups of 0.12, R071–R080 for §221–244 and R081–R090 for the 0.14 closure. **Text** says whether the original wording is archived verbatim; §84–101 and the voice-note transcriptions are archived verbatim since 0.14 (the §198 restatement stays labelled). A requirement counts as implemented only when the prototype has it **and** an executed test covers it directly — never because it is documented. **No row is approved by the Product Owner**; «selected baseline» means the PO chose the prototype behaviour in §222, not visual approval or production approval.', '',
  f'Sources live in `docs/requirements/` ({", ".join(sorted(set(F.values())))}).', '', H, '|' + '---|' * 16]
 for r in rows:
     out.append('| ' + ' | '.join([r[0], r[1], f'`{F[r[2]]}`', r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], readiness(r), r[12], policy(r), visual(r), prod(r)]) + ' |')
@@ -151,13 +164,13 @@ cnt = collections.Counter(readiness(r) for r in rows)
 out += ['', '## Totals', ''] + [f'- {k}: {v}' for k, v in cnt.most_common()]
 (ROOT / 'docs' / 'requirements' / 'MASTER_REQUIREMENTS_INDEX.md').write_text('\n'.join(out) + '\n', encoding='utf-8')
 order = [IT, VA, PA, MI, PO, PR]
-d = ['# Design Readiness Report — TOKEN 0.13.0 (§244)', '',
- 'Final design-phase gate for the interactive prototype: all 70 requirement groups of 0.12 plus R071–R080. It separates functional completion, product policy decisions, visual approval, real-device review and production-only work. This is an assessment, **not** a Product Owner approval.', '',
+d = ['# Design Readiness Report — TOKEN 0.14.0 (final design closure)', '',
+ 'Final design-phase gate for the interactive prototype: all 70 requirement groups of 0.12, R071–R080 (0.13) and R081–R090 (0.14). It separates functional completion, product policy decisions, visual approval, real-device review and production-only work. This is an assessment, **not** a Product Owner approval.', '',
  '## Summary', '', '| Class | Count |', '|---|---|'] + [f'| {k} | {cnt.get(k, 0)} |' for k in order] + ['',
  f'- **Functional completion**: {sum(1 for r in rows if functional(r) == "Complete")} groups complete in the prototype, {sum(1 for r in rows if functional(r) == "Partial")} partial, {sum(1 for r in rows if functional(r) == "Missing")} missing, {sum(1 for r in rows if functional(r) == "Production-only")} production-only.',
  f'- **Product policy decisions**: {sum(1 for r in rows if policy(r).startswith("Selected") or policy(r).startswith("Original"))} groups run on a PO-selected baseline or an original requirement; {sum(1 for r in rows if policy(r).startswith("Open"))} still open ({", ".join(r[0] for r in rows if policy(r).startswith("Open"))}); {sum(1 for r in rows if "proposed" in policy(r))} carry a proposed default.',
  f'- **Visual approval**: nothing is visually approved. {sum(1 for r in rows if visual(r).startswith("Awaiting"))} groups are explicitly waiting for the PO to look at them; every other screen is part of the overall review.',
- '- **Real-device review**: not done. Automated headless checks and screenshots exist (`docs/ux/`, UX1–UX10, MX1–MX2); the Android and iPhone checklist is in `MOBILE_REVIEW_GUIDE.md`.',
+ '- **Real-device review**: not done. Automated headless checks and screenshots exist (`docs/ux/`, UX1–UX10, MX1–MX2, v14 UX1–UX4); the Android and iPhone checklist is in `MOBILE_REVIEW_GUIDE.md`.',
  f'- **Production-only work**: {sum(1 for r in rows if prod(r) not in ("—",))} groups depend on production infrastructure (see the last column and `PRODUCTION_BACKLOG.md`).', '']
 for k in order:
     items = [r for r in rows if readiness(r) == k]

@@ -23,6 +23,7 @@ function acctStatus(s: State, id: string) {
   // closure states (§205): account access and financial entitlement are separate — the balance stays recorded
   const dl = s.deletions.find((d) => d.memberId === id && d.status !== 'rejected')
   if (dl?.status === 'closed') return { key: 'closed', label: 'مقفول (الرصيد محفوظ)', tone: 'mute' as const }
+  if (dl?.status === 'settling') return { key: 'settling', label: 'الدخول مقفول — التسوية المالية مستنية', tone: 'warn' as const }
   if (dl?.status === 'approved') return { key: 'settlement', label: 'التسوية مستنية', tone: 'warn' as const }
   if (dl?.status === 'requested') return { key: 'closure', label: 'طلب إغلاق', tone: 'warn' as const }
   if (isSuspended(x)) return { key: 'suspended', label: 'موقوف', tone: 'err' as const }
@@ -82,7 +83,7 @@ function DeletionRequests() {
   if (!list.length) return <Empty icon={<KeyRound size={24} />} title="مفيش طلبات حذف" text="طلب الحذف بيوصل للمسؤول عن أسرة المخدوم. الرصيد مش بيتلغي تلقائي." />
   return <div className="stack" style={{ marginTop: 10 }}>{list.map((x) => { const sn = deletionSnapshot(s, x.memberId)
     return <div key={x.id} className="card stack" style={{ gap: 6 }} aria-label={'طلب حذف ' + sName(s, x.memberId)}>
-      <div className="row between"><b className="small">{sName(s, x.memberId)}</b><Badge tone={x.status === 'requested' ? 'warn' : x.status === 'rejected' ? 'mute' : x.status === 'approved' ? 'warn' : 'ok'}>{{ requested: 'طلب إغلاق', approved: 'التسوية مستنية', rejected: 'اترفض', closed: 'اتقفل' }[x.status]}</Badge></div>
+      <div className="row between"><b className="small">{sName(s, x.memberId)}</b><Badge tone={x.status === 'requested' ? 'warn' : x.status === 'rejected' ? 'mute' : x.status === 'approved' || x.status === 'settling' ? 'warn' : 'ok'}>{{ requested: 'طلب إغلاق', approved: 'التسوية مستنية', rejected: 'اترفض', settling: 'الدخول مقفول — التسوية مستنية', closed: 'اتقفل' }[x.status]}</Badge></div>
       <span className="tiny">{when(x.at)} — {x.reason}</span>
       <div className="stack" style={{ gap: 2 }} aria-label="ملخص التسوية"><b className="tiny">ملخص التسوية</b><span className="tiny">الرصيد المتاح {sn.available} · محجوز {sn.reserved} · تسويات مفتوحة {sn.reconcileOpen} · كاش مطلوب {sn.cashDue}</span><span className="tiny">حجوزات مفتوحة {sn.openBookings} · سحب مستني {sn.pendingWithdrawals}</span></div>
       <span className="tiny mute">الرصيد مش بيتلغي تلقائي — التسوية قرار صاحب المنتج (مقترح، غير معتمد).</span>
@@ -94,6 +95,9 @@ function DeletionRequests() {
         </div></>}
       {x.status === 'approved' && <input className="input" aria-label="ملاحظة التسوية" value={note[x.id] ?? ''} onChange={(e) => setNote({ ...note, [x.id]: e.target.value })} />}
       {x.status === 'approved' && <button className="btn sm danger" onClick={() => ui.confirm({ title: 'تقفل الحساب وتخفي البيانات؟', body: 'البيانات الشخصية هتتخفي، وسجل التوكن هيفضل محفوظ والرصيد مش هيتلغي.', ok: 'اقفل الحساب', danger: true, onOk: () => { const r = st.closeAccount(x.id, 'retain', note[x.id] || 'الرصيد محفوظ مسجّل لحد قرار التسوية'); ui.toast(r.msg, r.ok ? 'ok' : 'err') } })}>اقفل الحساب (الرصيد يفضل مسجّل)</button>}
+      {x.status === 'settling' && <><Warn tone="info">الدخول اتقفل يوم {(x.accessClosedAt ?? '').slice(0, 10)}. البيانات الشخصية لسه موجودة لحد ما التسوية تخلص، والإغلاق النهائي بيخفيها.</Warn>
+        {(sn.reconcileOpen > 0 || sn.cashDue > 0) ? <span className="tiny warnc">الإغلاق النهائي مستني: {sn.reconcileOpen} تسوية مفتوحة و{sn.cashDue} ج كاش مستحق</span>
+          : <button className="btn sm danger" onClick={() => { const r = st.finalizeClosure(x.id, note[x.id] ?? ''); ui.toast(r.msg, r.ok ? 'ok' : 'err') }}>إغلاق نهائي</button>}</>}
       {x.status === 'closed' && <span className="tiny">التسوية: الرصيد محفوظ مسجّل — {x.settlementNote}</span>}
     </div> })}</div>
 }

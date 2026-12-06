@@ -1,4 +1,4 @@
-# Requirements Traceability — TOKEN 0.13.0 (Preview 13)
+# Requirements Traceability — TOKEN 0.14.0 (final design closure)
 
 Design-first interactive prototype. Fictional data only. Browser-local state; no backend, no real integrations.
 Statuses use the Product Owner's vocabulary:
@@ -156,4 +156,22 @@ Full columns (role, permission, policy, visual approval, production dependency) 
 | 228–234 | Financial, exception, daily, live, team, privacy and verse decisions applied | competition centre, wallet, exceptions | accept_v13 FD1–FD5 + earlier suites | Implemented and tested |
 | 235–237 | Structured question import/export, version history, private practice history | `c-import`, `c-bank`, `m-practice-history` | accept_v13 QI1–QI12, QH1–QH5, PH1–PH4 | Implemented and tested |
 | 238–239 | Database-first onboarding and complete reports/exports (CSV, genuine XLSX, print-to-PDF, technical JSON) | `k-data`, `k-export` | accept_v12 DB1–DB11, accept_v13 EX1–EX8, OB1 | Implemented and tested |
-| 240–244 | Documentation refresh, mobile design completion, production boundary, testing and readiness gate | docs/, `x-states` | run_all (15 suites), accept_v13 MX1–MX2 | Partially implemented |
+| 240–244 | Documentation refresh, mobile design completion, production boundary, testing and readiness gate | docs/, `x-states` | run_all (16 suites), accept_v13 MX1–MX2, accept_v14 UX1–UX4 | Implemented, awaiting visual approval |
+
+## 0.14.0 — original §84–101 (verbatim), voice transcripts, approved decisions
+
+Full bullet-by-bullet comparison: `requirements/COMPLIANCE_084_101.md`.
+
+| § | Requirement | Screen | Tests | Status |
+|---|---|---|---|---|
+| 84–88 | Continuity, native mobile UX, Shorebird updates, release management | every screen, `x-updates`, `k-versions` | accept_cd D33–D40, accept_v12 UP1–UP13, accept_v14 RL1–RL4, UX1–UX4 | Implemented (simulated where required); production-only integrations |
+| 89–91 | Addresses, map picker, organisational locations, pastoral visits | `x-address`, `k-locations`, `k-visit` | accept_cd D1–D9, accept_v14 AD1–AD7, LC1–LC6, VS1–VS7 | Implemented and tested (map simulated) |
+| 92–95 | Data centre, bulk import of all record types, organisational assignment, provisioning | `k-data`, `k-accounts--bulk` | accept_cd D10–D15, accept_v12 DB1–DB11, accept_v14 IM1–IM11, UN1–UN4 | Implemented and tested |
+| 96–98 | Invitations, distribution centre, exports | `k-invites`, `k-export` | accept_cd D16–D28, accept_v13 EX1–EX8, accept_v14 WA1–WA10 | Implemented and tested (sending simulated) |
+| 99 | Push notifications | `x-devices` | accept_cd D29–D32, accept_v14 ST9–ST10 | Implemented (simulated) |
+| 100 | Settings centre (ten sections) | `k-settings` | accept_v14 ST1–ST10 | Implemented and tested |
+| 101 | 30 design-review scenarios; matrices extended | `x-demo` | accept_v14 SC1 | Implemented and tested |
+| voice | token01/02/04/05 transcriptions | booking, payments, collectors, exceptions, accounts | see COMPLIANCE | Implemented and tested |
+| D58 | Settlement-pending closure separate from suspension | `k-accounts--del` | accept_v14 DC1–DC4 | Implemented and tested |
+| D60–D63 | Permission mode per user; JSON for migration admins; verse drafts; practice summary in scope | `k-perms`, `k-export`, `c-bank`, member profile | accept_v14 DC5–DC12 | Implemented and tested |
+| 251–263 | «Final Design Closure specification» named in the request | — | — | **Not supplied — not executed verbatim** |
