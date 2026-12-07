@@ -117,8 +117,8 @@ Full detail (roles, permissions, domain logic, configuration, limitations) is in
 |---|---|---|---|---|
 | 196 | Role and scope of 0.12 (no Flutter/backend/real integrations) | — | — | Implemented and tested |
 | 197 | Master requirements index | this file | — | Implemented and tested |
-| 198 | Archive §84–101 consolidated restatement (not verbatim) | `docs/requirements/ADDENDUM_084_101.md` | — | Implemented and tested |
-| 199 | Audio requirement summary | `docs/requirements/VOICE_TRANSCRIPTS.md` | — | Partially implemented |
+| 198 | Archive §84–101 consolidated restatement (not verbatim) | `docs/requirements/ADDENDUM_084_101_RESTATEMENT.md` | — | Implemented and tested |
+| 199 | Audio requirement summary | `docs/requirements/VOICE_TRANSCRIPTS_SUMMARY.md` | — | Partially implemented |
 | 200 | One-church deployment | — | accept_v11 AZ*, routes | Implemented and tested |
 | 201 | Authorization audit (12 scenarios, fail closed, navigation checks never authorize mutations) | engine/authz.ts `checkCtx` | accept_v12 AU1–AU12 | Implemented and tested |
 | 202 | Escalation paths; protected invariants; locked-deny exception; suspension and isolation precedence | store.tsx updateStaff, store-comp setResp | accept_v12 ES1–ES12 | Implemented and tested |

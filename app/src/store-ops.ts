@@ -12,6 +12,7 @@ import { mayAll } from './engine/authz'
 import * as C from './engine/comp'
 import * as PO from './engine/decisions'
 import * as OS from './engine/opsset'
+import * as CN from './engine/consent'
 import { staffMaySeeAddress } from './store-ops2'
 
 type Result = { ok: boolean; msg: string; data?: any } // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -147,18 +148,18 @@ function usernameOf(d: State, m: Member, o: OS.OpsSettings, custom?: string) {
   const taken = (u: string) => d.members.some((x) => x.username === u) || d.staff.some((x) => x.username === u)
   return OS.usernameFor({ pattern: o.userPattern, prefix: o.userPrefix, first: m.name, memberId: m.id, custom }, taken, 1000 + d.members.length + d.staff.length)
 }
-/** §96/§97 recipient resolution with consent, valid number and resend policy */
+/** §96/§97 recipient resolution. D64: recorded opt-in of the actual recipient for the message category is checked first,
+ *  every time (immediately before each send, so a withdrawal after queueing stops the next send); then number and resend policy */
 export function recipientOf(st: State, i: Invite, want?: 'member' | 'guardian'): { kind: 'member' | 'guardian' | 'staff'; phone?: string; block?: string } {
   const o = OS.opsOf(st.config); const m = st.members.find((x) => x.id === i.memberId); const f = st.staff.find((x) => x.id === i.memberId)
-  const name = m?.name ?? f?.name ?? '—'
-  if (i.lastSentAt && o.resendCooldownHours > 0 && (Date.now() - new Date(i.lastSentAt).getTime()) < o.resendCooldownHours * 3600000 && i.status === 'sent') return { kind: 'member', block: `${name}: اتبعتله من شوية — استنى ${o.resendCooldownHours} ساعة قبل الإعادة` }
-  if (i.attempts >= o.resendMax + 1) return { kind: 'member', block: `${name}: وصل لأقصى عدد محاولات (${o.resendMax + 1}) — اعمل لينك جديد` }
-  if (f) return { kind: 'staff', phone: f.phone }
-  if (!m) return { kind: 'member', block: 'الحساب مش موجود' }
-  if (m.waConsent === false) return { kind: 'member', block: `${name}: مفيش موافقة على رسائل الواتساب` }
-  if (o.waConsentRequired && m.waConsent !== true) return { kind: 'member', block: `${name}: الموافقة على الواتساب مش متسجلة` }
-  const kind = want ?? (o.waDefaultRecipient === 'guardian' && m.guardianPhone ? 'guardian' : m.phone ? 'member' : 'guardian')
-  return { kind, phone: kind === 'guardian' ? m.guardianPhone || m.phone : m.phone || m.guardianPhone }
+  const name = m?.name ?? f?.name ?? '—'; const cat = CN.categoryOfPurpose(i.purpose)
+  if (!m && !f) return { kind: 'member', block: 'الحساب مش موجود' }
+  const kind: 'member' | 'guardian' | 'staff' = f ? 'staff' : (want ?? (o.waDefaultRecipient === 'guardian' && m!.guardianPhone ? 'guardian' : m!.phone ? 'member' : 'guardian'))
+  const phone = f ? f.phone : kind === 'guardian' ? m!.guardianPhone : m!.phone
+  const c = CN.waAllowed(st, i.memberId, kind, cat); if (!c.ok) return { kind, phone, block: `${name}: ${c.reason}` }
+  if (i.lastSentAt && o.resendCooldownHours > 0 && (Date.now() - new Date(i.lastSentAt).getTime()) < o.resendCooldownHours * 3600000 && i.status === 'sent') return { kind, phone, block: `${name}: اتبعتله من شوية — استنى ${o.resendCooldownHours} ساعة قبل الإعادة` }
+  if (i.attempts >= o.resendMax + 1) return { kind, phone, block: `${name}: وصل لأقصى عدد محاولات (${o.resendMax + 1}) — اعمل لينك جديد` }
+  return { kind, phone }
 }
 export function opsActions({ cur, mut, genUser, notify, audit }: H) {
   const busyReason = busyReasonOf
@@ -252,7 +253,9 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
     /** simulated bulk sending: nothing leaves the device; numbers that can't receive are marked failed */
     sendInvites: (ids: string[], template: string, recipients: Record<string, 'member' | 'guardian'> = {}): Result => {
       const st = cur(); if (!hasPerm(st, 'accounts.bulk.invite')) return { ok: false, msg: 'مش من صلاحياتك' }
-      const list = st.invites.filter((i) => ids.includes(i.id) && inviteLive(i) && hasPerm(st, 'accounts.bulk.invite', { memberId: i.memberId }))
+      // members: the per-member permission in scope; staff recipients (servant / family admin): General Admin or the admin of their family
+      const canFor = (id: string) => { const f = st.staff.find((x) => x.id === id); if (!f) return hasPerm(st, 'accounts.bulk.invite', { memberId: id }); const sc = R.scopeOf(st, st.userId); const fam = f.familyId ?? R.familyOfClass(st, f.classId ?? ''); return sc.general || (st.role === 'admin' && !!fam && sc.families.includes(fam)) }
+      const list = st.invites.filter((i) => ids.includes(i.id) && inviteLive(i) && canFor(i.memberId))
       if (!list.length) return { ok: false, msg: 'مفيش دعوات صالحة للإرسال' }
       return mut((d) => {
         let sent = 0, failed = 0; const blocked: string[] = []
@@ -267,7 +270,8 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
         return { ok: true, msg: `محاكاة: ${sent} اتبعت و${failed} فشل${blocked.length ? ` و${blocked.length} اتمنع (${blocked[0]})` : ''} — مفيش رسائل حقيقية بتتبعت`, data: { sent, failed, blocked } }
       })
     },
-    markShared: (id: string): Result => mut((d) => { const i = d.invites.find((x) => x.id === id); if (!i || !inviteLive(i)) return { ok: false, msg: 'اللينك مش صالح' }; i.status = 'sent'; i.attempts++; i.lastError = undefined; return { ok: true, msg: 'اتعلّم إنه اتبعت يدوي' } }),
+    /** manual WhatsApp sharing initiated by TOKEN (wa.me) — same consent rule as automated sending (D64) */
+    markShared: (id: string, want?: 'member' | 'guardian'): Result => mut((d) => { const i = d.invites.find((x) => x.id === id); if (!i || !inviteLive(i)) return { ok: false, msg: 'اللينك مش صالح' }; const r = recipientOf(d, i, want); if (r.block) return { ok: false, msg: r.block }; i.recipient = r.kind; i.lastSentAt = nowISO(); audit(d, 'مشاركة واتساب يدوي', `${i.memberId} — ${r.kind}`); i.status = 'sent'; i.attempts++; i.lastError = undefined; return { ok: true, msg: 'اتعلّم إنه اتبعت يدوي' } }),
     saveTemplate: (t: { id: string; label: string; text: string }): Result => {
       const st = cur(); if (!hasPerm(st, 'accounts.bulk.invite') || st.role !== 'admin') return { ok: false, msg: 'القوالب بيعدّلها أمين الأسرة أو أمين عام الخدمة' }
       // §96: the General Admin manages the approved templates (settings: «قوالب الرسائل»)
@@ -348,4 +352,4 @@ export function opsActions({ cur, mut, genUser, notify, audit }: H) {
   }
 }
 export type OpsActions = ReturnType<typeof opsActions>
-;(globalThis as unknown as { __tokenOps: unknown }).__tokenOps = { busyReasonOf, criticalNow, buildExport, toCSV: DF.toCSV, parseLink: M.parseLink, checkRows: DF.checkRows, canOpen, inviteLive, cmpVer }
+;(globalThis as unknown as { __tokenOps: unknown }).__tokenOps = { DATASETS, busyReasonOf, criticalNow, buildExport, toCSV: DF.toCSV, parseLink: M.parseLink, checkRows: DF.checkRows, canOpen, inviteLive, cmpVer }

@@ -21,7 +21,7 @@ export interface OpsSettings {
   /** دعوات تفعيل الحسابات */
   activationHours: number; resendMax: number; resendCooldownHours: number
   /** إعدادات الواتساب */
-  waCountryCode: string; waConsentRequired: boolean; waDefaultRecipient: 'member' | 'guardian'
+  waCountryCode: string; waDefaultRecipient: 'member' | 'guardian'
   /** قوالب الرسائل — templates live in config.inviteTemplates; here only the approval rule */
   templatesGeneralOnly: boolean
   /** الإشعارات الفورية */
@@ -42,7 +42,7 @@ export const DEFAULT_OPS: OpsSettings = {
   importSources: ['db', 'csv', 'json'], importDupPolicy: 'skip', importUpdateExisting: true,
   userPattern: 'tk_number', userPrefix: 'tk',
   activationHours: 72, resendMax: 3, resendCooldownHours: 1,
-  waCountryCode: '+20', waConsentRequired: false, waDefaultRecipient: 'guardian',
+  waCountryCode: '+20', waDefaultRecipient: 'guardian',
   templatesGeneralOnly: true,
   pushDefaultCats: ['tokens', 'bookings', 'payments', 'competitions', 'live', 'plans', 'followups', 'approvals', 'system', 'updates'], pushLockPreview: 'hidden', pushSound: true,
   maxDevices: 3, logoutRevokesPush: true,
@@ -58,7 +58,7 @@ export const SECTIONS: { id: SettingsSection; title: string; desc: string; keys:
   { id: 'import', title: 'إعدادات البيانات والاستيراد', desc: 'المصادر المسموحة لنقل البيانات، والتعامل مع المكرر، وتحديث الموجودين.', keys: ['importSources', 'importDupPolicy', 'importUpdateExisting'] },
   { id: 'accounts', title: 'إنشاء الحسابات الجماعي', desc: 'طريقة توليد أسماء المستخدمين. مفيش حساب بيتعمل مرتين، والمحفظة والحضور مش بيتأثروا.', keys: ['userPattern', 'userPrefix'] },
   { id: 'invites', title: 'دعوات تفعيل الحسابات', desc: 'صلاحية لينك التفعيل وسياسة إعادة الإرسال.', keys: ['activationHours', 'resendMax', 'resendCooldownHours'] },
-  { id: 'whatsapp', title: 'إعدادات الواتساب', desc: 'كود الدولة، وموافقة ولي الأمر قبل الإرسال، والمستلم الافتراضي. الإرسال الحقيقي محتاج WhatsApp Business API.', keys: ['waCountryCode', 'waConsentRequired', 'waDefaultRecipient'] },
+  { id: 'whatsapp', title: 'إعدادات الواتساب', desc: 'كود الدولة والمستلم الافتراضي. الموافقة المتسجلة إجبارية دايمًا (D64) ومفيش إعداد يلغيها. الإرسال الحقيقي محتاج WhatsApp Business API.', keys: ['waCountryCode', 'waDefaultRecipient'] },
   { id: 'templates', title: 'قوالب الرسائل', desc: 'مين يعتمد قوالب الدعوات. القوالب نفسها بتتعدل من مركز الدعوات.', keys: ['templatesGeneralOnly'] },
   { id: 'push', title: 'الإشعارات الفورية', desc: 'الأنواع اللي بتكون شغالة افتراضيًا لأي حساب جديد، وشكل الإشعار على شاشة القفل، والصوت.', keys: ['pushDefaultCats', 'pushLockPreview', 'pushSound'] },
   { id: 'devices', title: 'إعدادات الأجهزة', desc: 'أقصى عدد أجهزة للحساب، وإن تسجيل الخروج بيوقف الإشعارات للجهاز.', keys: ['maxDevices', 'logoutRevokesPush'] },

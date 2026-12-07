@@ -98,7 +98,15 @@ export function upgrade10(s0: State): State {
   const invites = (s.invites ?? []).map((i) => ({ ...i, purpose: i.purpose ?? 'activation' as const }))
   // 0.12 (§207): add the demo question for each new type to saved banks once
   const questions = done.has('v12-qtypes') ? s.questions : [...s.questions, ...extraQuestions(s.questions[0]?.at ?? R.localISO(new Date()).slice(0, 10)).filter((q) => !s.questions.some((x) => x.id === q.id))]
-  return { ...s, questions, version: 10, perms, staff, invites, config: { ...s.config, customRoles }, recoveries: s.recoveries ?? [], inbox: s.inbox ?? [], deletions: s.deletions ?? [], migrations: [...new Set([...done, 'v11-accounts', 'v11-comp-split', 'v12-result-privacy', 'v12-qtypes'])] }
+  // 0.14.1 (D64): the single 0.14.0 «waConsent» flag becomes an explicit consent event for activation invitations only;
+  // nothing else is assumed from it (no other category, no consent from phone numbers or earlier invitations)
+  const consents = [...(s.consents ?? [])]
+  const members = done.has('v141-consent') ? s.members : s.members.map((m) => {
+    if (m.waConsent === undefined) return m
+    consents.push({ id: 'cs-mig-' + m.id, personId: m.id, scope: m.guardianName || m.guardianPhone ? 'guardian' : 'self', cats: ['activation'], state: m.waConsent ? 'granted' : 'declined', date: R.localISO(new Date()).slice(0, 10), at: R.localISO(new Date()), source: 'in_person', by: 'migration', note: 'نقل من نسخة 0.14.0' })
+    const { waConsent: _w, ...rest } = m; void _w; return rest
+  })
+  return { ...s, members, consents, questions, version: 10, perms, staff, invites, config: { ...s.config, customRoles }, recoveries: s.recoveries ?? [], inbox: s.inbox ?? [], deletions: s.deletions ?? [], migrations: [...new Set([...done, 'v11-accounts', 'v11-comp-split', 'v12-result-privacy', 'v12-qtypes', 'v141-consent'])] }
 }
 /** additive patch for data saved by earlier 0.10 milestones (same storage version): new modules get empty collections, nothing is removed */
 function patch9(s: State): State {

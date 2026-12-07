@@ -138,7 +138,9 @@ async def main():
         check('بنعمل الحساب' in busy_txt or await pg.locator('.creds').count()==1, 'A32 [UI] create button shows working state')
         href = await pg.locator('.creds a').first.get_attribute('href') if await pg.locator('.creds a').count() else ''
         vals = await pg.locator('.cred-box b.num').all_inner_texts(); ypw = vals[1].strip() if len(vals)>1 else ''
-        check(href.startswith('https://wa.me/201098765432') and 'yostina' in href and ypw, 'A9 [UI] temporary credentials shown with manual WhatsApp link')
+        # 0.14.1 — selected policy D64: the manual WhatsApp link appears only with the recipient's recorded opt-in; a new account has none
+        gate = await pg.locator('.creds [aria-label="واتساب مقفول"]').inner_text() if await pg.locator('.creds [aria-label="واتساب مقفول"]').count() else ''
+        check(href == '' and 'موافقة' in gate and 'yostina' in ' '.join(vals) and ypw, 'A9 [UI] temporary credentials shown; manual WhatsApp link withheld until consent is recorded (D64)')
         if await pg.get_by_role('button', name='إغلاق').count(): await pg.get_by_role('button', name='إغلاق').first.click(); await pg.wait_for_timeout(200)
         await go('s-members'); await pg.wait_for_timeout(500)
         check('يوستينا رأفت' in await body(), 'A9 [UI] new member appears in أولادي immediately')

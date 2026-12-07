@@ -1,280 +1,788 @@
-# Addendum — Sections 84–101 (Mobile architecture & integrations)
+# TOKEN MASTER SPECIFICATION — ADDENDUM
+# Sections 84–101
+# Flutter, Shorebird, Google Maps, Central Data Management, Bulk Onboarding, WhatsApp and Push Notifications
 
-> **Status (0.14.0): the original text has been supplied by the Product Owner and is archived verbatim in
-> [`ADDENDUM_084_101_ORIGINAL.md`](ADDENDUM_084_101_ORIGINAL.md).** The original is the authoritative source.
-> The consolidated restatement from §198 below is kept unchanged for history, clearly labelled as a restatement.
-> The requirement-by-requirement comparison of the original against the prototype is in
-> [`COMPLIANCE_084_101.md`](COMPLIANCE_084_101.md).
->
-> Differences found between the original and the restatement: the original has a dedicated §86 (native mobile UX:
-> pull-to-refresh, camera/gallery permissions, tablet layouts), §88 «إدارة إصدارات التطبيق» with a backend-configuration
-> update type, §91 visit scheduling and outcomes, §93 step 1 record types (servants, families, classes, assignments),
-> §94 bulk organisational assignment, §97 consent and valid-WhatsApp filters with independent account/invitation
-> statuses, §100 the ten-section settings centre, and §101 thirty named scenarios. All were closed in 0.14.0.
+## 84. Mandatory Project Continuity
 
-## Earlier evidence (unchanged)
-- Addendum 102–115 (§102) names "Flutter, Shorebird, Google Maps, Central Data Management, Bulk Onboarding, WhatsApp and Push Notifications sections 84–101".
+This is a mandatory extension to the previous complete TOKEN Master Product Specification containing sections 1–83.
 
----
+Do not replace, shorten, discard or forget any previous requirement.
 
-## 198. Restore the Missing Mobile Architecture Requirements §§84–101
+Continue working on the existing TOKEN Artifact and the existing GitHub repository.
 
-The following is the recovered requirements scope from the Product Owner's previous mobile architecture discussion.
+The current phase remains exclusively:
 
-This section is a consolidated restatement, not a verbatim copy of the missing original document.
+- Product design.
+- Interactive prototyping.
+- Business rule validation.
+- Screen design.
+- Workflow validation.
+- Role and permission validation.
+- Stakeholder review.
 
-### §84 — Project continuity
+Do not start actual Flutter production development yet.
 
-Continue the design-first approach.
+Do not implement a real backend, database, Firebase project, Google Maps integration, WhatsApp API or Shorebird infrastructure at this stage.
 
-Preserve all existing functionality and the existing Artifact.
+Design and simulate all corresponding experiences inside the existing interactive Artifact.
 
-### §85 — Future mobile architecture
+The production technology decisions must be documented and incorporated into the future implementation specification.
 
-The final application will use Flutter and Dart for both Android and iOS from a shared codebase.
+## 85. Confirmed Future Mobile Technology
 
-Future production integrations:
+The final production mobile application will use:
 
-- Shorebird Code Push.
-- Firebase Cloud Messaging.
-- Apple Push Notification Service.
-- Google Maps Platform.
-- WhatsApp Business Cloud API.
-- Central Backend API.
-- Central Database.
-- Private media storage.
+- Flutter.
+- Dart.
+- Android.
+- iOS.
+- A shared mobile application codebase.
+- Shorebird Code Push for eligible OTA updates.
+- Firebase Cloud Messaging for push notifications.
+- Google Maps Platform for location services.
+- WhatsApp Business Cloud API for approved communications.
+- A centralized Backend API.
+- A centralized production database.
+- Secure private media storage.
 
-Backend framework and database engine are not yet approved.
+The exact backend technology and database engine remain subject to later technical design approval.
 
-### §86 — Native mobile UX
+Do not force an unapproved backend technology decision.
 
-Design for Android and iOS.
+The current Artifact may continue using its existing frontend technology.
 
-Include:
+Do not rewrite the prototype into Flutter now.
 
-- Arabic RTL.
-- Safe areas.
-- Mobile navigation.
+The approved prototype will become the reference for the future Flutter implementation.
+
+## 86. Native Mobile UX Design
+
+Design all screens with future Flutter implementation in mind.
+
+Support:
+
+- Android mobile layout.
+- iOS mobile layout.
+- Mobile safe areas.
+- Native-style bottom navigation.
 - Bottom sheets.
-- Native-style forms.
-- Keyboard-aware inputs.
+- Native-style dialogs.
+- Keyboard-aware forms.
 - Back navigation.
 - Pull-to-refresh.
-- Light, dark and system themes.
+- Loading overlays.
 - Offline states.
-- Device permissions.
-- Tablet support.
+- Camera permission experiences.
+- Gallery permission experiences.
+- Location permission experiences.
+- Notification permission experiences.
 - Deep linking.
+- Responsive tablet layouts.
+- Arabic RTL.
+- Light mode.
+- Dark mode.
 
-### §87 — Shorebird OTA updates
+Do not design the member application as a traditional desktop website.
 
-Design eligible Dart code updates without requiring a new store release for every compatible change.
+Maintain a modern native mobile experience.
 
-Distinguish OTA patches from native or store-required updates.
+## 87. Shorebird Code Push and OTA Update Experience
 
-Include checking, downloading, ready, restart, failure, retry, offline, optional update and minimum supported version states.
+The production Flutter application must be designed to support Shorebird from the initial store release.
 
-Never interrupt an active competition, attendance operation, payment submission or unsaved form.
+The objective is to deliver eligible Dart code updates without requiring a new Google Play or Apple App Store release for every supported change.
 
-### §88 — Release management
+Respect actual Shorebird capabilities and current store policies.
 
-Provide a technical release management screen.
+Do not claim that every native change can be delivered through OTA.
+
+Native platform changes, unsupported asset changes, native dependency changes and Flutter engine upgrades may require a new store release.
+
+Design the following update experiences:
+
+- Checking for updates.
+- No update available.
+- Update available.
+- Update downloading.
+- Download progress where supported.
+- Update ready.
+- Restart required.
+- Update completed.
+- Update failed.
+- Retry update.
+- Optional update.
+- Mandatory minimum supported version.
+- Store update required.
+- Offline update check.
+
+Do not interrupt critical operations such as:
+
+- Active competition attempt.
+- Attendance scanning.
+- Payment evidence upload.
+- Booking submission.
+- Unsaved forms.
+
+An optional update should be applied at a safe moment.
+
+Preserve active sessions and locally saved drafts.
+
+## 88. Application Version and Release Management
+
+Create a future administration screen:
+
+إدارة إصدارات التطبيق
+
+Provide appropriate access to authorized technical administrators.
 
 Include:
 
-- Android release.
-- iOS release.
+- Current Android release.
+- Current iOS release.
+- Current application version.
 - Build number.
-- Patch number.
-- Release notes.
+- Current patch number.
+- Latest supported version.
 - Minimum supported version.
+- Release date.
+- Release notes.
+- Update availability.
+- Update type.
+- Optional or required update.
 - Deployment environment.
-- Distribution status.
+- Update distribution status.
 - Patch history.
 - Rollback status where supported.
 
-Do not grant production publishing permissions to ordinary service administrators.
+Design the distinction between:
 
-### §89 — Structured addresses
+1. Shorebird OTA patch.
+2. Google Play store release.
+3. Apple App Store release.
+4. Backend configuration update.
 
-Support member and servant addresses:
+Do not give an ordinary Family Admin access to production deployment controls.
+
+Simulate all update actions in the Artifact.
+
+Real patch publishing, store signing and release automation are deferred to production development.
+
+## 89. Complete Address Management
+
+Extend member and servant profiles with structured address information.
+
+Support:
 
 - Country.
 - Governorate.
 - City.
 - District.
 - Street.
-- Building.
+- Building number.
 - Floor.
-- Apartment.
-- Landmark.
-- Postal code.
-- Additional notes.
+- Apartment number.
+- Nearby landmark.
+- Additional address notes.
+- Postal code, where available.
 
-Allow configurable required fields.
+For Egypt, provide configurable governorate and district selections.
 
-Allow text-only addresses when coordinates are unavailable.
+Do not hardcode the application to a single district or city.
 
-### §90 — Google Maps
+Support create, edit, view and removal of optional address information.
 
-Provide a complete location picker:
+Allow the user to save a textual address even when map coordinates are unavailable.
 
-- Address search.
+Provide clear validation and required-field settings.
+
+Do not make every address field mandatory unless configured.
+
+## 90. Google Maps and Location Picker
+
+Design a complete map-based address experience.
+
+Support location information for:
+
+- Church.
+- Families where applicable.
+- Members.
+- Servants.
+- Event venues.
+- Trip destinations.
+- Meeting locations.
+
+Support:
+
+- Search for address.
 - Search suggestions.
-- Current location with explicit permission.
-- Map pin.
-- Drag pin.
-- Paste Google Maps link.
-- Latitude and longitude.
+- Current location, after explicit permission.
+- Select location on map.
+- Drag and reposition map pin.
+- Paste Google Maps location link.
+- Latitude.
+- Longitude.
 - Formatted address.
-- Place ID where available.
+- Google Place ID where applicable.
 - Reverse geocoding.
-- Open in Google Maps.
-- Navigation.
+- Open location in Google Maps.
+- Navigation to an authorized saved destination.
 
-Provide permission-denied, unavailable GPS, offline, invalid address, invalid link, loading and retry states.
+Provide clear feedback for:
 
-Support members, servants, churches, event venues and trip destinations.
+- Location loading.
+- Permission requested.
+- Permission denied.
+- Location unavailable.
+- GPS disabled.
+- Address not found.
+- Invalid location link.
+- Offline maps.
+- Map loading error.
+- Retry.
 
-### §91 — Pastoral visit locations
+The selected location must be saved with the appropriate profile or organizational entity.
 
-Authorized servants may use assigned members' locations for legitimate pastoral visits.
+During the Artifact phase, use simulated maps, fictional locations and safe demonstration coordinates.
 
-Support scheduling visits, navigation, contact, outcomes and follow-up.
+Do not expose real minors' home locations.
 
-No continuous tracking.
+The real Flutter implementation may use Google Maps Flutter, Places and Geocoding services, subject to approved API configuration and platform requirements.
 
-No background tracking.
+## 91. Smart Pastoral Visit Support
 
-No unauthorized map containing children's home locations.
+Extend the existing pastoral follow-up module.
 
-Audit sensitive location access.
+Authorized servants may access saved address information when required for legitimate pastoral visits.
 
-### §92 — Central data management
+Provide:
 
-The production database is the authoritative source of all records.
+- View saved address.
+- View authorized map location.
+- Open navigation.
+- Contact member or guardian.
+- Schedule visit.
+- Record visit outcome.
+- Record next follow-up.
+- View authorized visit history.
 
-Excel is not the operational database.
+Allow the Family Admin to manage authorized pastoral visit responsibilities.
 
-Support approved existing database migration and structured data onboarding.
+This module must remain human-centered.
 
-Do not require Excel as the primary onboarding method.
+Do not implement continuous tracking of members.
 
-### §93 — Bulk onboarding
+Do not implement background location monitoring.
 
-Provide field mapping, preview, validation, duplicate detection, Arabic normalization, phone normalization, correction and import results.
+Do not expose a map containing all minors' home locations to ordinary users.
 
-Do not silently overwrite records.
+Home address and exact coordinates must have specific access permissions.
 
-Support controlled insert and update policies.
+Record access to sensitive location information in the future production audit system.
 
-A shared guardian phone number is not sufficient evidence of duplicate children.
+## 92. Smart Central Data Management
 
-### §94 — Organizational assignment
+Create a dedicated administration module:
 
-Support bulk assignment to families, classes, service years and responsible servants.
+مركز إدارة البيانات
 
-Respect the established hierarchy.
+The final production database will be the authoritative source of member, servant, family and class data.
 
-Family and service are the same entity.
+Do not use spreadsheets as the operational database.
 
-Prevent unauthorized cross-family assignments.
+Support structured data onboarding from approved existing sources.
 
-### §95 — Bulk account provisioning
+Design support for:
 
-Generate unique usernames and activation invitations for:
+- Existing database migration.
+- Structured JSON or CSV import.
+- Administrative bulk data entry.
+- Existing member directory import.
+- Optional Excel import if explicitly required.
+- Manual creation.
+
+The database migration and real database connection are deferred to production development.
+
+Do not provide direct database credentials to ordinary application users.
+
+In the Artifact, simulate bulk onboarding using fictional structured datasets.
+
+All imported records must enter the same centralized simulated application state.
+
+## 93. Smart Bulk Member and Servant Import
+
+Create an easy-to-use bulk import wizard.
+
+Step 1: Choose record type.
+
+- Members.
+- Servants.
+- Families.
+- Classes.
+- Organizational assignments.
+
+Step 2: Choose an approved source.
+
+Step 3: Match source fields to application fields.
+
+Step 4: Validate the records.
+
+Step 5: Review and correct problems.
+
+Step 6: Confirm and import.
+
+Step 7: Display results.
+
+Support:
+
+- Data preview.
+- Field mapping.
+- Arabic text normalization.
+- Phone number normalization.
+- Duplicate detection.
+- Existing record detection.
+- Missing required fields.
+- Unknown families.
+- Unknown classes.
+- Invalid organizational assignments.
+- Invalid contact information.
+- Date validation.
+- Address validation.
+- Guardian contact information.
+- Location information where available.
+
+Provide an import summary:
+
+- Total source records.
+- Valid records.
+- New records.
+- Existing records.
+- Duplicate records.
+- Records requiring correction.
+- Records skipped.
+
+Allow authorized administrators to correct invalid records before import.
+
+Do not silently overwrite existing records.
+
+Support controlled insert or update policies.
+
+Do not treat a shared guardian phone number as automatic proof that two children are duplicates.
+
+## 94. Smart Bulk Organizational Assignment
+
+During onboarding, allow authorized administrators to assign imported records to:
+
+- Family.
+- Class.
+- Service year.
+- Responsible servant.
+
+Remember that family and service are the same entity.
+
+Support:
+
+- Assign all selected members to one class.
+- Assign by source class information.
+- Map existing class names.
+- Preview assignments.
+- Resolve unassigned records.
+- Assign multiple servants.
+- Create missing classes through an authorized workflow.
+
+Prevent cross-family unauthorized assignments.
+
+Update the organizational tree and dashboards automatically after a successful import.
+
+## 95. Bulk Account Provisioning
+
+Create a dedicated module:
+
+إنشاء حسابات المخدومين
+
+Authorized administrators must be able to generate accounts for:
 
 - One member.
 - Selected members.
-- A class.
-- A family.
+- An entire class.
+- An entire family.
 - All eligible members.
 
-Do not recreate existing accounts.
+Support:
 
-Preserve balances and history.
+- Unique username generation.
+- Username preview.
+- Duplicate username prevention.
+- Custom username patterns.
+- Existing account detection.
+- Account activation invitation.
+- Account status.
+- Invitation status.
+- Activation expiry.
+- Resend invitation.
+- Reset account access.
 
-Never expose or export existing passwords.
+Example configurable username patterns:
 
-### §96 — WhatsApp invitations
+- First name and unique number.
+- Member ID.
+- Administrator-defined unique username.
 
-Support personalized account activation and password reset messages.
+Do not recreate accounts for users who already have accounts.
 
-Include username, recipient name, church name, family, class, activation or reset link, expiry and app download links.
+Do not reset historical wallets or attendance records during account provisioning.
 
-Use secure single-use links.
+Support individual and bulk account operations.
 
-Support authorized individual and bulk actions.
+During the Artifact phase, use clearly marked fictional credentials.
 
-### §97 — WhatsApp distribution center
+In production, prefer single-use, expiring activation invitations.
 
-Support filters, recipient selection, consent checks, preview, confirmation, retry and status tracking.
+If temporary passwords are used, require password change on first login.
 
-Distinguish:
+Never store production passwords as plaintext.
 
+## 96. WhatsApp Invitation and Credential Management
+
+Create a dedicated communication module:
+
+دعوات الحسابات والواتساب
+
+Support sending personalized account invitations to:
+
+- Member.
+- Parent or guardian.
+- Servant.
+- Family Admin.
+
+Support:
+
+- Individual invitation.
+- Bulk invitation.
+- Class-based invitation.
+- Family-based invitation.
+- Recipient preview.
+- Recipient validation.
+- Message template.
+- Message variables.
+- Invitation link.
+- Username.
+- Activation expiry.
+- Android download link.
+- iOS download link.
+- Message preview.
+- Send confirmation.
+
+Template variables may include:
+
+- Church name.
+- Family name.
+- Class name.
+- Recipient name.
+- Username.
+- Secure activation link.
+- Android application link.
+- iOS application link.
+- Church support contact.
+
+The General Admin must be able to manage approved communication templates.
+
+Authorized Family Admins and servants may send invitations within their permitted scope.
+
+Do not expose other users' credentials.
+
+Do not export plaintext passwords.
+
+For production, deliver secure activation invitations rather than reusable passwords.
+
+The current Artifact may demonstrate temporary fictional credentials and manual WhatsApp sharing.
+
+## 97. Bulk WhatsApp Distribution Center
+
+Create a smart screen:
+
+مركز إرسال الدعوات
+
+Support filtering by:
+
+- Family.
+- Class.
+- Member.
+- Account status.
+- Invitation status.
+- Guardian contact availability.
+- Valid WhatsApp number.
+- Consent status.
+
+Support:
+
+- Select one recipient.
+- Select multiple recipients.
+- Select all eligible recipients.
+- Preview personalized messages.
+- Validate recipient list.
+- Confirm sending.
+- Simulate send progress.
+- Review failed recipients.
+- Retry authorized failed invitations.
+- Prevent duplicate invitations.
+- Resend expired invitations.
+
+Track the following independently:
+
+Account status:
+
+- Not created.
+- Awaiting activation.
+- Active.
+- Suspended.
+
+Invitation status:
+
+- Not sent.
 - Prepared.
-- Opened in WhatsApp.
 - Queued.
 - Sent.
 - Delivered.
-- Read.
+- Read, where available.
 - Failed.
 - Expired.
 
-Opening WhatsApp does not prove sending or delivery.
+Do not treat WhatsApp delivery or read status as proof that the account is activated.
 
-Real automated bulk delivery is deferred to production.
+Provide clear summary dashboards.
 
-### §98 — Data export
+Respect recipient consent and approved WhatsApp template requirements.
 
-Support authorized filtered exports, including CSV, Excel where appropriate, printable PDF and structured migration formats.
+Real bulk sending requires the authorized WhatsApp Business API integration.
 
-Never export plaintext passwords, password hashes, activation secrets or unnecessary sensitive information.
+Do not simulate sending as though real recipients received messages.
 
-Provide field selection, row counts and export auditing.
+## 98. Smart Data Export
 
-### §99 — Firebase notifications
+Provide authorized data export for operational use.
 
-Design Android FCM and iOS FCM/APNs notifications.
+Support:
 
-Include:
+- Member directory.
+- Servant directory.
+- Family records.
+- Class records.
+- Attendance reports.
+- Account activation reports.
+- Invitation status reports.
+- Authorized contact lists.
+- Financial reports.
+- Competition results.
 
-- Permission requests.
-- Notification preferences.
+Support filtered export.
+
+Allow export for:
+
+- Selected records.
+- One class.
+- One family.
+- Authorized church-wide records.
+
+Possible output formats:
+
+- CSV.
+- Excel, where appropriate.
+- Printable PDF.
+- Structured JSON for authorized technical migration.
+
+Do not include:
+
+- Passwords.
+- Password hashes.
+- Activation secrets.
+- Private access tokens.
+- Confidential pastoral notes.
+- Exact home locations unless explicitly authorized and necessary.
+
+Provide a field-selection screen before exporting personal information.
+
+Record sensitive data exports in the audit history.
+
+The real production system must enforce permissions server-side.
+
+## 99. Firebase Push Notification Design
+
+Prepare the complete future notification experience for:
+
+- Firebase Cloud Messaging on Android.
+- Firebase Cloud Messaging with APNs integration on iOS.
+
+Design:
+
+- Notification permission request.
+- Notification permission denied.
+- Notification settings.
+- Foreground notifications.
+- Background notification experience.
 - Notification center.
-- Unread badges.
-- Sounds.
-- Deep links.
-- Multiple devices.
-- Device revocation.
+- Notification badges.
+- Notification sounds.
+- Notification deep links.
+- Notification history.
+- Device registration status.
+- Multiple device support.
+- Device logout and notification revocation.
 
-Support attendance, token rewards, competitions, reading plans, trips, bookings, approvals, announcements and application updates.
+Support notification routing by:
 
-Revalidate authorization when opening a notification.
+- Individual account.
+- Family.
+- Class.
+- Assigned role.
+- Assigned responsibility.
+- Event participants.
+- Competition participants.
+- Authorized financial collectors.
 
-Do not display sensitive information on lock-screen previews.
+Notification categories:
 
-### §100 — Settings integration
+- Daily competition reminder.
+- Daily competition opening.
+- Competition result.
+- Bible reading.
+- Attendance confirmation.
+- Token award.
+- Trip announcement.
+- Booking confirmation.
+- Booking rejection.
+- Payment reminder.
+- Authorized approval request.
+- Pastoral follow-up task.
+- Assignment change.
+- Account invitation.
+- Church announcement.
+- Application update.
 
-Integrate address, location, import, export, account provisioning, WhatsApp, notification, device and application update settings into the central settings center.
+Respect user notification preferences.
 
-Every setting must affect actual prototype behavior where applicable.
+Support personal mute settings and category-level preferences.
 
-Do not create decorative settings.
+Use deep links that navigate directly to the relevant application screen.
 
-### §101 — Acceptance coverage
+Revalidate the user's authorization when opening a notification.
 
-Map all recovered requirements to screens, permissions and tests.
+Do not expose confidential pastoral, financial or location information in lock-screen notification previews.
 
-Demonstrate individual and bulk onboarding, location privacy, secure invitations, notification deep links, OTA simulation, update errors and preservation of active critical operations.
+Real push infrastructure and scheduled backend delivery remain deferred.
 
-Do not claim that simulated external integrations are production-ready.
+Simulate all notification states inside the Artifact.
 
-If the exact original §§84–101 text becomes available, archive it verbatim and compare it with this consolidated restatement.
+## 100. Smart Administration and Settings Integration
 
+Extend the existing Settings Center with clear sections:
 
----
+- العناوين والمواقع.
+- خرائط Google.
+- إعدادات البيانات والاستيراد.
+- إنشاء الحسابات الجماعي.
+- دعوات تفعيل الحسابات.
+- إعدادات الواتساب.
+- قوالب الرسائل.
+- الإشعارات الفورية.
+- إعدادات الأجهزة.
+- إصدارات التطبيق والتحديثات.
 
-## Status in 0.13.0 (§240)
+Each applicable setting must have:
 
-§240 says the exact original §84–101 text exists in an earlier project discussion. It is still not available here: it is not in this repository, not in the uploaded files, and two searches of the past conversations this session can reach (chats outside projects) did not return it. The consolidated restatement above therefore stays labelled as **not verbatim**. When the Product Owner pastes the original, it will be archived verbatim in this file, above the restatement, and the implementation mapping will be kept next to both.
+- Clear Arabic description.
+- Appropriate default value.
+- Edit action.
+- Save.
+- Cancel.
+- Validation.
+- Preview.
+- Loading.
+- Error feedback.
+- Success feedback.
+- Permission enforcement.
+- Audit history.
+- Reset to default where appropriate.
+
+Provide relevant settings for:
+
+- Required address fields.
+- Optional location coordinates.
+- Guardian consent.
+- Authorized address access.
+- Username generation policy.
+- Account activation expiry.
+- Invitation templates.
+- Invitation resend policy.
+- Notification preferences.
+- Application update policy.
+- Allowed data import sources.
+- Data export permissions.
+
+Do not expose real API keys or infrastructure secrets through the public Artifact.
+
+## 101. Mandatory Acceptance and Design Review
+
+Extend the existing screen inventory, requirements matrix, CRUD coverage matrix, permissions matrix, settings matrix and scenario center.
+
+Add complete interactive scenarios for:
+
+1. Member address creation.
+2. Address editing.
+3. Selecting a simulated location on a map.
+4. Location permission denial.
+5. Authorized servant opening a member address.
+6. Unauthorized servant blocked from private location access.
+7. Church location management.
+8. Event venue location management.
+9. Bulk member import.
+10. Bulk servant import.
+11. Duplicate record detection.
+12. Invalid phone number correction.
+13. Family and class assignment.
+14. Bulk account creation.
+15. Duplicate username prevention.
+16. Existing account protection.
+17. Individual WhatsApp invitation.
+18. Bulk WhatsApp invitation simulation.
+19. Failed invitation retry.
+20. Activation status tracking.
+21. Authorized data export.
+22. Sensitive data export restrictions.
+23. Push notification permission flow.
+24. Notification deep linking.
+25. Notification sound preferences.
+26. Shorebird update availability.
+27. Simulated OTA update.
+28. Update download failure.
+29. Store update required.
+30. Preserving an active competition attempt during an optional update.
+
+Continue preserving every previous requirement from sections 1–83.
+
+Do not reduce the daily competition module, mandatory model answers, automatic grading, smart token engine, organizational management, attendance, financial workflows, images, sounds, loaders or existing functionality.
+
+Use only fictional demo data.
+
+Publish the updated interactive Artifact to the same GitHub Pages URL:
+
+https://ibrahimsedhom.github.io/token-app/
+
+Repository:
+
+https://github.com/ibrahimsedhom/token-app
+
+Branch:
+
+main
+
+Execute actual prototype acceptance and regression tests.
+
+Clearly separate implemented prototype behavior from future production integration.
+
+Document all unimplemented features and limitations.
+
+Do not start real production development.
+
+We will approve the complete Artifact and production requirements before implementing the actual Flutter application.
+
+Continue on the existing TOKEN project.

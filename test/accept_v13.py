@@ -141,8 +141,11 @@ async def main():
         dd = next(d for d in st['deletions'] if d['id'] == 'crd1'); rc2 = next(r for r in st['reconciles'] if r['id'] == 'crr2')
         check(cl['ok'] and 'تسوية مفتوحة 7' in cl['msg'] and dd['snapshot']['reconcileOpen'] == 7 and rc2['status'] == 'open' and any('تسوية مفتوحة 7' in a['detail'] for a in st['audit'][:3]), f"CR7 [MUT] closing never bypasses an obligation silently: the open reconciliation stays open, recorded in the settlement summary, the audit and the message ({cl['msg']})")
         await edit(f"s.bookings.push({{...s.bookings[0],id:'crb1',memberId:'{mm2['id']}',status:'pending_payment',tokens:10}});s.deletions.unshift({{id:'crd2',memberId:'{mm2['id']}',by:'a1',at:'{TD}T08:00',reason:'اختبار',status:'approved',settlement:'pending_owner'}})")
-        await login('general'); cl2 = await act("st.closeAccount('crd2','retain','ملاحظة تسوية')")
-        check(not cl2['ok'] and 'حجز' in cl2['msg'], f"CR8 [MUT] closing is refused while a booking or reserved balance is unresolved ({cl2['msg']})")
+        await login('general'); cl2 = await act("st.closeAccount('crd2','retain','ملاحظة تسوية')"); fz = await act("st.finalizeClosure('crd2','')"); st = await state()
+        # 0.14.1 — §253/D58: an unresolved booking or reserved balance no longer refuses the closure outright; access is disabled and the
+        # request stays settlement-pending with the booking preserved, and the irreversible final closure is refused until it is resolved
+        d2 = next(d for d in st['deletions'] if d['id'] == 'crd2'); b2 = next(b for b in st['bookings'] if b['id'] == 'crb1')
+        check(cl2['ok'] and d2['status'] == 'settling' and 'حجز' in cl2['msg'] and b2['status'] == 'pending_payment' and not fz['ok'] and 'حجز' in fz['msg'], f"CR8 [MUT] an unresolved booking or reserved balance keeps the account settlement-pending and blocks the final closure ({cl2['msg']} / {fz['msg']})")
 
         # ================= FD — decision baseline and original financial values (§222, §228, §230–231, §234) =================
         cfg = await ev2("const c=CF.DEFAULT_CONFIG,d=CP.DEFAULT_COMP;return {cap:c.annualCap,min:c.withdrawMin,q:c.withdrawPerQuarter,pct:c.defaultMinPct,b:c.budget,open:d.open,close:d.close,tz:d.tz,show:d.showScore,rev:d.reveal,bible:c.values.bible,bcap:c.bibleWeeklyCap,live:LV.newLive?LV.newLive('g1','2026-01-01T10:00',[]).timeSec:null}")

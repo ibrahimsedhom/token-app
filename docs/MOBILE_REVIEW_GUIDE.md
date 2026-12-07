@@ -1,4 +1,4 @@
-# Mobile Review Guide — TOKEN 0.14.0
+# Mobile Review Guide — TOKEN 0.14.1
 
 This guide is for the Product Owner reviewing the prototype on a phone. It's a review aid, not an approval.
 
@@ -81,6 +81,17 @@ Automated screenshots of the new screens in four configurations (360 light, 390 
 | 39 | On a tablet | Wider content column; nothing stretched or cut |
 | 40 | «مركز السيناريوهات» → «مراجعة التصميم §101» | 30 scenarios, each opens the right screen as the right account |
 
+## New in 0.14.1 — five minutes
+
+| # | Where | What you should see |
+|---|---|---|
+| 41 | As General Admin: «مركز إرسال الدعوات» → a member → «الموافقة» | Each message type per recipient (account holder / guardian) with its state; record with source and date; history at the bottom |
+| 42 | Same screen, try to send without consent | Nothing is sent; the reason is shown with the in-person alternative |
+| 43 | Record a refusal, then try to grant as admin | Refused: «مينفعش تجاوز إداري» |
+| 44 | As مارينا: «موافقات الواتساب» | She can grant, decline or withdraw her own consent; her app keeps working after declining |
+| 45 | «إدارة الحسابات» → «طلبات الإغلاق» | «الدخول مقفول — التسوية المالية مستنية» with the exact obligations; «إغلاق نهائي» only after they are settled |
+| 46 | «مركز السيناريوهات» → «مراجعة الأدوار §260» | One entry per role (8) plus D64; each opens the right home as the right account |
+
 ## Real-device review checklist (Android and iPhone)
 
 Automated browser checks are **not** a device test. Nothing below has been done on a physical phone yet. Tick each item on one recent Android phone (Chrome) and one iPhone (Safari), portrait and landscape.
@@ -110,6 +121,7 @@ Automated browser checks are **not** a device test. Nothing below has been done 
 | 21 | Tablet | A tablet shows the wider layout without sideways scrolling | ☐ | ☐ |
 | 22 | Links out | «افتح في الخرائط» and «مشاركة واتساب» open the phone's maps / WhatsApp apps | ☐ | ☐ |
 | 23 | Notifications | Permission prompt, lock-screen preview without private details, tapping opens the right screen | ☐ | ☐ |
+| 24 | WhatsApp hand-off | «واتساب» buttons appear only for recipients with recorded consent; otherwise the in-person alternative is shown | ☐ | ☐ |
 
 Record the phone model, OS version and any screenshot of a problem next to the item.
 

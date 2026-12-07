@@ -549,6 +549,7 @@ function Profile() {
           <button className="btn sec" onClick={() => nav.go('m-practice')}><BookOpen size={18} /> تدريب ومراجعة (من غير توكن)</button>
           <button className="btn sec" onClick={() => nav.go('m-learning')}><BookOpen size={18} /> تقدّمي في التعلّم</button>
           <button className="btn sec" onClick={() => nav.go('x-address')}><MapPin size={18} /> عنواني</button>
+          <button className="btn sec" onClick={() => nav.go('x-consent')}>موافقات الواتساب</button>
           <button className="btn sec" onClick={() => nav.go('x-devices')}><Bell size={18} /> الإشعارات والأجهزة</button>
           <button className="btn sec" onClick={() => nav.go('x-updates')}><RefreshCw size={18} /> تحديث التطبيق</button>
           <button className="btn sec" onClick={() => nav.go('x-password')}><KeyRound size={18} /> تغيير كلمة السر</button>

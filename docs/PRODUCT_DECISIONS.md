@@ -81,6 +81,13 @@ The Product Owner selected the following as the **prototype baseline** in §222.
 | Result privacy | Own results; named results in scope; separate aggregate / publish / winners / regrade / rewards / export permissions; public winner names need consent; no permanent ranking, no member classification, no spiritual scores | Implemented (D46) | RP1–RP6, AN1–AN5 |
 | Bible reading / verse | Original reading values and weekly cap; completion bonus off by default; verse questions included; **Van Dyke suggested, not approved** — publishing stays blocked, demo content labelled, no invented quotations | Implemented; source decision still open (U3) | FD5, QT6, QT7, QT11 |
 
+## Selected by the Product Owner in 0.14.1
+
+| # | Selected wording | In the prototype | Tests |
+|---|---|---|---|
+| D64 | "Recorded recipient opt-in is mandatory for outbound WhatsApp communication." | Consent events per person, recipient (account holder / guardian) and category (activation invitations, account recovery, trips and bookings, competitions and activities, church announcements, general reminders); states granted / not recorded / declined / withdrawn; date, source, recorder, phone snapshot, history and audit. Members with a guardian on record need the guardian's opt-in as well. Checked before individual, bulk, retry, resend and TOKEN-initiated manual sharing, immediately before each send (a withdrawal after queueing stops the next send). No consent from a phone number, account or earlier invitation. A refusal or withdrawal cannot be overridden by any administrator; only the person himself can opt in again (`x-consent`). Decliners keep normal access; links can be handed over in person. The former 0.14.0 setting «لازم موافقة متسجلة» was removed (no override). Delivery/read states are never simulated | accept_v141 CN1–CN20, accept_cd D16 (updated), accept_v14 WA2–WA8 (fixtures updated) |
+| D58 (verification, §253) | — | Every unresolved obligation (open reconciliation, outstanding cash, unresolved booking, reserved tokens, pending withdrawal) disables access and keeps the account settlement-pending; final closure refused until all are resolved; nothing forfeited | accept_v141 DV1–DV11, accept_v13 CR8 (updated) |
+
 ## Approved by the Product Owner for the design phase (0.14.0)
 
 Approved in the 0.14.0 request (quoted), implemented and tested. Approval for the design phase is not final visual approval and not approval to start production.
@@ -93,11 +100,11 @@ Approved in the 0.14.0 request (quoted), implemented and tested. Approval for th
 | D62 | "Allow unreviewed Bible questions as drafts only. Block their use until the source and answers are approved." | A verse question without human review or with an unapproved source saves as «مسودة» (form notice and bank badge with the reasons); it fails competition validation and is excluded from automatic selection | accept_v14 DC9–DC10; accept_v13 QI-series |
 | D63 | "Staff can view private practice summaries within their scope, but detailed questions and answers remain private to the member." | The summary renders only for members inside the viewer's scope; questions and answers are never shown to staff | accept_v14 DC11–DC12; accept_v13 PH1–PH4 |
 
-Prototype-default choices made in 0.14.0 (documented, reversible, flagged for PO review — not new features):
+Prototype-default choices made in 0.14.0 (documented, reversible — not new features):
 
 | # | Choice | Why |
 |---|---|---|
-| D64 | WhatsApp consent: a recorded refusal always blocks sending; «لازم موافقة متسجلة» is a setting, **off by default in the prototype** | Nothing is sent in the prototype; production with the WhatsApp Business API must turn it on (opt-in is a provider requirement). Listed under remaining PO decisions |
+| D64 | Superseded in 0.14.1 by the selected D64 policy above (opt-in mandatory) | — |
 | D65 | Approved invitation templates are managed by the General Admin (setting «قوالب الرسائل», on by default) | §96 «The General Admin must be able to manage approved communication templates» |
 | D66 | Default WhatsApp recipient for a member invitation is the guardian when a guardian number exists, otherwise the member; the sender can switch per invitation | Minors' contact goes through guardians by default |
 

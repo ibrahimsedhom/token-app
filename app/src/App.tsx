@@ -24,6 +24,7 @@ import { PaScreens } from './screens/pa'
 import { LiveScreens } from './screens/live'
 import { PlanScreens } from './screens/plans'
 import { OpsScreens } from './screens/ops'
+import { waAllowed } from './engine/consent'
 import { Ops2Screens } from './screens/ops2'
 import { RolesScreens } from './screens/roles'
 import { SmartScreens } from './screens/smart'
@@ -190,7 +191,12 @@ function CredsDialog() {
         </div>
         <div className="stack" style={{ marginTop: 14 }}>
           <button className="btn sec" onClick={() => ui.toast(copyText(msg) ? 'الرسالة اتنسخت' : 'مقدرناش ننسخ. انسخ البيانات يدوي', copyText(msg) ? 'ok' : 'err')}><Copy size={18} /> نسخ الرسالة</button>
-          <a className="btn pri" style={{ background: '#1F7A4D', textDecoration: 'none' }} href={waLink(c.phone, msg)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> ابعت على واتساب</a>
+          {(() => { const acc = st.s.members.find((x) => x.username === c.username) ?? st.s.staff.find((x) => x.username === c.username)
+            const rcp = !acc ? 'member' : 'guardianPhone' in acc && acc.guardianPhone && acc.guardianPhone === c.phone ? 'guardian' : st.s.members.some((x) => x.id === acc.id) ? 'member' : 'staff'
+            const w = acc ? waAllowed(st.s, acc.id, rcp, 'activation') : { ok: false, reason: 'الحساب مش موجود' }
+            // D64: TOKEN opens WhatsApp only with the recipient's recorded opt-in; otherwise the details are handed over in person
+            return w.ok ? <a className="btn pri" style={{ background: '#1F7A4D', textDecoration: 'none' }} href={waLink(c.phone, msg)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} /> ابعت على واتساب</a>
+              : <p className="tiny warnc" style={{ margin: 0 }} aria-label="واتساب مقفول">{w.reason}. سلّم البيانات بنفسك، أو سجّل الموافقة من «موافقات الواتساب» الأول.</p> })()}
           <p className="tiny mute" style={{ margin: 0 }}>واتساب هيفتح برسالة جاهزة{c.phone ? ` لرقم ${c.phone}` : ''} وانت اللي بتدوس إرسال. الإرسال الأوتوماتيك من غير تدخل محتاج WhatsApp Business API في مرحلة التطوير.</p>
         </div>
       </div>

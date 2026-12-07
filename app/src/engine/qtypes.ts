@@ -24,8 +24,12 @@ export const REVIEW_MSG = 'سؤال الآية محتاج مراجعة بشري�
 export function verseDraftReasons(q: Question, sources: BibleSource[] = DEMO_SOURCES): string[] {
   if (q.type !== 'verse') return []
   const out: string[] = []
-  if (!q.verse?.reviewedBy) out.push('الإجابات لسه ما اتراجعتش')
-  if (!sources.find((x) => x.id === q.verse?.sourceId)?.approved) out.push('المصدر لسه مش معتمد')
+  const v = q.verse; const src = sources.find((x) => x.id === v?.sourceId)
+  // §256: usable only with a valid reference, a reviewed model answer, an approved source and confirmed usage rights
+  if (!v?.book?.trim() || !(Number(v.chapter) >= 1) || !/^\d{1,3}(-\d{1,3})?$/.test(String(v.verse ?? '').trim())) out.push('المرجع ناقص أو غلط')
+  if (!v?.reviewedBy || !(q.accepted ?? []).some((x) => x.trim())) out.push('الإجابات لسه ما اتراجعتش')
+  if (!src?.approved) out.push('المصدر لسه مش معتمد')
+  if (!src?.rights) out.push('حقوق الاستخدام لسه ما اتأكدتش')
   return out
 }
 export const DEMO_SOURCES: BibleSource[] = [
@@ -106,7 +110,9 @@ export function typeIssues(q: Question, sources: BibleSource[] = DEMO_SOURCES): 
 export function publishIssues(q: Question, sources: BibleSource[] = DEMO_SOURCES): string[] {
   if (q.type !== 'verse') return []
   const s = sources.find((x) => x.id === q.verse?.sourceId)
-  return s?.approved ? [] : ['المصدر الكتابي لسه مش معتمد من الكنيسة — السؤال ينفع للمعاينة والتدريب بس']
+  // §256: an approved source AND confirmed usage rights are both required before a verse question can be published
+  if (!s?.approved) return ['المصدر الكتابي لسه مش معتمد من الكنيسة — السؤال ينفع للمعاينة بس']
+  return s.rights ? [] : ['حقوق استخدام النص لسه ما اتأكدتش — السؤال ينفع للمعاينة بس']
 }
 /** stable pseudo-shuffle for ordering / matching interfaces (never shows the model order) */
 export function shuffleFor<T extends { id: string }>(xs: T[], seed: string): T[] {

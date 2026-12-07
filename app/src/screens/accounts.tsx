@@ -10,7 +10,7 @@ import { AsyncButton } from '../loading'
 import * as R from '../engine/rules'
 import { ROLE_LABEL } from '../engine/perm'
 import { scopeLabel } from '../engine/authz'
-import { gaRecoveryState, acctOf, accountBlock, checkToken, linkOf, live, isSuspended, privileged, secOf, SEC_LIMITS, PURPOSE_AR, STATUS_AR, deletionSnapshot } from '../store-accounts'
+import { gaRecoveryState, acctOf, accountBlock, checkToken, linkOf, live, isSuspended, privileged, secOf, SEC_LIMITS, PURPOSE_AR, STATUS_AR, deletionSnapshot, waCheck, owedList } from '../store-accounts'
 import { BulkAccounts } from './ops'
 import { copyText } from '../fileio'
 import type { State, Invite } from '../types'
@@ -24,7 +24,7 @@ function acctStatus(s: State, id: string) {
   const dl = s.deletions.find((d) => d.memberId === id && d.status !== 'rejected')
   if (dl?.status === 'closed') return { key: 'closed', label: 'مقفول (الرصيد محفوظ)', tone: 'mute' as const }
   if (dl?.status === 'settling') return { key: 'settling', label: 'الدخول مقفول — التسوية المالية مستنية', tone: 'warn' as const }
-  if (dl?.status === 'approved') return { key: 'settlement', label: 'التسوية مستنية', tone: 'warn' as const }
+  if (dl?.status === 'approved') return { key: 'settlement', label: 'الإغلاق اتوافق عليه — التسوية مستنية (الدخول لسه شغال)', tone: 'warn' as const }
   if (dl?.status === 'requested') return { key: 'closure', label: 'طلب إغلاق', tone: 'warn' as const }
   if (isSuspended(x)) return { key: 'suspended', label: 'موقوف', tone: 'err' as const }
   if (x.a.password && !x.a.mustChange) return { key: 'active', label: 'مفعّل', tone: 'ok' as const }
@@ -96,7 +96,7 @@ function DeletionRequests() {
       {x.status === 'approved' && <input className="input" aria-label="ملاحظة التسوية" value={note[x.id] ?? ''} onChange={(e) => setNote({ ...note, [x.id]: e.target.value })} />}
       {x.status === 'approved' && <button className="btn sm danger" onClick={() => ui.confirm({ title: 'تقفل الحساب وتخفي البيانات؟', body: 'البيانات الشخصية هتتخفي، وسجل التوكن هيفضل محفوظ والرصيد مش هيتلغي.', ok: 'اقفل الحساب', danger: true, onOk: () => { const r = st.closeAccount(x.id, 'retain', note[x.id] || 'الرصيد محفوظ مسجّل لحد قرار التسوية'); ui.toast(r.msg, r.ok ? 'ok' : 'err') } })}>اقفل الحساب (الرصيد يفضل مسجّل)</button>}
       {x.status === 'settling' && <><Warn tone="info">الدخول اتقفل يوم {(x.accessClosedAt ?? '').slice(0, 10)}. البيانات الشخصية لسه موجودة لحد ما التسوية تخلص، والإغلاق النهائي بيخفيها.</Warn>
-        {(sn.reconcileOpen > 0 || sn.cashDue > 0) ? <span className="tiny warnc">الإغلاق النهائي مستني: {sn.reconcileOpen} تسوية مفتوحة و{sn.cashDue} ج كاش مستحق</span>
+        {owedList(sn) ? <span className="tiny warnc">الإغلاق النهائي مستني: {owedList(sn)}</span>
           : <button className="btn sm danger" onClick={() => { const r = st.finalizeClosure(x.id, note[x.id] ?? ''); ui.toast(r.msg, r.ok ? 'ok' : 'err') }}>إغلاق نهائي</button>}</>}
       {x.status === 'closed' && <span className="tiny">التسوية: الرصيد محفوظ مسجّل — {x.settlementNote}</span>}
     </div> })}</div>
@@ -194,7 +194,8 @@ function LinkList({ links, accountId }: { links: Invite[]; accountId: string }) 
       {i.lastError && <span className="tiny errc">{i.lastError}</span>}
       {ok && <div className="row wrap" style={{ gap: 6 }}>
         <button className="btn sm sec" onClick={async () => { const r = st.shareLink(i.id); if (!r.ok) { ui.toast(r.msg, 'err'); return } ui.toast(await copyText(linkOf(i)) ? 'الرابط اتنسخ' : 'النسخ مش متاح هنا', 'ok') }}><Copy size={13} /> نسخ الرابط</button>
-        {ph && <a className="btn sm sec" href={`https://wa.me/2${ph}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" onClick={() => st.shareLink(i.id)}><Send size={13} /> واتساب</a>}
+        {ph && waCheck(s, i).ok && <a className="btn sm sec" href={`https://wa.me/2${ph}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" onClick={(e) => { const r = st.shareLink(i.id, 'whatsapp'); if (!r.ok) { e.preventDefault(); ui.toast(r.msg, 'err') } }}><Send size={13} /> واتساب</a>}
+        {!waCheck(s, i).ok && <span className="tiny mute" aria-label="واتساب مقفول">{waCheck(s, i).reason} — سلّم الرابط بنفسك أو سجّل الموافقة</span>}
         <AsyncButton className="btn sm sec" busy="…" onRun={() => st.resendInvite(i.id)} onDone={(r) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>إعادة إرسال (محاكاة)</AsyncButton>
         <AsyncButton className="btn sm danger" busy="…" onRun={() => st.revokeLink(i.id)} onDone={(r) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>إلغاء</AsyncButton>
         <button className="btn sm ghost" onClick={() => nav.go(purpose === 'reset' ? 'x-reset' : 'x-activate', i.token)}>افتح الرابط (معاينة)</button>

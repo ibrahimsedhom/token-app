@@ -221,6 +221,7 @@ export interface State {
   /** private Smart Practice history (§237): never rewarded, never ranked; visible to the member and, as a summary, to their class staff */
   practice?: PracticeEntry[]
   /** §91 (0.14) */ visits?: VisitPlan[]
+  /** D64 (0.14.1) WhatsApp consent events, append-only */ consents?: import('./engine/consent').ConsentEvent[]
   poDecisions?: Record<string, { choice: 'approve' | 'reject' | 'modify'; note: string; by: string; at: string }[]>
   awards: Award[]
   /** offline scans: pending → synced; transient failures stay for retry; suspicious items wait for manual review (never auto-accepted) */
@@ -257,7 +258,7 @@ export interface State {
 /* ===== daily competitions ===== */
 export type Resp = 'competitions' | 'comp_publish' | 'exceptions' | (string & Record<never, never>)
 export interface QOption { id: string; text: string }
-export interface BibleSource { id: string; name: string; approved: boolean; note?: string }
+export interface BibleSource { id: string; name: string; approved: boolean; note?: string; /** §256: usage rights confirmed by the church */ rights?: boolean }
 export interface Question {
   id: string; text: string; type: 'single' | 'multi' | 'tf' | 'order' | 'match' | 'short' | 'poll' | 'verse' | 'audio'; options: QOption[]; correct: string[]; score: number
   /** match: right-hand items and the model pairs (left option id → right id) */ matches?: QOption[]; pairs?: Record<string, string>

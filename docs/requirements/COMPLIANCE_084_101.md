@@ -2,8 +2,8 @@
 
 Sources compared, both archived verbatim in this folder:
 
-- `ADDENDUM_084_101_ORIGINAL.md` — the original addendum text supplied by the Product Owner in 0.14.0 (788 lines).
-- `VOICE_TRANSCRIPTS_ORIGINAL.md` — the supplied transcription files token01, token02, token04-skip and token05-skip (47 lines, copied with their timestamps and imperfections; not re-transcribed).
+- `ADDENDUM_084_101.md` — the original addendum text supplied by the Product Owner in 0.14.0 (788 lines).
+- `VOICE_TRANSCRIPTS.md` — the supplied transcription files token01, token02, token04-skip and token05-skip (47 lines, copied with their timestamps and imperfections; not re-transcribed).
 
 Each bullet of the original was checked against the running prototype (build 0.14.0) and its tests. Status:
 
@@ -183,7 +183,7 @@ Test suites: `accept_cd` (Phase D, 0.10), `accept_v11`, `accept_v12`, `accept_v1
 | Queued | SIM (0.14) | shown during the simulated send (accept_v14 WA8) |
 | Delivered, read | PROD | labelled «with WhatsApp Business API in production only» (accept_v14 WA1) |
 | Delivery/read never treated as activation | IT | accept_v14 WA1 |
-| Respect consent and approved templates | IT (0.14) | accept_v14 WA2, WA5, WA10 |
+| Respect consent and approved templates | IT (0.14; D64 mandatory opt-in in 0.14.1) | accept_v14 WA2, WA5, WA10; accept_v141 CN1–CN20 |
 | Do not simulate as if real recipients received messages | IT | every send message says «محاكاة — مفيش رسائل حقيقية» |
 
 ## §98 Smart data export

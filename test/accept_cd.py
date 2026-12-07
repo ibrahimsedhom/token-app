@@ -152,10 +152,23 @@ async def main():
         accs = [m for m in st['members'] if m['id'] in [x['id'] for x in newm[:4]]]
         check(len(ivs)==4 and all(i['status']=='created' and i['expiresAt']>TD for i in ivs) and all(m['username'] and m['password']=='' for m in accs), 'D15 [UI] bulk accounts: usernames + single-use expiring links, no plaintext passwords')
         await go('k-invites', 900)
+        # 0.14.1 — selected policy D64: recorded recipient opt-in is mandatory. Sending first without consent must send nothing;
+        # the authorized family admin then records the activation-invitation consent and the original D16 assertions follow.
         await pg.get_by_role('button', name='حدد الكل').click(); await pg.wait_for_timeout(200)
         await click('ابعت تجريبي', 1500, last=False)
+        st = await state(); ivs0 = [i for i in st['invites'] if i['memberId'] in [m['id'] for m in newm[:4]]]
+        for m in newm[:4]:
+            for sc in (['self', 'guardian'] if (m.get('guardianName') or m.get('guardianPhone')) else ['self']):
+                await pg.evaluate(f"window.__tokenStore.recordConsent('{m['id']}','{sc}',['activation'],'granted','paper_form','{TD}','استمارة موافقة خيالية للاختبار')")
+        await pg.wait_for_timeout(900); await pg.reload(); await pg.wait_for_timeout(1500); await go('k-invites', 900)
+        await pg.get_by_role('button', name='حدد الكل').click(); await pg.wait_for_timeout(200)
+        await click('ابعت تجريبي', 300, last=False)
+        # condition-based wait for the simulated queue and the debounced save (no fixed sleep)
+        cond = " && ".join([f"s.invites.find(i=>i.memberId==='{m['id']}'&&i.attempts>0)" for m in newm[:4]])
+        try: await pg.wait_for_function("(()=>{const s=JSON.parse(localStorage.getItem('token-demo-v10'));return !!(" + cond + ")})()", timeout=10000, polling=100)
+        except Exception: pass
         st = await state(); ivs = [i for i in st['invites'] if i['memberId'] in [m['id'] for m in newm[:4]]]
-        check(all(i['status'] in ('sent','failed') and i['attempts']==1 for i in ivs) and any(i['status']=='sent' for i in ivs), 'D16 [UI] simulated bulk sending marks sent / failed (no real messages)')
+        check(all(i['status'] == 'created' and i['attempts'] == 0 for i in ivs0) and all(i['status'] in ('sent','failed') and i['attempts']==1 for i in ivs) and any(i['status']=='sent' for i in ivs), 'D16 [UI] simulated bulk sending marks sent / failed (no real messages) — and nothing is sent before consent is recorded (D64)')
         if any(i['status']=='failed' for i in ivs):
             await pg.get_by_role('button', name='فشلت').click(); await pg.wait_for_timeout(300)
             check('مفيش رقم موبايل' in await body() or 'رقم غير صالح' in await body(), 'D17 [UI] failures explained and retry offered')

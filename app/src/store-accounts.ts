@@ -1,6 +1,7 @@
 /* Phase B (0.11): account management, activation invitations, password reset links, suspension, sessions.
    Browser-local simulation with fictional accounts — NOT real authentication. Links are shown only to the person who
    created them and never written into audit text, notifications, exports or reports. Production rules: docs/ACCOUNT_SECURITY.md. */
+import * as CN from './engine/consent'
 import type { State, Notice, Tx, Invite, Member, Staff, InboxMsg } from './types'
 import * as R from './engine/rules'
 import { may, authorize, type Ctx } from './engine/authz'
@@ -73,6 +74,15 @@ export function deletionSnapshot(st: State, memberId: string) {
   const cashDue = st.bookings.filter((b) => b.memberId === memberId && !['cancelled', 'refunded', 'rejected'].includes(b.status)).reduce((s, b) => s + Math.max(0, (b.cashDue ?? 0) - (b.cashPaid ?? 0)), 0)
   return { reconcileOpen, cashDue, available: w.available, reserved, pendingWithdrawals: st.withdrawals.filter((x) => x.memberId === memberId && x.status === 'pending').length, openBookings: st.bookings.filter((b) => b.memberId === memberId && ['pending_payment', 'partially_paid', 'waitlisted', 'confirmed'].includes(b.status)).length }
 }
+/** D64: the WhatsApp recipient of an accounts-centre link is the account's own number, or the guardian when the member has no own number */
+export function waCheck(st: State, i: Invite) {
+  const m = st.members.find((x) => x.id === i.memberId)
+  const rcp = m ? (m.phone ? 'member' : 'guardian') : 'staff'
+  return CN.waAllowed(st, i.memberId, rcp, CN.categoryOfPurpose(i.purpose))
+}
+export function owedList(snap: ReturnType<typeof deletionSnapshot>) {
+  return [snap.reconcileOpen ? `تسوية مفتوحة ${snap.reconcileOpen} توكن` : '', snap.cashDue ? `كاش مستحق ${snap.cashDue} ج` : '', snap.openBookings ? `${snap.openBookings} حجز مش متقفل` : '', snap.reserved ? `${snap.reserved} توكن محجوزة` : '', snap.pendingWithdrawals ? `${snap.pendingWithdrawals} طلب سحب مستني` : ''].filter(Boolean).join('، ')
+}
 export const PURPOSE_AR = { activation: 'تفعيل', reset: 'إعادة تعيين كلمة السر' }
 export const STATUS_AR: Record<Invite['status'], string> = { created: 'جاهز', sent: 'اتبعت', failed: 'فشل الإرسال', activated: 'اتستخدم', expired: 'خلص', revoked: 'اتلغى' }
 /** checks a token for a purpose without consuming it */
@@ -117,6 +127,7 @@ export function accountActions({ cur, mut, genUser, notify, audit }: H) {
       const st = cur(); const i = st.invites.find((x) => x.id === inviteId); if (!i) return { ok: false, msg: 'مش موجود' }
       const b = accountBlock(st, st.userId, i.memberId, 'accounts.invite.resend'); if (b) return { ok: false, msg: b }
       if (!live(i)) return { ok: false, msg: 'الرابط مبقاش صالح — اعمل رابط جديد' }
+      const w = waCheck(st, i); if (!w.ok) return { ok: false, msg: w.reason! }
       return mut((d) => { const x = d.invites.find((y) => y.id === inviteId)!; const a = acctOf(d, x.memberId)!.a; const ph = (a as Member).phone || (a as Member).guardianPhone || (a as Staff).phone; x.attempts++; if (!ph) { x.status = 'failed'; x.lastError = 'مفيش رقم موبايل متحقق منه'; return { ok: true, msg: 'الإرسال فشل: مفيش رقم موبايل متحقق منه', data: { failed: true } } } x.status = 'sent'; x.lastError = undefined; deliver(d, x.memberId, x.purpose ?? 'activation', `رسالة ${PURPOSE_AR[x.purpose ?? 'activation']} لحساب ${a.username}`, linkOf(x)); audit(d, 'إعادة إرسال دعوة (محاكاة)', a.name); return { ok: true, msg: 'محاكاة: اتبعتت للرقم المسجل — فتح واتساب مش دليل استلام' } })
     },
     revokeLink: (inviteId: string): Result => {
@@ -125,10 +136,12 @@ export function accountActions({ cur, mut, genUser, notify, audit }: H) {
       if (!live(i)) return { ok: false, msg: 'الرابط مش شغال أصلًا' }
       return mut((d) => { d.invites.find((y) => y.id === inviteId)!.status = 'revoked'; audit(d, 'إلغاء رابط', `${name(d, i.memberId)} — ${PURPOSE_AR[i.purpose ?? 'activation']}`); return { ok: true, msg: 'الرابط اتلغى' } })
     },
-    shareLink: (inviteId: string): Result => {
+    /** via 'copy' = hand the link over in person (no WhatsApp); via 'whatsapp' = TOKEN opens WhatsApp → consent required (D64) */
+    shareLink: (inviteId: string, via: 'copy' | 'whatsapp' = 'copy'): Result => {
       const st = cur(); const i = st.invites.find((x) => x.id === inviteId); if (!i) return { ok: false, msg: 'مش موجود' }
       const b = accountBlock(st, st.userId, i.memberId, 'accounts.invite.share'); if (b) return { ok: false, msg: b }
       if (!live(i)) return { ok: false, msg: 'الرابط مبقاش صالح' }
+      if (via === 'whatsapp') { const w = waCheck(st, i); if (!w.ok) return { ok: false, msg: w.reason! } }
       return mut((d) => { const x = d.invites.find((y) => y.id === inviteId)!; x.attempts++; if (x.status === 'created' || x.status === 'failed') x.status = 'sent'; audit(d, 'مشاركة رابط يدوي', `${name(d, i.memberId)} — ${PURPOSE_AR[i.purpose ?? 'activation']}`); return { ok: true, msg: 'اتعلّم إنه اتشارك يدوي (ده مش تأكيد استلام)', data: linkOf(x) } })
     },
     /** administrator-assisted recovery: issue a fresh reset link */
@@ -251,10 +264,10 @@ export function accountActions({ cur, mut, genUser, notify, audit }: H) {
       const snap = deletionSnapshot(st, x.memberId)
       if (settlement !== 'retain') return { ok: false, msg: 'سياسة التسوية الوحيدة المتاحة دلوقتي: الاحتفاظ بالرصيد مسجّل لحد قرار صاحب المنتج' }
       if (note.trim().length < 3) return { ok: false, msg: 'اكتب ملاحظة ملخص التسوية' }
-      if (snap.openBookings || snap.pendingWithdrawals || snap.reserved) return { ok: false, msg: `فيه التزامات مفتوحة: ${snap.openBookings} حجز، ${snap.pendingWithdrawals} سحب، ${snap.reserved} توكن محجوزة — اقفلها الأول` }
       // D58 (approved): account access and final financial closure are separate. With open reconciliations or cash still due,
       // the account's access closes now and the request stays «settlement pending»; personal data is anonymized only at final closure.
-      const owed = [snap.reconcileOpen ? `تسوية مفتوحة ${snap.reconcileOpen} توكن` : '', snap.cashDue ? `كاش مستحق ${snap.cashDue} ج` : ''].filter(Boolean).join('، ')
+      // §253: every unresolved obligation (reconciliation, cash due, booking, reserved tokens, pending withdrawal) keeps it settlement-pending
+      const owed = owedList(snap)
       return mut((d) => {
         const y = d.deletions.find((z) => z.id === id)!; const m = d.members.find((z) => z.id === y.memberId)!
         for (const o of d.invites) if (o.memberId === m.id && live(o)) o.status = 'revoked'
@@ -277,7 +290,7 @@ export function accountActions({ cur, mut, genUser, notify, audit }: H) {
       const st = cur(); const x = st.deletions.find((y) => y.id === id); if (!x || x.status !== 'settling') return { ok: false, msg: 'الإغلاق النهائي للحسابات اللي تسويتها مستنية بس' }
       const b = accountBlock(st, st.userId, x.memberId, 'accounts.delete.review'); if (b) return { ok: false, msg: b }
       const snap = deletionSnapshot(st, x.memberId)
-      if (snap.reconcileOpen || snap.cashDue || snap.openBookings || snap.pendingWithdrawals || snap.reserved) return { ok: false, msg: `لسه فيه التزامات: ${snap.reconcileOpen} تسوية، ${snap.cashDue} ج كاش، ${snap.openBookings} حجز — سوّيها الأول` }
+      if (owedList(snap)) return { ok: false, msg: `لسه فيه التزامات: ${owedList(snap)} — سوّيها الأول` }
       return mut((d) => {
         const y = d.deletions.find((z) => z.id === id)!; const m = d.members.find((z) => z.id === y.memberId)!
         const tag = 'حساب مغلق ' + m.id.slice(-4)

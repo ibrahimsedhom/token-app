@@ -109,6 +109,7 @@ export const ROUTES: RouteDef[] = [
   { id: 's-org', title: 'هيكل الخدمة', role: 'servant', perm: 'members.class', tab: 's-more', desc: 'الكنيسة والخدمة والفصول والخدام' },
   { id: 'x-sound', title: 'الأصوات والتنبيهات', role: 'member', perm: null, desc: 'تشغيل وكتم الأصوات والاهتزاز ومستوى الصوت' },
   { id: 'x-states', title: 'حالات واجهة المستخدم', role: 'member', perm: null, desc: 'معاينة التحميل والفراغ والخطأ وانقطاع النت والنجاح' },
+  { id: 'x-consent', title: 'موافقات الواتساب', role: 'member', perm: null, desc: 'موافقتك أو رفضك أو سحب موافقتك على رسائل واتساب لكل نوع، والسجل' },
   { id: 'k-settings', title: 'إعدادات التشغيل والبيانات', role: 'admin', perm: 'rules.configure', desc: 'العناوين والخرائط والاستيراد والحسابات والدعوات والواتساب والقوالب والإشعارات والأجهزة والإصدارات' },
   { id: 'k-locations', title: 'المواقع', role: 'admin', perm: null, desc: 'موقع الكنيسة وأماكن اجتماع الأسر وأماكن الأحداث ووجهات الرحلات' },
   { id: 'k-data', title: 'مركز إدارة البيانات', role: 'admin', perm: 'data.import', desc: 'نقل المخدومين من قاعدة البيانات الحالية بمراجعة قبل الحفظ' },

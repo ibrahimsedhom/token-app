@@ -1,0 +1,8 @@
+56 passed, 1 failed ['G2 [UI] invitation ready to copy or share manually on WhatsApp']
+56 passed, 1 failed ['G2 [UI] invitation ready to copy or share manually on WhatsApp']
+56 passed, 1 failed ['G2 [UI] invitation ready to copy or share manually on WhatsApp']
+56 passed, 1 failed ['G2 [UI] invitation ready to copy or share manually on WhatsApp']
+57 passed, 0 failed []
+57 passed, 0 failed []
+57 passed, 0 failed []
+57 passed, 0 failed []

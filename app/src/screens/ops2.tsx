@@ -11,11 +11,12 @@ import * as M from '../engine/map'
 import * as OS from '../engine/opsset'
 import * as OI from '../engine/orgimport'
 import * as DF from '../engine/datafix'
+import * as CN from '../engine/consent'
 import { hasPerm } from '../store-comp'
 import { CATS } from '../store-ops'
 import { locBlock, LOC_KIND_AR, type LocKind } from '../store-ops2'
 import { MapSim } from './ops'
-import type { Loc, Member } from '../types'
+import type { Loc } from '../types'
 
 /* ===================== §100 settings centre ===================== */
 function SettingsCenter() {
@@ -40,7 +41,7 @@ function SettingsCenter() {
     if (sec === 'import') return `المصادر: ${draft.importSources.map((x) => ({ db: 'قاعدة البيانات الحالية', csv: 'CSV', json: 'JSON' }[x])).join('، ')}`
     if (sec === 'accounts') return 'مثال: ' + (OS.usernameFor({ pattern: draft.userPattern, prefix: draft.userPrefix, first: 'مينا جرجس', memberId: 'm-c4-3', custom: 'mina.g' }, () => false, 1042) ?? '—')
     if (sec === 'invites') return `لينك التفعيل بيخلص بعد ${draft.activationHours} ساعة — إعادة الإرسال لحد ${draft.resendMax} مرة وبين كل مرة ${draft.resendCooldownHours} ساعة`
-    if (sec === 'whatsapp') return `الرقم هيتبعت كده: ${draft.waCountryCode} 10 1234 5678 — المستلم الافتراضي: ${OS.showVal('waDefaultRecipient', draft.waDefaultRecipient)}${draft.waConsentRequired ? ' — لازم موافقة متسجلة' : ''}`
+    if (sec === 'whatsapp') return `الرقم هيتبعت كده: ${draft.waCountryCode} 10 1234 5678 — المستلم الافتراضي: ${OS.showVal('waDefaultRecipient', draft.waDefaultRecipient)}' — الموافقة المتسجلة إجبارية (D64)'`
     if (sec === 'templates') return draft.templatesGeneralOnly ? 'أمين عام الخدمة بس اللي بيعتمد ويعدّل القوالب' : 'أمناء الأسر كمان يقدروا يعدّلوا القوالب'
     if (sec === 'push') return draft.pushLockPreview === 'hidden' ? 'على شاشة القفل: «توكن — عندك إشعار جديد»' : 'على شاشة القفل: عنوان الإشعار كامل (البيانات الحساسة بتفضل مخفية دايمًا)'
     if (sec === 'devices') return `لحد ${draft.maxDevices} أجهزة للحساب${draft.logoutRevokesPush ? ' — الخروج بيوقف إشعارات الجهاز' : ''}`
@@ -65,7 +66,7 @@ function SettingsCenter() {
         {lbl('userPrefix', 'البادئة')}<input className="input" aria-label="البادئة" disabled={!canEdit} value={draft.userPrefix} onChange={(e) => set('userPrefix', e.target.value)} /></>}
       {sec === 'invites' && <>{num('activationHours', 'صلاحية لينك التفعيل (ساعة)', 'نفس القيمة اللي في أمان الحسابات')}{num('resendMax', 'أقصى عدد لإعادة الإرسال', 'بعدها لازم لينك جديد')}{num('resendCooldownHours', 'مهلة بين كل إرسال (ساعة)', 'بتمنع تكرار الدعوة لنفس الشخص')}</>}
       {sec === 'whatsapp' && <>{lbl('waCountryCode', 'كود الدولة')}<input className="input" aria-label="كود الدولة" disabled={!canEdit} value={draft.waCountryCode} onChange={(e) => set('waCountryCode', e.target.value)} />
-        {sw('waConsentRequired', 'لازم موافقة متسجلة قبل الإرسال', 'الرفض المتسجل بيمنع الإرسال دايمًا حتى لو ده مقفول')}
+        <Warn tone="info">الموافقة المتسجلة من المستلم نفسه إجبارية لأي رسالة واتساب (D64). مفيش إعداد ولا صلاحية بتتجاوز الرفض أو السحب.</Warn>
         {lbl('waDefaultRecipient', 'المستلم الافتراضي')}<Seg label="المستلم الافتراضي" value={draft.waDefaultRecipient} onChange={(v) => canEdit && set('waDefaultRecipient', v)} items={[{ id: 'guardian', label: 'ولي الأمر' }, { id: 'member', label: 'المخدوم' }]} /></>}
       {sec === 'templates' && <>{sw('templatesGeneralOnly', 'أمين عام الخدمة بس يعدّل القوالب', 'أمناء الأسر والخدام بيبعتوا بالقوالب المعتمدة جوه نطاقهم')}<button className="btn sm sec" onClick={() => nav.go('k-invites')}>افتح القوالب في مركز الدعوات</button></>}
       {sec === 'push' && <>{lbl('pushDefaultCats', 'الأنواع الشغالة افتراضيًا')}{multi('pushDefaultCats', CATS.map((c) => ({ id: c.id, label: c.label })))}
@@ -197,18 +198,40 @@ export function OrgImport({ kind }: { kind: OI.OrgKind }) {
   </div>
 }
 
-/* ===================== §97 consent ===================== */
-export function ConsentForm({ m }: { m: Member }) {
-  const st = useStore(); const ui = useUI(); const [note, setNote] = useState('')
-  return <div className="stack">
-    <span className="small">الحالة: <b>{m.waConsent === true ? 'موافق' : m.waConsent === false ? 'رافض' : 'مش متسجلة'}</b></span>
-    <Field label="مصدر الموافقة أو الرفض" id="wc-n" hint="مثلًا: ولي الأمر وافق في اجتماع الأهالي"><input id="wc-n" className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-    <div className="row" style={{ gap: 6 }}>
-      <AsyncButton className="btn sm pri" busy="…" onRun={() => st.setWaConsent(m.id, true, note)} onDone={(r) => { ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) ui.closeSheet() }}>سجّل موافقة</AsyncButton>
-      <AsyncButton className="btn sm sec" busy="…" onRun={() => st.setWaConsent(m.id, false, note)} onDone={(r) => { ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) ui.closeSheet() }}>سجّل رفض</AsyncButton>
+/* ===================== D64 WhatsApp consent ===================== */
+const today = () => R.localISO(new Date()).slice(0, 10)
+export function ConsentPanel({ personId, self }: { personId: string; self?: boolean }) {
+  const st = useStore(); const { s } = st; const ui = useUI()
+  const m = s.members.find((x) => x.id === personId); const f = s.staff.find((x) => x.id === personId); const name = m?.name ?? f?.name ?? '—'
+  const scopes: CN.ConsentScope[] = !self && m && CN.needsGuardian(m) ? ['self', 'guardian'] : ['self']
+  const [scope, setScope] = useState<CN.ConsentScope>('self'); const [cats, setCats] = useState<CN.ConsentCat[]>(['activation'])
+  const [state, setState] = useState<'granted' | 'declined' | 'withdrawn'>('granted'); const [source, setSource] = useState<CN.ConsentSource>(self ? 'self_app' : 'in_person')
+  const [date, setDate] = useState(today()); const [note, setNote] = useState('')
+  const hist = CN.history(s, personId)
+  const tone = (x: CN.ConsentState) => x === 'granted' ? 'ok' : x === 'not_recorded' ? 'mute' : 'err'
+  return <div className="stack" aria-label={'موافقات واتساب ' + name}>
+    <Warn tone="info">مفيش رسالة واتساب بتتبعت من غير موافقة متسجلة من المستلم لنفس نوع الرسائل. الرقم الموجود أو الحساب أو دعوة قديمة مش موافقة. اللي يرفض بيفضل يستخدم التطبيق عادي.</Warn>
+    {scopes.map((sc) => <div key={sc} className="card stack" style={{ gap: 4 }} aria-label={'حالة الموافقة — ' + CN.SCOPE_AR[sc]}>
+      <b className="small">{CN.SCOPE_AR[sc]}{sc === 'guardian' && m?.guardianName ? ` — ${m.guardianName}` : ''}</b>
+      {CN.CATS.map((c) => { const x = CN.consentOf(s, personId, sc, c); return <div key={c} className="row between"><span className="tiny">{CN.CAT_AR[c]}</span><Badge tone={tone(x.state)}>{CN.STATE_AR[x.state]}{x.ev ? ' · ' + x.ev.date : ''}</Badge></div> })}
+      {sc === 'self' && m && CN.needsGuardian(m) && <span className="tiny mute">رقم المخدوم محتاج موافقة ولي الأمر كمان.</span>}
+    </div>)}
+    <div className="card stack" aria-label="تسجيل موافقة">
+      {scopes.length > 1 && <Seg label="لمين" value={scope} onChange={setScope} items={scopes.map((x) => ({ id: x, label: CN.SCOPE_AR[x] }))} />}
+      <div className="row wrap" style={{ gap: 6 }}>{CN.CATS.map((c) => <label key={c} className="chip" style={{ gap: 4 }}><input type="checkbox" aria-label={CN.CAT_AR[c]} checked={cats.includes(c)} onChange={() => setCats(cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c])} />{CN.CAT_AR[c]}</label>)}</div>
+      <Seg label="القرار" value={state} onChange={setState} items={[{ id: 'granted', label: 'موافق' }, { id: 'declined', label: 'رافض' }, { id: 'withdrawn', label: 'سحب الموافقة' }]} />
+      {!self && <Field label="المصدر" id="cn-s"><select id="cn-s" className="input" value={source} onChange={(e) => setSource(e.target.value as CN.ConsentSource)}>{(['in_person', 'paper_form', 'phone_call'] as const).map((x) => <option key={x} value={x}>{CN.SOURCE_AR[x]}</option>)}</select></Field>}
+      <Field label="تاريخ الموافقة" id="cn-d"><input id="cn-d" type="date" className="input" max={today()} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+      {!self && <Field label="تفاصيل المصدر" id="cn-n" hint="مثلًا: ولي الأمر وقّع استمارة في اجتماع الأهالي"><input id="cn-n" className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>}
+      <AsyncButton className="btn pri block" busy="بنسجّل" onRun={() => st.recordConsent(personId, scope, cats, state, self ? 'self_app' : source, date, note)} onDone={(r) => { ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) setNote('') }}>سجّل</AsyncButton>
     </div>
+    <Section title="سجل الموافقات">{hist.length ? <div className="card stack" style={{ gap: 4 }} aria-label="سجل الموافقات">{hist.map((e) => <span key={e.id} className="tiny">{e.date} — {CN.SCOPE_AR[e.scope]}: <b>{CN.STATE_AR[e.state]}</b> ({e.cats.map((c) => CN.CAT_AR[c]).join('، ')}) — {CN.SOURCE_AR[e.source]}{e.phone ? ` — ${e.phone}` : ''}{e.note ? ` — ${e.note}` : ''} — سجّلها {s.staff.find((x) => x.id === e.by)?.name ?? s.members.find((x) => x.id === e.by)?.name ?? e.by}</span>)}</div> : <p className="tiny mute">مفيش موافقات متسجلة</p>}</Section>
   </div>
 }
+function MyConsent() {
+  const { s } = useStore()
+  return <><TopBar title="موافقات الواتساب" back sub="إنت اللي بتقرر توكن يبعتلك إيه على واتساب" /><div className="scroll-area stack"><ConsentPanel personId={s.userId} self /></div></>
+}
 
-export const Ops2Screens = { 'k-settings': () => <SettingsCenter />, 'k-locations': () => <Locations /> }
+export const Ops2Screens = { 'k-settings': () => <SettingsCenter />, 'k-locations': () => <Locations />, 'x-consent': () => <MyConsent /> }
 void Settings2

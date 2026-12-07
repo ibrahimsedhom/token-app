@@ -1,4 +1,4 @@
-# Settings Matrix — TOKEN 0.14.0 (§100, §101)
+# Settings Matrix — TOKEN 0.14.1 (§100, §101)
 
 Two settings screens exist:
 
@@ -24,7 +24,7 @@ Every `k-settings` value has: an Arabic description, a default value (shown next
 | | Max resends | 3 | 0–10 | invitation sending | WA4 |
 | | Cooldown between sends (hours) | 1 | 0–72 | invitation sending (duplicate prevention) | WA4 |
 | إعدادات الواتساب | Country code | +20 | `+` and digits | wa.me share links, preview | — |
-| | Recorded consent required | off in the prototype (D64) | — | invitation sending; a recorded refusal always blocks | WA2, WA5 |
+| | Recorded consent | **always required (D64) — not a setting**; no role can switch it off | — | every WhatsApp path | v141 CN19 |
 | | Default recipient | guardian | — | invitation recipient | WA3 |
 | قوالب الرسائل | Only the General Admin edits approved templates | on | — | template editing | WA10 |
 | الإشعارات الفورية | Categories on by default | all categories | — | notification preferences of users who have not chosen | ST9 |

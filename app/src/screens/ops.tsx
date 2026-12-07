@@ -18,7 +18,8 @@ import { APP_VERSION } from './demo'
 import type { Address, Member, Staff, State, Invite } from '../types'
 import * as OS from '../engine/opsset'
 import { staffMaySeeAddress } from '../store-ops2'
-import { ConsentForm, OrgImport } from './ops2'
+import { ConsentPanel, OrgImport } from './ops2'
+import * as CN from '../engine/consent'
 import * as OI from '../engine/orgimport'
 
 const sName = (s: State, id?: string) => s.staff.find((x) => x.id === id)?.name ?? s.members.find((x) => x.id === id)?.name ?? '—'
@@ -267,7 +268,7 @@ function Invites() {
     if (ff.acct && acctSt(i.memberId) !== ff.acct) return false
     if (ff.guardian && (ff.guardian === 'yes') !== !!m?.guardianPhone) return false
     if (ff.wa && (ff.wa === 'yes') !== OS.waValid(m ? (m.phone || m.guardianPhone) : p.f?.phone)) return false
-    if (ff.consent && (m ? (m.waConsent === true ? 'yes' : m.waConsent === false ? 'no' : 'unknown') : 'yes') !== ff.consent) return false
+    if (ff.consent) { const k = recipientOf(s, i, rcp[i.id]).kind; const x = CN.consentOf(s, i.memberId, k === 'guardian' ? 'guardian' : 'self', CN.categoryOfPurpose(i.purpose)).state; if ((x === 'granted' ? 'yes' : x === 'not_recorded' ? 'unknown' : x) !== ff.consent) return false }
     return true })
   const list = filtered.filter((i) => grp(i) === tab).slice().reverse()
   const t = templates.find((x) => x.id === tpl)!
@@ -280,7 +281,7 @@ function Invites() {
   const runSend = async () => {
     const ok = checkList.filter((x) => !x.r.block).map((x) => x.i.id); if (!ok.length) { ui.toast(blocked[0]?.r.block ?? 'مفيش مستلمين صالحين', 'err'); return }
     setProg({ done: 0, total: ok.length, queued: ok }); let sent = 0, failed = 0
-    for (let k = 0; k < ok.length; k++) { await new Promise((r) => setTimeout(r, 140)); const r = st.sendInvites([ok[k]], tpl, rcp); if (r.ok) { sent += r.data?.sent ?? 0; failed += r.data?.failed ?? 0 } setProg({ done: k + 1, total: ok.length, queued: ok.slice(k + 1) }) }
+    for (let k = 0; k < ok.length; k++) { await new Promise((r) => setTimeout(r, 350)); const r = st.sendInvites([ok[k]], tpl, rcp); if (r.ok) { sent += r.data?.sent ?? 0; failed += r.data?.failed ?? 0 } setProg({ done: k + 1, total: ok.length, queued: ok.slice(k + 1) }) }
     setProg(null); setSel([]); ui.toast(`محاكاة: ${sent} اتبعت و${failed} فشل${blocked.length ? ` و${blocked.length} اتمنع` : ''} — مفيش رسائل حقيقية بتتبعت`, failed ? 'info' : 'ok')
   }
   const classes = s.classes.filter((c) => !c.archived && (sc.all || sc.classes.includes(c.id)) && (!ff.fam || c.familyId === ff.fam))
@@ -299,7 +300,7 @@ function Invites() {
       {sel3('acct', 'حالة الحساب', Object.entries(ACCT_AR))}
       {sel3('guardian', 'رقم ولي الأمر', [['yes', 'موجود'], ['no', 'مش موجود']])}
       {sel3('wa', 'رقم واتساب صالح', [['yes', 'صالح'], ['no', 'مش صالح']])}
-      {sel3('consent', 'موافقة الواتساب', [['yes', 'موافق'], ['no', 'رافض'], ['unknown', 'مش متسجلة']])}
+      {sel3('consent', 'موافقة الواتساب', [['yes', 'موافق'], ['unknown', 'مش متسجلة'], ['declined', 'رافض'], ['withdrawn', 'سحب الموافقة']])}
     </div></details>
     <Field label="القالب" id="iv-t"><select id="iv-t" className="input" value={tpl} onChange={(e) => setTpl(e.target.value)}>{templates.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></Field>
     {s.role === 'admin' && (!o.templatesGeneralOnly || sc.general) && <button className="chip" onClick={() => ui.sheet({ title: 'تعديل القالب', body: <TemplateForm t={t} /> })}>تعديل القالب</button>}
@@ -318,15 +319,16 @@ function Invites() {
       return <div key={i.id} className="card stack" style={{ gap: 6 }} aria-label={'دعوة ' + p.name}>
         <div className="row between"><label className="row small" style={{ gap: 6 }}>{(tab === 'ready' || tab === 'failed') && <input type="checkbox" aria-label={'تحديد ' + p.name} checked={sel.includes(i.id)} onChange={() => setSel(sel.includes(i.id) ? sel.filter((x) => x !== i.id) : [...sel, i.id])} />}<b>{p.name}</b></label><Badge tone={INV_TONE[i.status]}>{INV_AR[i.status]}</Badge></div>
         <span className="tiny mute">الحساب: {ACCT_AR[acctSt(i.memberId)]} — اسم المستخدم {(m ?? p.f)?.username} — صالح لحد {i.expiresAt.replace('T', ' ').slice(0, 16)}{i.attempts ? ` — محاولات ${i.attempts}` : ''}{i.lastError ? ` — ${i.lastError}` : ''}</span>
-        {m && inviteLive(i) && <div className="row wrap" style={{ gap: 6 }}><Seg label={'المستلم ' + p.name} value={rcp[i.id] ?? (r.kind === 'staff' ? 'member' : r.kind)} onChange={(v) => setRcp({ ...rcp, [i.id]: v })} items={[{ id: 'member', label: 'المخدوم' }, { id: 'guardian', label: 'ولي الأمر' }]} /><span className="tiny">{r.phone ? (OS.waValid(r.phone) ? 'رقم واتساب صالح' : 'الرقم مش صالح للواتساب') : 'مفيش رقم'} · موافقة: {m.waConsent === true ? 'موافق' : m.waConsent === false ? 'رافض' : 'مش متسجلة'}</span>
-          {hasPerm(s, 'accounts.bulk.invite', { memberId: m.id }) && <button className="chip" onClick={() => ui.sheet({ title: 'موافقة الواتساب — ' + m.name, body: <ConsentForm m={m} /> })}>الموافقة</button>}</div>}
-        {!m && <span className="tiny">مستلم: {p.f?.role === 'admin' ? 'أمين أسرة' : 'خادم'} — {p.f?.phone ? (OS.waValid(p.f.phone) ? 'رقم واتساب صالح' : 'الرقم مش صالح') : 'مفيش رقم'}</span>}
+        {m && inviteLive(i) && <div className="row wrap" style={{ gap: 6 }}><Seg label={'المستلم ' + p.name} value={rcp[i.id] ?? (r.kind === 'staff' ? 'member' : r.kind)} onChange={(v) => setRcp({ ...rcp, [i.id]: v })} items={[{ id: 'member', label: 'المخدوم' }, { id: 'guardian', label: 'ولي الأمر' }]} /><span className="tiny">{r.phone ? (OS.waValid(r.phone) ? 'رقم واتساب صالح' : 'الرقم مش صالح للواتساب') : 'مفيش رقم'} · موافقة {r.kind === 'guardian' ? 'ولي الأمر' : 'المخدوم'}: {CN.STATE_AR[CN.consentOf(s, m.id, r.kind === 'guardian' ? 'guardian' : 'self', CN.categoryOfPurpose(i.purpose)).state]}</span>
+          {hasPerm(s, 'accounts.bulk.invite', { memberId: m.id }) && <button className="chip" onClick={() => ui.sheet({ title: 'موافقات الواتساب — ' + m.name, body: <ConsentPanel personId={m.id} /> })}>الموافقة</button>}</div>}
+        {!m && <div className="row wrap" style={{ gap: 6 }}><span className="tiny">مستلم: {p.f?.role === 'admin' ? 'أمين أسرة' : 'خادم'} — {p.f?.phone ? (OS.waValid(p.f.phone) ? 'رقم واتساب صالح' : 'الرقم مش صالح') : 'مفيش رقم'} · موافقة: {CN.STATE_AR[CN.consentOf(s, i.memberId, 'self', CN.categoryOfPurpose(i.purpose)).state]}</span><button className="chip" onClick={() => ui.sheet({ title: 'موافقات الواتساب — ' + p.name, body: <ConsentPanel personId={i.memberId} /> })}>الموافقة</button></div>}
         {r.block && inviteLive(i) && <span className="tiny warnc">{r.block}</span>}
+        {r.block && inviteLive(i) && /موافق|رافض|سحب/.test(r.block) && <span className="tiny mute" aria-label="بديل من غير واتساب">من غير واتساب: انسخ اللينك وسلّمه بنفسك، أو فعّل الحساب معاه في الكنيسة. الحساب والدخول للتطبيق مش بيتأثروا.</span>}
         {inviteLive(i) && <details><summary className="tiny">معاينة الرسالة</summary><pre className="tiny" style={{ whiteSpace: 'pre-wrap', margin: '6px 0' }}>{msg}</pre></details>}
         {inviteLive(i) && <div className="row wrap" style={{ gap: 6 }}>
           <button className="btn sm sec" onClick={async () => ui.toast(await copyText(msg) ? 'الرسالة اتنسخت' : 'النسخ مش متاح — انسخها من المعاينة', 'ok')}><Copy size={13} /> انسخ الرسالة</button>
           <button className="btn sm sec" onClick={async () => ui.toast(await copyText(inviteLink(i)) ? 'اللينك اتنسخ' : 'النسخ مش متاح', 'ok')}><Link2 size={13} /> انسخ اللينك</button>
-          {r.phone && !r.block && <a className="btn sm sec" href={`https://wa.me/${o.waCountryCode.replace('+', '')}${r.phone.replace(/^0/, '')}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" onClick={() => st.markShared(i.id)}>مشاركة واتساب</a>}
+          {r.phone && !r.block && <a className="btn sm sec" href={`https://wa.me/${o.waCountryCode.replace('+', '')}${r.phone.replace(/^0/, '')}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer" onClick={(e) => { const x = st.markShared(i.id, rcp[i.id]); if (!x.ok) { e.preventDefault(); ui.toast(x.msg, 'err') } }}>مشاركة واتساب</a>}
           <button className="btn sm sec" onClick={() => nav.go('x-activate', i.token)}>افتح لينك التفعيل (معاينة)</button>
           <AsyncButton className="btn sm danger" busy="بنلغي" onRun={() => st.revokeInvite(i.id)} onDone={(x) => ui.toast(x.msg, x.ok ? 'ok' : 'err')}>إلغاء اللينك</AsyncButton>
         </div>}

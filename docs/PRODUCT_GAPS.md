@@ -1,19 +1,20 @@
-# Product Gaps & Audit — TOKEN 0.14.0
+# Product Gaps & Audit — TOKEN 0.14.1
 
 Honest list of what is still missing, partial, or only possible in production. Nothing here is approved; the Product Owner decides.
 
-## 1. Gaps inside the prototype (0.14.0)
+## 1. Gaps inside the prototype (0.14.1)
 | Area | Gap | Suggested next step |
 |---|---|---|
-| Requirements §251–263 | The «TOKEN 0.14.0 Final Design Closure specification, sections 251–263» named in the 0.14.0 request was not attached; it is not in the project and was not executed verbatim | Product Owner to attach it if it differs from the closure delivered in 0.14.0 |
+| Requirements §245–250 | §259 refers to a consolidated approval up to §250; that text was never supplied, so it could not be reconciled (nothing reconstructed) | Product Owner to supply it if it contains requirements |
 | Complete-the-verse | Van Dyke is the suggested source but not approved; unreviewed questions are drafts (D62); no Bible text is stored | Church approval and usage rights (U3) |
-| WhatsApp consent default | Unrecorded consent does not block sending in the prototype (setting off, D64); refusal always blocks | PO to confirm «consent required» on for production |
 | Audio and image questions | Described by label only (no file storage); audio playback is simulated | File storage in production |
 | Smart assistant | Deterministic simulation, no AI provider (by requirement) | Production decision with a child-data policy |
 | TOKEN Live across devices | One device, one clock; split view demonstrates several devices | Server-authoritative clock + realtime channel |
 | Generated PDF | Printable view → browser «Save as PDF». No generated PDF file (Arabic shaping and fonts need a server renderer) | Server-side PDF in production |
 | Visual and real-device review | Automated checks and screenshots only; no physical Android or iPhone test | PO review with the checklist in `MOBILE_REVIEW_GUIDE.md` |
 | Accessibility | Labels, focus, touch targets, reduced motion; no full screen-reader audit | Manual audit on devices |
+
+Closed in 0.14.1: §251–263 supplied, archived and verified (`requirements/COMPLIANCE_251_263.md`, R090 closed); D64 mandatory WhatsApp opt-in on every path; §253 every obligation type keeps closure settlement-pending; §256 reference-validity and usage-rights conditions, drafts excluded from practice; §260 role review centre; accept_org C1 race fixed with condition-based waiting.
 
 Closed in 0.14: original §84–101 archived and compared requirement by requirement (`requirements/COMPLIANCE_084_101.md`), voice transcripts archived and compared, approved D58/D60/D61/D62/D63 implemented, settings centre (§100), address country/postal/lists/removal and servant addresses (§89), organisational locations and full map feedback (§90), visit scheduling/outcome/history and audited navigation (§91), import of servants/families/classes/assignments with correction before import (§93–94), username patterns with preview (§95), recipients/consent/filters/confirmation/progress and separate account vs invitation status (§96–97), backend-configuration releases and offline/restart/completed update states (§87–88), pull-to-refresh, tablet layout and camera/gallery permissions (§86), the 30 §101 scenarios.
 

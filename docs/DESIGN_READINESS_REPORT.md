@@ -1,25 +1,25 @@
-# Design Readiness Report — TOKEN 0.14.0 (final design closure)
+# Design Readiness Report — TOKEN 0.14.1 (final design verification)
 
-Final design-phase gate for the interactive prototype: all 70 requirement groups of 0.12, R071–R080 (0.13) and R081–R090 (0.14). It separates functional completion, product policy decisions, visual approval, real-device review and production-only work. This is an assessment, **not** a Product Owner approval.
+Final design-phase gate for the interactive prototype: all 70 requirement groups of 0.12, R071–R080 (0.13), R081–R090 (0.14) and R091–R095 (0.14.1). It separates functional completion, product policy decisions, visual approval, real-device review and production-only work. This is an assessment, **not** a Product Owner approval.
 
 ## Summary
 
 | Class | Count |
 |---|---|
-| Implemented and tested | 68 |
-| Implemented, awaiting visual approval | 11 |
-| Partially implemented | 2 |
+| Implemented and tested | 73 |
+| Implemented, awaiting visual approval | 13 |
+| Partially implemented | 0 |
 | Missing | 1 |
-| Policy awaiting approval | 2 |
-| Production-only | 6 |
+| Conditional content-source approval | 1 |
+| Production-only | 7 |
 
-- **Functional completion**: 81 groups complete in the prototype, 2 partial, 1 missing, 6 production-only.
-- **Product policy decisions**: 14 groups run on a PO-selected baseline or an original requirement; 4 still open (R056, R070, R087, R090); 0 carry a proposed default.
-- **Visual approval**: nothing is visually approved. 11 groups are explicitly waiting for the PO to look at them; every other screen is part of the overall review.
-- **Real-device review**: not done. Automated headless checks and screenshots exist (`docs/ux/`, UX1–UX10, MX1–MX2, v14 UX1–UX4); the Android and iPhone checklist is in `MOBILE_REVIEW_GUIDE.md`.
+- **Functional completion**: 87 groups complete in the prototype, 0 partial, 1 missing, 7 production-only.
+- **Product policy decisions**: 16 groups run on a PO-selected baseline or an original requirement; 2 still open (R070, R095); 0 carry a proposed default.
+- **Visual approval**: nothing is visually approved. 13 groups are explicitly waiting for the PO to look at them; every other screen is part of the overall review.
+- **Real-device review**: not done. Automated headless checks and screenshots exist (`docs/ux/`, UX1–UX10, MX1–MX2, v14 UX1–UX4, v141 RV1–RV2); the Android and iPhone checklist is in `MOBILE_REVIEW_GUIDE.md`.
 - **Production-only work**: 14 groups depend on production infrastructure (see the last column and `PRODUCTION_BACKLOG.md`).
 
-## Implemented and tested (68)
+## Implemented and tested (73)
 
 | ID | Source | Screen | Responsible role | Permission | Acceptance test | Remaining gap | Policy decision | Visual approval | Production dependency |
 |---|---|---|---|---|---|---|---|---|---|
@@ -59,8 +59,8 @@ Final design-phase gate for the interactive prototype: all 70 requirement groups
 | R043 | §193–195 `AUDIT_161_195.md` | docs/, Pages, artifact | — | — | all suites | — | No open decision | Part of the overall visual review | — |
 | R044 | §196 `EXTENSION_196_220.md` | — | — | — | — | — | No open decision | Part of the overall visual review | — |
 | R045 | §197 `EXTENSION_196_220.md` | this file | — | — | — | — | No open decision | Part of the overall visual review | — |
-| R046 | §198 `EXTENSION_196_220.md` | `docs/requirements/ADDENDUM_084_101.md` | — | — | — | Original text not available — restatement labelled | No open decision | Part of the overall visual review | — |
-| R047 | §199, 240 `VOICE_TRANSCRIPTS_ORIGINAL.md` | booking, payments, collectors, exception switch, accounts | member, servant, admin | events.book, approvals.class, members.exceptions.* | accept_exc X1–X30, accept_pa collectors, accept_cd D15–D22 | Transcriptions copied as supplied (not verified against the audio) | No open decision | Part of the overall visual review | — |
+| R046 | §198 `EXTENSION_196_220.md` | `docs/requirements/ADDENDUM_084_101_RESTATEMENT.md` | — | — | — | Original text not available — restatement labelled | No open decision | Part of the overall visual review | — |
+| R047 | §199, 240 `VOICE_TRANSCRIPTS.md` | booking, payments, collectors, exception switch, accounts | member, servant, admin | events.book, approvals.class, members.exceptions.* | accept_exc X1–X30, accept_pa collectors, accept_cd D15–D22 | Transcriptions copied as supplied (not verified against the audio) | No open decision | Part of the overall visual review | — |
 | R048 | §200 `EXTENSION_196_220.md` | — | — | — | accept_v11 AZ*, routes | — | No open decision | Part of the overall visual review | — |
 | R049 | §201 `EXTENSION_196_220.md` | engine/authz.ts `checkCtx` | — | — | accept_v12 AU1–AU12 | — | No open decision | Part of the overall visual review | — |
 | R050 | §202 `EXTENSION_196_220.md` | store.tsx updateStaff, store-comp setResp | admin | perms.manage, users.manage | accept_v12 ES1–ES12 | — | No open decision | Part of the overall visual review | — |
@@ -77,7 +77,7 @@ Final design-phase gate for the interactive prototype: all 70 requirement groups
 | R064 | §216 `EXTENSION_196_220.md` | `k-data` | admin | data.import | accept_v12 DB1–DB11 | — | No open decision | Part of the overall visual review | Central backend import service |
 | R067 | §219 `EXTENSION_196_220.md` | `test/`, `.github/workflows/validate.yml` | — | — | run_all (14 suites) | — | No open decision | Part of the overall visual review | — |
 | R068 | §220 `EXTENSION_196_220.md` | repo, Pages, artifact | — | — | — | — | No open decision | Part of the overall visual review | — |
-| R069 | §voice `VOICE_TRANSCRIPTS_ORIGINAL.md` | see `VOICE_TRANSCRIPTS_ORIGINAL.md` and COMPLIANCE | — | — | see R047 and COMPLIANCE_084_101 (voice section) | Transcriptions not verified against the audio | No open decision | Part of the overall visual review | — |
+| R069 | §voice `VOICE_TRANSCRIPTS.md` | see `VOICE_TRANSCRIPTS.md` and COMPLIANCE | — | — | see R047 and COMPLIANCE_084_101 (voice section) | Transcriptions not verified against the audio | No open decision | Part of the overall visual review | — |
 | R071 | §221 `EXTENSION_221_244.md` | — | — | — | run_all | — | No open decision | Part of the overall visual review | — |
 | R072 | §222 `EXTENSION_221_244.md` | `k-decisions`, PRODUCT_DECISIONS | General Admin | audit.view | accept_v13 FD3–FD4, CR7, accept_v12 GR* | — | No open decision | Part of the overall visual review | — |
 | R073 | §223–224 `EXTENSION_221_244.md` | `k-perms`, `k-struct` | admins | perms.manage | accept_v12 AU/ES, accept_v13 PM5 | — | No open decision | Part of the overall visual review | — |
@@ -88,16 +88,22 @@ Final design-phase gate for the interactive prototype: all 70 requirement groups
 | R081 | §84–101 `COMPLIANCE_084_101.md` | `docs/requirements/COMPLIANCE_084_101.md` | — | — | see COMPLIANCE (accept_cd, accept_v12–v14) | — | No open decision | Part of the overall visual review | — |
 | R082 | §0.14 `../PRODUCT_DECISIONS.md` | `k-accounts--del` | family admin, General Admin | accounts.delete.review | accept_v14 DC1–DC4, accept_v12 CL1–CL4 | — | No open decision | Part of the overall visual review | — |
 | R083 | §0.14 `../PRODUCT_DECISIONS.md` | `k-perms--id`, `k-export`, `c-bank`, `s-member--id` | admins, score servant, servants | perms.manage, data.import + export.data, comp.manage | accept_v14 DC5–DC12 | — | No open decision | Part of the overall visual review | — |
-| R085 | §89–91 `ADDENDUM_084_101_ORIGINAL.md` | `x-address`, `k-locations`, `k-visit` | member, servant, admins | members.address, org.manage, events.manage | accept_v14 AD1–AD7, LC1–LC6, VS1–VS7 | Map is a simulation | No open decision | Part of the overall visual review | — |
-| R086 | §92–95 `ADDENDUM_084_101_ORIGINAL.md` | `k-data`, `k-accounts--bulk` | admins | data.import, org.manage, users.manage, accounts.bulk.provision | accept_v14 IM1–IM11, UN1–UN4 | — | No open decision | Part of the overall visual review | — |
-| R089 | §101 `ADDENDUM_084_101_ORIGINAL.md` | `x-demo` → «مراجعة التصميم §101» | all | — | accept_v14 SC1 + the evidence per scenario in COMPLIANCE | — | No open decision | Part of the overall visual review | — |
+| R085 | §89–91 `ADDENDUM_084_101.md` | `x-address`, `k-locations`, `k-visit` | member, servant, admins | members.address, org.manage, events.manage | accept_v14 AD1–AD7, LC1–LC6, VS1–VS7 | Map is a simulation | No open decision | Part of the overall visual review | — |
+| R086 | §92–95 `ADDENDUM_084_101.md` | `k-data`, `k-accounts--bulk` | admins | data.import, org.manage, users.manage, accounts.bulk.provision | accept_v14 IM1–IM11, UN1–UN4 | — | No open decision | Part of the overall visual review | — |
+| R087 | §96–97 `ADDENDUM_084_101.md` | `k-invites` | admins, servants in scope | accounts.bulk.invite | accept_v14 WA1–WA10, accept_v141 CN1–CN20 | Delivered/read only with the WhatsApp Business API | Selected D64 (0.14.1): opt-in mandatory | Part of the overall visual review | — |
+| R089 | §101 `ADDENDUM_084_101.md` | `x-demo` → «مراجعة التصميم §101» | all | — | accept_v14 SC1 + the evidence per scenario in COMPLIANCE | — | No open decision | Part of the overall visual review | — |
+| R090 | §251–263 `EXTENSION_251_263.md` | `docs/requirements/COMPLIANCE_251_263.md` | — | — | see COMPLIANCE_251_263 (accept_v14, accept_v141) | §259 refers to a consolidated approval up to §250 that is not in the project (R095) | Specification supplied in 0.14.1 | Part of the overall visual review | — |
+| R091 | §0.14.1 `../PRODUCT_DECISIONS.md` | `k-invites`, `x-consent`, accounts centre | authorized staff in scope; the person himself | accounts.bulk.invite (in scope) | accept_v141 CN1–CN20, accept_cd D16 | — | Selected D64 (0.14.1) | Part of the overall visual review | — |
+| R092 | §253 `EXTENSION_251_263.md` | `k-accounts--del` | family admin, General Admin | accounts.delete.review | accept_v141 DV1–DV11, accept_v14 DC1–DC4, accept_v13 CR8 | — | Approved D58 (0.14) | Part of the overall visual review | — |
+| R093 | §254–257 `EXTENSION_251_263.md` | `k-perms`, `k-export`, `c-bank`, `m-practice` | admins, score servant | perms.manage, data.import + export.data + export.sensitive, comp.manage | accept_v141 PM1, JS1–JS2, VD1 | — | No open decision | Part of the overall visual review | — |
 
-## Implemented, awaiting visual approval (11)
+## Implemented, awaiting visual approval (13)
 
 | ID | Source | Screen | Responsible role | Permission | Acceptance test | Remaining gap | Policy decision | Visual approval | Production dependency |
 |---|---|---|---|---|---|---|---|---|---|
 | R001 | §1–6 `MASTER_001_083.md` | whole app; brand settings `a-brand` | all | — | smoke, images, UX1–UX10 | Real-device visual review pending | No open decision | Awaiting PO visual approval | — |
 | R007 | §19 `MASTER_001_083.md` | `s-member--id` | servant, admin | members.class | accept_v11 PR1–PR4, accept_v13 MP1–MP7 | Visual review of the long profile on a real phone | No open decision | Awaiting PO visual approval | — |
+| R016 | §46–83 `MASTER_001_083.md` | module by module (`docs/PRODUCT_GAPS.md`) | all | by module | all suites | Functionally complete; generated server-side PDF is production-only (browser print-to-PDF is labelled); real-device visual review pending | No open decision | Awaiting PO visual approval | — |
 | R051 | §203 `EXTENSION_196_220.md` | `k-perms--id`, `k-roles` | General Admin, family admin | perms.manage | accept_pa P*, accept_v12 PX1–PX5, accept_v13 PM1–PM6, accept_v14 DC5–DC6 | Visual review of both modes | Approved D60 (0.14) | Awaiting PO visual approval | — |
 | R063 | §215 `EXTENSION_196_220.md` | `x-updates`, `k-versions` | all | releases.manage (management) | accept_v12 UP1–UP13 | Shorebird restart simulated in one browser tab | No open decision | Awaiting PO visual approval | Shorebird |
 | R065 | §217 `EXTENSION_196_220.md` | whole app; `x-states`; `docs/ux/` | all | — | accept_v12 UX1–UX10, accept_v13 MX1–MX2, accept_v14 UX1–UX4 | Real-device review still required | No open decision | Awaiting PO visual approval | Physical devices |
@@ -105,47 +111,42 @@ Final design-phase gate for the interactive prototype: all 70 requirement groups
 | R074 | §225 `EXTENSION_221_244.md` | `k-perms--id` | General Admin, family admin | perms.manage | accept_v13 PM1–PM6 | Visual review of both modes | No open decision | Awaiting PO visual approval | — |
 | R075 | §226 `EXTENSION_221_244.md` | `s-member--id`, `a-member--id` | servant, admin | by section (financial, pastoral, address) | accept_v13 MP1–MP7 | Visual review on a phone | No open decision | Awaiting PO visual approval | — |
 | R080 | §240–244 `EXTENSION_221_244.md` | docs/, `x-states` | — | — | run_all (15 suites), accept_v13 MX1–MX2 | §84–101 original and voice transcripts were supplied and closed in 0.14 (see R081) | No open decision | Awaiting PO visual approval | — |
-| R084 | §100 `ADDENDUM_084_101_ORIGINAL.md` | `k-settings` | General Admin (save), admins (view) | rules.configure | accept_v14 ST1–ST10 | New screen awaiting visual review | No open decision | Awaiting PO visual approval | — |
-| R088 | §86–88 `ADDENDUM_084_101_ORIGINAL.md` | every screen, `x-updates`, `k-versions` | all | releases.manage | accept_v14 UX1–UX4, RL1–RL4 | Real-device review required | No open decision | Awaiting PO visual approval | — |
+| R084 | §100 `ADDENDUM_084_101.md` | `k-settings` | General Admin (save), admins (view) | rules.configure | accept_v14 ST1–ST10 | New screen awaiting visual review | No open decision | Awaiting PO visual approval | — |
+| R088 | §86–88 `ADDENDUM_084_101.md` | every screen, `x-updates`, `k-versions` | all | releases.manage | accept_v14 UX1–UX4, RL1–RL4 | Real-device review required | No open decision | Awaiting PO visual approval | — |
+| R094 | §260 `EXTENSION_251_263.md` | `x-demo` → «مراجعة الأدوار §260» | all | — | accept_v141 RV1–RV2 | Visual review by the PO | No open decision | Awaiting PO visual approval | — |
 
-## Partially implemented (2)
+## Partially implemented (0)
 
-| ID | Source | Screen | Responsible role | Permission | Acceptance test | Remaining gap | Policy decision | Visual approval | Production dependency |
-|---|---|---|---|---|---|---|---|---|---|
-| R016 | §46–83 `MASTER_001_083.md` | module by module (`docs/PRODUCT_GAPS.md`) | all | by module | all suites | Remaining master sections tracked in PRODUCT_GAPS (generated PDF, real-device review) | No open decision | Part of the overall visual review | — |
-| R035 | §152–156 `ADDENDUM_136_160.md` | see R014, R018–R021 | — | — | accept_cd, accept_v13 MP2–MP4 | Production integrations simulated | No open decision | Part of the overall visual review | Backend, push, maps |
+None.
 
 ## Missing (1)
 
 | ID | Source | Screen | Responsible role | Permission | Acceptance test | Remaining gap | Policy decision | Visual approval | Production dependency |
 |---|---|---|---|---|---|---|---|---|---|
-| R090 | §251–263 `../PRODUCT_DECISIONS.md` | — | — | — | — | Not attached to the request and not in the project — not executed verbatim | Open — specification not supplied | Part of the overall visual review | — |
+| R095 | §259 `EXTENSION_251_263.md` | — | — | — | — | §245–250 were never supplied to this project (only §1–244, §84–101 original, §251–263); cannot be reconciled without the document — nothing was reconstructed | Open — source document not supplied | Part of the overall visual review | — |
 
-## Policy awaiting approval (2)
-
-| ID | Source | Screen | Responsible role | Permission | Acceptance test | Remaining gap | Policy decision | Visual approval | Production dependency |
-|---|---|---|---|---|---|---|---|---|---|
-| R056 | §208 `EXTENSION_196_220.md` | TypeEditor (verse) | score, admin | comp.manage | accept_v12 QT6, QT7, QT11, accept_v13 FD5, accept_v14 DC9–DC10 | Church approval of the Van Dyke text and usage rights; unreviewed questions are drafts (D62) | Open — source approval (U3) | Part of the overall visual review | — |
-| R087 | §96–97 `ADDENDUM_084_101_ORIGINAL.md` | `k-invites` | admins, servants in scope | accounts.bulk.invite | accept_v14 WA1–WA10 | Delivered/read only with the WhatsApp Business API | Open — consent default for production (D64) | Part of the overall visual review | — |
-
-## Production-only (6)
+## Conditional content-source approval (1)
 
 | ID | Source | Screen | Responsible role | Permission | Acceptance test | Remaining gap | Policy decision | Visual approval | Production dependency |
 |---|---|---|---|---|---|---|---|---|---|
-| R017 | §84–88 `ADDENDUM_084_101_ORIGINAL.md` | every screen; `x-updates`, `k-versions` | member, technical owner | releases.manage | accept_cd D33–D40, accept_v12 UP1–UP13, accept_v14 RL1–RL4, UX1–UX4 | Real Flutter/Shorebird and store releases are production work; all update states simulated and tested | No open decision | Part of the overall visual review | Flutter + Shorebird |
-| R018 | §89–91 `ADDENDUM_084_101_ORIGINAL.md` | `x-address`, `k-locations`, `k-visit` | member, servant, admins | members.address, org.manage, events.manage | accept_cd D1–D9, accept_v14 AD1–AD7, LC1–LC6, VS1–VS7 | Fictional simulated map; Google Maps/Places/Geocoding production-only | No open decision | Part of the overall visual review | Google Maps |
-| R019 | §92–95 `ADDENDUM_084_101_ORIGINAL.md` | `k-data`, `k-accounts` (bulk) | General Admin, family admin | data.import, users.manage, org.manage, accounts.bulk.provision | accept_cd D10–D15, accept_v12 DB1–DB11, accept_v14 IM1–IM11, UN1–UN4 | Central backend import service is production work | No open decision | Part of the overall visual review | Central backend + database |
-| R020 | §96–98 `ADDENDUM_084_101_ORIGINAL.md` | `k-invites`, `k-export` | admins, servants in scope | accounts.bulk.invite, export.data, export.sensitive, data.import (JSON) | accept_cd D16–D28, accept_v13 EX1–EX8, accept_v14 WA1–WA10, DC7–DC8 | WhatsApp Business API (queued/delivered/read) production-only | No open decision | Part of the overall visual review | WhatsApp Business Cloud API |
-| R021 | §99–101 `ADDENDUM_084_101_ORIGINAL.md` | `x-devices`, `k-settings`, `x-demo` | all; General Admin for settings | rules.configure (+ General Admin to save) | accept_cd D29–D32, accept_v14 ST1–ST10, SC1 | FCM/APNs production-only | No open decision | Part of the overall visual review | FCM / APNs |
+| R056 | §208 `EXTENSION_196_220.md` | TypeEditor (verse) | score, admin | comp.manage | accept_v12 QT6, QT7, QT11, accept_v13 FD5, accept_v14 DC9–DC10 | Church approval of the Van Dyke text and usage rights; unreviewed questions are drafts (D62) | Conditional — church approval and usage rights (U3) | Part of the overall visual review | — |
+
+## Production-only (7)
+
+| ID | Source | Screen | Responsible role | Permission | Acceptance test | Remaining gap | Policy decision | Visual approval | Production dependency |
+|---|---|---|---|---|---|---|---|---|---|
+| R017 | §84–88 `ADDENDUM_084_101.md` | every screen; `x-updates`, `k-versions` | member, technical owner | releases.manage | accept_cd D33–D40, accept_v12 UP1–UP13, accept_v14 RL1–RL4, UX1–UX4 | Real Flutter/Shorebird and store releases are production work; all update states simulated and tested | No open decision | Part of the overall visual review | Flutter + Shorebird |
+| R018 | §89–91 `ADDENDUM_084_101.md` | `x-address`, `k-locations`, `k-visit` | member, servant, admins | members.address, org.manage, events.manage | accept_cd D1–D9, accept_v14 AD1–AD7, LC1–LC6, VS1–VS7 | Fictional simulated map; Google Maps/Places/Geocoding production-only | No open decision | Part of the overall visual review | Google Maps |
+| R019 | §92–95 `ADDENDUM_084_101.md` | `k-data`, `k-accounts` (bulk) | General Admin, family admin | data.import, users.manage, org.manage, accounts.bulk.provision | accept_cd D10–D15, accept_v12 DB1–DB11, accept_v14 IM1–IM11, UN1–UN4 | Central backend import service is production work | No open decision | Part of the overall visual review | Central backend + database |
+| R020 | §96–98 `ADDENDUM_084_101.md` | `k-invites`, `k-export` | admins, servants in scope | accounts.bulk.invite, export.data, export.sensitive, data.import (JSON) | accept_cd D16–D28, accept_v13 EX1–EX8, accept_v14 WA1–WA10, DC7–DC8 | WhatsApp Business API (queued/delivered/read) production-only | No open decision | Part of the overall visual review | WhatsApp Business Cloud API |
+| R021 | §99–101 `ADDENDUM_084_101.md` | `x-devices`, `k-settings`, `x-demo` | all; General Admin for settings | rules.configure (+ General Admin to save) | accept_cd D29–D32, accept_v14 ST1–ST10, SC1 | FCM/APNs production-only | No open decision | Part of the overall visual review | FCM / APNs |
+| R035 | §152–156 `ADDENDUM_136_160.md` | see R014, R018–R021 | — | — | accept_cd, accept_v13 MP2–MP4, accept_v14, accept_v141 | Design complete; maps, WhatsApp, push and storage are simulations — real integrations production-only | No open decision | Part of the overall visual review | Backend, push, maps |
 | R070 | §prod `MASTER_001_083.md` | `docs/PRODUCTION_ARCHITECTURE.md` | — | — | — | Framework/database not selected without PO approval | Open — needs PO (R1) | Part of the overall visual review | Backend framework + database (undecided) |
 
 ## Still incomplete (reported, not forced into a completed class)
 
-- **R016** (§46–83): Remaining master sections tracked in PRODUCT_GAPS (generated PDF, real-device review)
-- **R035** (§152–156): Production integrations simulated
 - **R056** (§208): Church approval of the Van Dyke text and usage rights; unreviewed questions are drafts (D62)
-- **R087** (§96–97): Delivered/read only with the WhatsApp Business API
-- **R090** (§251–263): Not attached to the request and not in the project — not executed verbatim
+- **R095** (§259): §245–250 were never supplied to this project (only §1–244, §84–101 original, §251–263); cannot be reconciled without the document — nothing was reconstructed
 
 ## Final design review package
 

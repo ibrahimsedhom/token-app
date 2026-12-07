@@ -1,76 +1,47 @@
-# Stakeholder voice messages
+# TOKEN — Available source transcriptions
 
-> **Status (0.14.0): the available transcription files have been supplied and are archived verbatim in
-> [`VOICE_TRANSCRIPTS_ORIGINAL.md`](VOICE_TRANSCRIPTS_ORIGINAL.md)** (token01, token02, token04-skip, token05-skip;
-> copied with timestamps and transcription imperfections, not re-transcribed or verified against the audio).
-> Comparison with the prototype: [`COMPLIANCE_084_101.md`](COMPLIANCE_084_101.md#voice-note-transcripts).
-> The audio files themselves are still not published (they contain a real person's voice).
+The following texts are copied from the supplied transcription files, including timestamps and transcription imperfections. They are not newly transcribed or independently verified against the audio. Source filenames are retained.
 
-History (earlier status, kept for traceability):
+## token01.mp3.txt
 
-| File (as uploaded) | Received | Format |
-|---|---|---|
-| token01.ogg / token01.mp3 | 3 December 2026 | voice message (Arabic) |
-| token02.ogg / token02.mp3 | 3 December 2026 | voice message (Arabic) |
+00:00:00,220 --> 00:00:10,700 [Speaker 0]
+‫بص، إحنا-- أنا مش لاقي مثلًا حاجة اللي هي إضافة الرحلة مثلًا، فين إضافة الرحلة؟ آآ، مثلًا فين، آآ، إضافة العضو الجديد؟ آآ، إضافة الخادم؟ 
 
-The audio files are not published in the repository (they contain a real person's voice). No speech-to-text tool is available in this working session, so a verbatim transcript could not be produced here, and none is fabricated.
+00:00:11,860 --> 00:00:24,640 [Speaker 0]
+آآ، دي حاجة. تاني حاجة الـ، آآ، الـ profilat بتاعة المخدومين. أنا دلوقتي لو عايز create profile لمخدوم جديد، حلو؟ فأنا عايز أبعت له الـ username والـ password، فأنا بيظهر لي منين ولا أبعت له إزاي الكلام ده؟ 
 
-Requirements that the specifications themselves attribute to the voice messages (quoted from the written addenda, not from the audio):
-- Member-level exception for a member serving in another church meeting at the same time: exempt from attendance eligibility and from the minimum token contribution; may book with zero tokens and pay fully in cash (`ADDENDUM_102_115.md`, `AUDIT_161_195.md` §181).
-- TOKEN Live: everyone opens TOKEN at a scheduled time with their existing account; no QR, no game PIN, no external application, no projector; the whole question and choices appear on each phone (`ADDENDUM_136_160.md`, `AUDIT_161_195.md` §185).
-- Existing children's data should be imported from the existing database, not re-entered or operated through Excel (`AUDIT_161_195.md` §176).
+00:00:25,820 --> 00:00:42,020 [Speaker 0]
+وهل نقدر نربطه بـ، آآ، مثلًا WhatsApp API عشان نبعت عليه ولا إنت رأيك إيه؟ هكذا يعني، فاهم؟ يعني، آآ، عايز حاجة تبقى، آآ، fully function كده على människor، بس شكله حلو قوي يعني، هو فعلًا يعني شكله جميل، فـ، آآ، يا مسهل.‬
 
-## Action requested from the Product Owner
-If a written transcript exists, please send it so it can be stored here verbatim.
+## token02.mp3.txt
 
+00:00:00,940 --> 00:00:20,880 [Speaker 0]
+‫أنا عايز لما في الـ role بتاع المخدوم عنده option، يعني برضه ده في role الأكيد الخادم وفي role الأمين كله، إن هو يحجز رحلة، يعني هو يحجز رحلة من الـ application نفسه، حلو؟ ولما يدوس على حجز رحلة يطلع له option هيدفع منها قد إيه، يعني هيدفع قد إيه cash، 
 
----
+00:00:22,120 --> 00:00:32,259 [Speaker 0]
+حلو؟ أو قد إيه token، جميل؟ طيب، ولما يجي يدفع مثلًا لو هيدفع cash هيكتب، يعني عنده option هيبقى cash أو InstaPay، لو هيختار InstaPay، 
 
-## Source-derived summary supplied by the Product Owner (§199, 0.12.0)
+00:00:33,300 --> 00:00:36,360 [Speaker 0]
+حلو؟ يعمل attachment للـ screenshot بتاعة InstaPay، 
 
-> Copied verbatim from §199 of `EXTENSION_196_220.md`. The Product Owner states it is "a faithful requirement summary,
-> not a claimed verbatim audio transcript". The audio transcripts themselves are still not stored.
+00:00:37,440 --> 00:00:48,380 [Speaker 0]
+دي حاجة. أي بقى ولد هيحجز رحلة يروح approval لأمين الفصل أو للخادم، يعني، يعني أيًا كان، يعني خادم الفصل أو أمين الفصل، 
 
-## 199. Recover Both Original Audio Requirements
+00:00:49,400 --> 00:01:00,140 [Speaker 0]
+بحيث إن هو لو خادم معين هو اللي بيلم اشتراكات الرحلة، هو اللي يكون بيجي له الحاجات فهو اللي approve، أو لو للأمين، فكده كده يعني إيه؟ خليها للخادم والأمين، بس الخادم هو اللي هيبقى مسؤول يعني. 
 
-Archive the following source-derived requirement summary.
+00:01:01,460 --> 00:01:13,780 [Speaker 0]
+فلو كده إحنا ممكن نعمل برضه option في الرحلة نفسها إن إنت تقول في الفصل مثلًا الفلاني، الخادم الفلاني هو اللي هيـ– يعني كإنه هو اللي بيلم الاشتراكات، فهو اللي تروح له الـ approval. بص أنا مش عايز أعقد الدنيا، بس أنا بفكر معاك يعني.‬
 
-Audio requirement 1:
+## token04-skip.ogg.txt
 
-The exception switch must exist inside the member's own profile, not only inside each trip configuration.
+00:00:00,000 --> 00:00:14,420 [Speaker 0]
+‫انظر يا هيثم، الـ switch هذا موجود عند أمين الخدمة، هو موجود في رحلة، أنت تختارها نفقة مقابل نفقة، فأنا أريد أن يكون الـ profile الخاص بالمخدوم أساسًا، هذا الـ switch موجود، أي أن هذا مستثنى من شرط الحضور.‬
 
-Audio requirement 2:
+## token05-skip.ogg.txt
 
-Some members serve in another church meeting at the same time as their regular meeting. They cannot attend and earn sufficient attendance tokens.
+00:00:00,140 --> 00:00:14,440 [Speaker 0]
+‫ده بيُستثنى من الشرط اللي هو بتاع الحضور. يعني إحنا مثلًا لو عاملين شرط حضور الرحلة 25% بالـ token، هو ده بيُستثنى إن هو يعني يدفع بالـ token عادي، ده هيدفع كله cash يعني، فمش محتاجة تبقى فيها حضور يعني. 
 
-These members must not be excluded from trips merely because the trip requires a 25% token contribution or attendance eligibility.
-
-The approved member exception allows them to book with zero mandatory tokens and pay the entire event price in cash.
-
-Required behavior:
-
-- Profile-level exception.
-- Automatic application to eligible bookings.
-- Zero mandatory token contribution.
-- Full cash payment.
-- Normal payment approval.
-- No fabricated attendance.
-- No fabricated rewards.
-- No automatic wallet deduction.
-- Historical booking protection.
-- Other booking restrictions remain active.
-
-Keep voluntary token contribution configurable and off by default unless approved.
-
-The above is a faithful requirement summary, not a claimed verbatim audio transcript.
-
-
-## Product Owner description in §240 (0.13.0) — a description, not transcript wording
-
-The two audio requirements specify:
-
-- A member-profile exception switch.
-- Attendance and minimum-token exemptions.
-- Full cash booking for members who serve elsewhere during the same meeting time.
-
-Where this lives in the prototype: the exception switch in the member profile («الاستثناءات») — `ExceptionPanel`; exempt members bypass the attendance condition, pay zero mandatory tokens and book in full cash; voluntary tokens are off by default (accept_exc X1–X30, §229). The recordings and their transcripts are still not available; no wording has been invented.
+00:00:15,840 --> 00:00:32,759 [Speaker 0]
+هو الحضور بنعرف منه إن هو حـ-- إن هو يدفع جزء من الـ token. فهو مثلًا إحنا عندنا مخدمين بيخدموا في اجتماع تاني في نفس الوقت، فهم مش بيقدروا يحضروا عندنا، فمش بياخدوا tokens. فلو عملنا رحلة فيها الشرط بتاع 25% token، ده مش هيعرف يطلع، فده لازم نعمل له استثناء.‬

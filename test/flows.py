@@ -38,8 +38,10 @@ async def main():
         await pg.get_by_role('button', name='اعمل الحساب').click(); await pg.wait_for_timeout(900)
         dlg = pg.locator('.creds'); check(await dlg.count()==1, 'credentials dialog shown')
         vals = await pg.locator('.cred-box b.num').all_inner_texts(); user, pw = vals[0].strip(), vals[1].strip()
-        href = await pg.locator('.creds a').get_attribute('href')
-        check(href.startswith('https://wa.me/201012345678?text=') and user in href, 'whatsapp link prefilled with phone+username')
+        # 0.14.1 — selected policy D64: no WhatsApp hand-off without the recipient's recorded opt-in (a new account has none);
+        # the prefilled wa.me link for consented recipients is covered in accept_v141 CN8–CN9 and accept_cd D18
+        gate = await pg.locator('.creds [aria-label="واتساب مقفول"]').inner_text() if await pg.locator('.creds [aria-label="واتساب مقفول"]').count() else ''
+        check(await pg.locator('.creds a[href*="wa.me"]').count() == 0 and 'موافقة' in gate and user, 'whatsapp hand-off withheld without recorded consent; details ready to copy (D64)')
         await pg.screenshot(path=OUT+'03-creds.png')
         await pg.get_by_role('button', name='إغلاق').first.click(); await pg.wait_for_timeout(200)
         await go('a-service'); await pg.fill('#as','كيرلس'); await pg.wait_for_timeout(200)

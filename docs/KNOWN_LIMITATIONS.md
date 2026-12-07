@@ -1,4 +1,4 @@
-# Known Limitations — TOKEN 0.14.0
+# Known Limitations — TOKEN 0.14.1
 
 The prototype is a design-first, single-file web app with fictional data. These limitations are deliberate or not yet addressed.
 
@@ -13,8 +13,8 @@ The prototype is a design-first, single-file web app with fictional data. These 
 
 ## Requirements text
 
-- 0.14.0: the original text of §84–101 and the available voice-note transcriptions were supplied and are archived verbatim (`docs/requirements/ADDENDUM_084_101_ORIGINAL.md`, `VOICE_TRANSCRIPTS_ORIGINAL.md`). The transcriptions were copied as supplied; they were not re-transcribed or verified against the audio.
-- The TOKEN 0.14.0 «Final Design Closure specification, sections 251–263» named in the 0.14.0 request was **not attached** and is not in this project. It could not be executed verbatim; 0.14.0 instead closes every gap found against the original §84–101, the voice notes and the approved decisions D58/D60/D61/D62/D63.
+- The original §84–101, the four voice transcriptions (copied as supplied, not verified against the audio) and the §251–263 specification are archived verbatim in `docs/requirements/`.
+- §259 refers to a consolidated approval «extended to §250 with the original appendices». §245–250 were never supplied to this project; they could not be reconciled and nothing was reconstructed (R095).
 
 ## Functional gaps
 
@@ -22,7 +22,7 @@ The prototype is a design-first, single-file web app with fictional data. These 
 - Audio questions use a simulated player and images are described by label; there is no file upload or storage.
 - There is no generated PDF file: the printable view uses the browser's «Save as PDF». CSV, genuine XLSX and technical JSON are real files.
 - The permissions centre opens in «بسيط» for family admins and «متقدم» for the General Admin, remembered per user (approved D60).
-- WhatsApp consent enforcement for unrecorded consent is a setting that is off in the prototype (D64); a recorded refusal always blocks. Production must enable it.
+- WhatsApp consent (D64, 0.14.1): recorded opt-in is mandatory and enforced on every path in the prototype. Guardian opt-in after a recorded guardian refusal needs a production guardian-facing flow (the guardian has no account in the prototype).
 - Operations that are intentionally unavailable (hard deletes of history, late reopening) are listed in `CRUD_MATRIX.md`.
 - The demo-mode button («وضع العرض») floats over content on small screens; content can be scrolled past it. It does not exist in production.
 

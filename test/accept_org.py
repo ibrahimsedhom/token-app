@@ -16,6 +16,9 @@ async def main():
         async def go(h, w=800): await pg.evaluate(f"location.hash='{h}'"); await pg.wait_for_timeout(w)
         async def body(): return await pg.inner_text('body')
         async def state(): return await pg.evaluate("JSON.parse(localStorage.getItem('token-demo-v10'))")
+        async def wait_saved(cond, timeout=8000):
+            try: await pg.wait_for_function("(()=>{const s=JSON.parse(localStorage.getItem('token-demo-v10'));return !!(" + cond + ")})()", timeout=timeout, polling=100)
+            except Exception: pass  # the assertion that follows reports the failure; nothing is retried or hidden
         async def edit(js):
             await pg.evaluate("(()=>{const k='token-demo-v10';const s=JSON.parse(localStorage.getItem(k));"+js+";localStorage.setItem(k,JSON.stringify(s))})()")
             await pg.reload(); await pg.wait_for_timeout(1700)
@@ -84,7 +87,10 @@ async def main():
         check(len(jm)==1, 'G3 [UI] double approval creates no duplicate account')
         creds = await pg.locator('.dialog.creds .cred-box b.num').all_inner_texts() if await pg.locator('.dialog.creds').count() else []
         wa = await pg.locator('.dialog.creds a[href*="wa.me"]').count() if await pg.locator('.dialog.creds').count() else 0
-        check(len(creds)>=2 and wa>=1, 'G2 [UI] invitation ready to copy or share manually on WhatsApp')
+        gate = await pg.locator('.dialog.creds [aria-label="واتساب مقفول"]').inner_text() if await pg.locator('.dialog.creds [aria-label="واتساب مقفول"]').count() else ''
+        # 0.14.1 — selected policy D64: TOKEN opens WhatsApp only with the recipient's recorded opt-in. A brand-new account has none,
+        # so the details stay ready to copy and hand over, the WhatsApp hand-off is withheld and the reason is shown.
+        check(len(creds)>=2 and wa==0 and 'موافقة' in gate, 'G2 [UI] invitation ready to copy; manual WhatsApp sharing only with recorded consent (D64)')
         await close_creds()
         check(any(n['to']=='s4a' and n['title']=='طلب التسجيل اتعتمد' for n in st['notices']), 'G2 [LOGIC] requesting servant notified')
         pw = creds[1].strip() if len(creds)>1 else ''
@@ -239,7 +245,10 @@ async def main():
         st = await state(); cr = [c for c in st['config'].get('customResp', []) if c['label']=='مسؤول الافتقاد']
         check(len(cr)==1 and 'follow.escalated' in cr[0]['perms'], 'C1 [UI] General Admin created a custom responsibility')
         await go('a-service--staff', 900); await pg.fill('#ss','ماريان'); await pg.wait_for_timeout(300); await pg.get_by_role('button', name='ماريان صبحي').first.click(); await pg.wait_for_timeout(500)
-        await pg.get_by_role('switch', name='مسؤول الافتقاد (مخصصة)').click(); await pg.wait_for_timeout(500)
+        await pg.get_by_role('switch', name='مسؤول الافتقاد (مخصصة)').click()
+        # 0.14.1: the store saves to localStorage after a 400 ms debounce; a fixed 500 ms sleep raced it on a slow CI runner.
+        # Wait for the persisted condition itself (bounded), then assert exactly as before.
+        await wait_saved(f"(s.staff.find(x=>x.id==='s4b').resp||[]).includes('{cr[0]['id']}')")
         st = await state(); check(cr[0]['id'] in ([x for x in st['staff'] if x['id']=='s4b'][0].get('resp') or []), 'C1 [UI] custom responsibility granted to a servant (audited)')
 
         check(not errs, f'ALL [UI] no page errors ({errs[:2]})')

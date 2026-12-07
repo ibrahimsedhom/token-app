@@ -1,6 +1,6 @@
 # Screen Inventory — TOKEN 0.14.0
 
-Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **98 routes**.
+Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **99 routes**.
 
 Role = the home role the screen belongs to; Permission = what opening it requires (— = public or always available to that role).
 
@@ -51,6 +51,7 @@ Role = the home role the screen belongs to; Permission = what opening it require
 | `s-org` | هيكل الخدمة | خادم الفصل | `members.class` | الكنيسة والخدمة والفصول والخدام |
 | `x-sound` | الأصوات والتنبيهات | المخدوم | — | تشغيل وكتم الأصوات والاهتزاز ومستوى الصوت |
 | `x-states` | حالات واجهة المستخدم | المخدوم | — | معاينة التحميل والفراغ والخطأ وانقطاع النت والنجاح |
+| `x-consent` | موافقات الواتساب | المخدوم | — | موافقتك أو رفضك أو سحب موافقتك على رسائل واتساب لكل نوع، والسجل |
 | `k-settings` | إعدادات التشغيل والبيانات | أمين الخدمة | `rules.configure` | العناوين والخرائط والاستيراد والحسابات والدعوات والواتساب والقوالب والإشعارات والأجهزة والإصدارات |
 | `k-locations` | المواقع | أمين الخدمة | — | موقع الكنيسة وأماكن اجتماع الأسر وأماكن الأحداث ووجهات الرحلات |
 | `k-data` | مركز إدارة البيانات | أمين الخدمة | `data.import` | نقل المخدومين من قاعدة البيانات الحالية بمراجعة قبل الحفظ |

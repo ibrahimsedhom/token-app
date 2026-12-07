@@ -5,6 +5,7 @@ import * as R from './engine/rules'
 import * as M from './engine/map'
 import * as OS from './engine/opsset'
 import * as OI from './engine/orgimport'
+import * as CN from './engine/consent'
 import { hasPerm } from './store-comp'
 import { SEC_DEFAULT } from './store-accounts'
 
@@ -154,11 +155,30 @@ export function ops2Actions({ cur, mut, audit }: H) {
       const st = cur(); if (!staffMaySeeAddress(st, memberId) || st.role === 'member') return { ok: false, msg: 'مش مسموح لحسابك' }
       return mut((d) => { audit(d, 'فتح موقع مخدوم', `${d.members.find((m) => m.id === memberId)?.name} — ${what}`, true); return { ok: true, msg: 'اتسجل في سجل التدقيق' } })
     },
-    /* ----- §97 WhatsApp consent (recorded by authorized staff; refusal always blocks sending) ----- */
-    setWaConsent: (memberId: string, on: boolean, note: string): Result => {
-      const st = cur(); if (st.role === 'member' || !hasPerm(st, 'accounts.bulk.invite', { memberId })) return { ok: false, msg: 'مش من صلاحياتك' }
-      if (note.trim().length < 3) return { ok: false, msg: 'اكتب مصدر الموافقة أو الرفض' }
-      return mut((d) => { const m = d.members.find((x) => x.id === memberId)!; m.waConsent = on; audit(d, on ? 'موافقة واتساب' : 'رفض واتساب', `${m.name} — ${note.trim()}`); return { ok: true, msg: on ? 'الموافقة اتسجلت' : 'الرفض اتسجل — مفيش رسائل هتتبعت' } })
+    /* ----- D64 WhatsApp consent: append-only events; refusal/withdrawal cannot be overridden by an administrator ----- */
+    recordConsent: (personId: string, scope: CN.ConsentScope, cats: CN.ConsentCat[], state: 'granted' | 'declined' | 'withdrawn', source: CN.ConsentSource, date: string, note = ''): Result => {
+      const st = cur(); const m = st.members.find((x) => x.id === personId); const f = st.staff.find((x) => x.id === personId)
+      if (!m && !f) return { ok: false, msg: 'الحساب مش موجود' }
+      if (!cats.length || cats.some((c) => !CN.CATS.includes(c))) return { ok: false, msg: 'اختار نوع رسائل واحد على الأقل' }
+      if (scope === 'guardian' && (!m || !CN.needsGuardian(m))) return { ok: false, msg: 'مفيش ولي أمر متسجل للحساب ده' }
+      const self = st.userId === personId && scope === 'self'
+      if (!self) {
+        if (st.role === 'member') return { ok: false, msg: 'المخدوم بيسجّل موافقته هو بس' }
+        if (m && (!R.memberInScope(st, st.userId, m.id) || !hasPerm(st, 'accounts.bulk.invite', { memberId: m.id }))) return { ok: false, msg: 'تسجيل الموافقة للمخدومين اللي في نطاقك بس' }
+        if (f) { const sc = R.scopeOf(st, st.userId); const fam = f.familyId ?? R.familyOfClass(st, f.classId ?? ''); if (!sc.general && !(st.role === 'admin' && fam && sc.families.includes(fam))) return { ok: false, msg: 'موافقة الخادم بيسجّلها هو أو أمين أسرته أو أمين عام الخدمة' } }
+        if (source === 'self_app') return { ok: false, msg: 'المصدر «من التطبيق بنفسه» لصاحب الحساب بس' }
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > R.localISO(new Date()).slice(0, 10)) return { ok: false, msg: 'تاريخ الموافقة لازم يكون النهارده أو قبل كده' }
+      if (!self && note.trim().length < 3) return { ok: false, msg: 'اكتب تفاصيل المصدر (مين وفين)' }
+      if (state === 'granted' && !self) { const ref = CN.refusedIn(st, personId, scope, cats); if (ref.length) return { ok: false, msg: `مينفعش تجاوز إداري: فيه رفض أو سحب متسجل لـ «${ref.map((c) => CN.CAT_AR[c]).join('، ')}». الموافقة الجديدة لازم تيجي من صاحب الشأن نفسه` } }
+      if (state === 'withdrawn') { const notG = cats.filter((c) => CN.consentOf(st, personId, scope, c).state !== 'granted'); if (notG.length) return { ok: false, msg: 'السحب للموافقات الموجودة بس' } }
+      const phone = f ? f.phone : scope === 'guardian' ? m!.guardianPhone : m!.phone
+      return mut((d) => {
+        const ev: CN.ConsentEvent = { id: nid('cs'), personId, scope, cats: [...cats], state, date, at: nowISO(), source, by: d.userId, phone: phone || undefined, note: note.trim() || undefined }
+        d.consents = [...(d.consents ?? []), ev]
+        audit(d, 'موافقة واتساب — ' + CN.STATE_AR[state], `${m?.name ?? f?.name} (${CN.SCOPE_AR[scope]}) — ${cats.map((c) => CN.CAT_AR[c]).join('، ')} — ${CN.SOURCE_AR[source]} ${date}${note.trim() ? ' — ' + note.trim() : ''}`)
+        return { ok: true, msg: state === 'granted' ? 'الموافقة اتسجلت' : state === 'declined' ? 'الرفض اتسجل — مفيش رسائل واتساب هتتبعت، والدخول للتطبيق عادي' : 'الموافقة اتسحبت — أي إرسال جاي هيتمنع' }
+      })
     },
     /* ----- §93/§94 organisational import ----- */
     importOrg: (kind: OI.OrgKind, rows: Record<string, string>[], map: Record<string, string>, policy: 'insert' | 'upsert', source: string): Result => {

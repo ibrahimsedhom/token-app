@@ -181,9 +181,14 @@ export function coverageGaps(st: State, min = 3) {
   for (const q of st.questions.filter((x) => !x.archived)) cats.set(q.category ?? 'من غير تصنيف', (cats.get(q.category ?? 'من غير تصنيف') ?? 0) + 1)
   return [...cats.entries()].map(([cat, n]) => ({ cat, n })).sort((a, b) => a.n - b.n).filter((x) => x.n < min)
 }
+/** Smart Practice pool (D62/§256): complete, non-poll questions; verse drafts never reach distributed practice */
+export function practicePool(st: State) {
+  return st.questions.filter((q) => !q.archived && q.type !== 'poll' && !questionIssues(q).length && !QT.verseDraftReasons(q, QT.sourcesOf(st.config)).length)
+}
 /** deterministic daily schedule draft: N days, k questions a day, no repeats until the bank is used up */
 export function scheduleDraft(st: State, startISO: string, days: number, perDay: number) {
-  const pool = st.questions.filter((q) => !q.archived && QT.isScored(q) && !questionIssues(q).length).sort((a, b) => a.id.localeCompare(b.id))
+  // D62/§256: verse drafts (unreviewed, unapproved source, invalid reference or unconfirmed rights) never reach distributed practice
+  const pool = st.questions.filter((q) => !q.archived && QT.isScored(q) && !questionIssues(q).length && !QT.verseDraftReasons(q, QT.sourcesOf(st.config)).length).sort((a, b) => a.id.localeCompare(b.id))
   const out: { date: string; qids: string[] }[] = []; let k = 0
   for (let i = 0; i < days; i++) { const d = new Date(startISO + 'T12:00:00'); d.setDate(d.getDate() + i); out.push({ date: d.toISOString().slice(0, 10), qids: Array.from({ length: Math.min(perDay, pool.length) }, () => pool[k++ % pool.length].id) }) }
   return out
@@ -202,7 +207,7 @@ export function learningStats(st: State, memberId?: string) {
   return { questions: list, hardest: [...list].filter((r) => r.n).sort((a, b) => a.rate - b.rate).slice(0, 5), unanswered: list.filter((r) => r.blank).sort((a, b) => b.blank - a.blank).slice(0, 5), topics, trend: [...weeks.entries()].sort(), revision: topics.filter((t) => t.n && t.rate < 60).map((t) => t.cat) }
 }
 export function liveWithTeamsFrozen(c: LiveComp) { return c.run?.teams ?? c.teams ?? [] }
-;(globalThis as unknown as { __tokenSC: unknown }).__tokenSC = { normAr, gradeAnswer, qualityCheck, bankStats, autoTeams, teamScores, builderDraft, QTYPES, assistantReview, suggestAlternatives, coverageGaps, scheduleDraft, learningStats, teamPlanIssues }
+;(globalThis as unknown as { __tokenSC: unknown }).__tokenSC = { practicePool, normAr, gradeAnswer, qualityCheck, bankStats, autoTeams, teamScores, builderDraft, QTYPES, assistantReview, suggestAlternatives, coverageGaps, scheduleDraft, learningStats, teamPlanIssues }
 
 /** private Smart Practice history (§237): own sessions, topics, revision list and a suggestion. No ranking, no score of the person. */
 export function practiceStats(st: State, memberId: string) {

@@ -33,7 +33,7 @@ here was written before the run.
 - **Changed files**: repository layout, `README.md`, `app/README.md`, `.gitignore`.
 - **Regression tests**: the full suite runs from `test/` against `app/dist/index.html` built from this source.
 - **Actual result**: 13 suites run on the released build; all passed
-- **Remaining limitation**: the 0.10 history before this commit has no source; §84–101 requirement text is still missing (see `docs/requirements/ADDENDUM_084_101.md`).
+- **Remaining limitation**: the 0.10 history before this commit has no source; §84–101 requirement text is still missing (see `docs/requirements/ADDENDUM_084_101_RESTATEMENT.md`).
 
 ### IA-02 — Resource-scoped authorization
 - **Root cause**: effective permissions matched overrides by permission name only; `setOverride` filtered by name.

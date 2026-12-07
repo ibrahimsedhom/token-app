@@ -1,8 +1,27 @@
-# Production Implementation Backlog — TOKEN 0.14.0
+# Production Implementation Backlog — TOKEN 0.14.1
 
 Status: **design phase closed in the prototype, awaiting the Product Owner's explicit approval.** Nothing below has been started. No backend framework, database engine or Flutter project has been selected or created (decision centre R1). Every item needs PO approval before work starts.
 
 Ordering is a suggestion for planning (dependencies first); sizes are rough relative estimates (S / M / L / XL) for discussion, not commitments.
+
+## Dependency checklist (§262)
+
+| Dependency | Prototype today | Backlog item |
+|---|---|---|
+| Flutter app | interactive web prototype | B1 |
+| Backend and database | browser local state | A1, A2 |
+| Real authentication | simulated accounts, activation and reset links | A3 |
+| Camera scanning (attendance QR) | simulated scanner and manual code entry | B2 |
+| Multi-device synchronization | single device | C6, A2 |
+| Real-time competition server | local timing engine | C6 |
+| WhatsApp Business API | wa.me hand-off and simulated queue, D64 consent enforced locally | C2 |
+| Firebase FCM / APNs | simulated device registry and notifications | C3 |
+| Google Maps | fictional simulated map | C1 |
+| Private file storage | images kept on the device | C4 |
+| Real payments | InstaPay evidence upload and manual approval only | C4 (+ PO decision if online payments are wanted) |
+| Shorebird | simulated update states | B4 |
+| Monitoring and backups | none | D4, A6 |
+| Server-side generated PDF | browser print-to-PDF (labelled) | A2 / reporting service |
 
 ## A. Foundations
 
@@ -31,7 +50,7 @@ Ordering is a suggestion for planning (dependencies first); sizes are rough rela
 | # | Item | Prototype reference | Notes | Size |
 |---|---|---|---|---|
 | C1 | Google Maps Flutter, Places search/suggestions, geocoding and reverse geocoding; API keys server-side/restricted | MapSim, LocationPicker | No tracking, no background location, no map of minors' homes | M |
-| C2 | WhatsApp Business API: approved templates, opt-in consent, queued/sent/delivered/read/failed webhooks | `k-invites` | Consent required on (D64); delivery never means activation | L |
+| C2 | WhatsApp Business API: approved templates, opt-in consent, queued/sent/delivered/read/failed webhooks | `k-invites` | Consent events and checks of D64 move server-side; guardian-facing opt-in flow; delivery never means activation | L |
 | C3 | Firebase Cloud Messaging + APNs: device registry, topics/routing by account, family, class, role, responsibility, participants, collectors; scheduled reminders | `x-devices` | Lock-screen privacy | L |
 | C4 | File storage for payment evidence and photos (virus scan, size limits, guardian consent) | booking flow, image manager | | M |
 | C5 | Database-first onboarding: server-side import of members, servants, families, classes, assignments with preview, correction, audit, retry | `k-data` | DB1–DB11, IM1–IM11 | L |
@@ -51,4 +70,4 @@ Ordering is a suggestion for planning (dependencies first); sizes are rough rela
 
 ## Open Product Owner decisions that affect production
 
-Listed in `DESIGN_READINESS_REPORT.md` (U3 Bible source, D64 consent default, R1 framework/database, and the items marked PO there).
+Church: approval of the Bible text source and its usage rights (U3, conditional). Product Owner: framework/database selection (R1), the missing §245–250 text (R095), final visual approval.

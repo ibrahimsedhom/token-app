@@ -42,7 +42,7 @@ function Practice() {
   const st = useStore(); const { s } = st; const nav = useNav()
   const [session] = useState(() => 'ps' + Date.now().toString(36))
   const PS = useMemo(() => SC.practiceStats(s, s.userId), [s.practice, s.questions, s.userId])
-  const pool = useMemo(() => s.questions.filter((q) => !q.archived && q.type !== 'poll' && !C.questionIssues(q).length), [s.questions])
+  const pool = useMemo(() => SC.practicePool(s), [s.questions, s.config])
   const cats = [...new Set(pool.map((q) => q.category ?? 'عام'))]
   const [cat, setCat] = useState<string>('')
   const [i, setI] = useState(0); const [pick, setPick] = useState<string[]>([]); const [shown, setShown] = useState(false); const [ok, setOk] = useState(0); const [done, setDone] = useState(0)
