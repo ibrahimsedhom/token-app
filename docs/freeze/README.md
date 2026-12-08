@@ -1,6 +1,6 @@
 # TOKEN — Design Freeze Package 0.14.1
 
-**Status: functional design frozen at 0.14.1 (8 December 2026).** No new features, no redesign. Build: `index.html` SHA-256 `0c6f6c265f20cc10cd6abc7cd96451255a078b5ee4e5d9708fa9843ce9656fa1` (commit `93d0abb`), 99 routes, 107 permissions, 17 suites / 893 scripted checks, 0 failures locally. Final approval belongs to the Product Owner; this package does not declare it. Next phase: Solution Architecture, only after explicit PO approval.
+**Status: functional design frozen at 0.14.1 (8 December 2026).** No new features, no redesign. Frozen build: `index.html` SHA-256 `d12786383997a686fc98f8c146f6cfacb9fd5eef133e03beda79d10d39e6527e` (0.14.1 with the freeze defect correction below), 99 routes, 107 permissions, 17 suites / 893 scripted checks, 0 failures locally. Final approval belongs to the Product Owner; this package does not declare it. Next phase: Solution Architecture, only after explicit PO approval.
 
 ## Contents
 | # | Required item | Document |
@@ -28,7 +28,9 @@
 | Final visual approval on physical devices | Product Owner | Pending | No physical-device test was performed; use the mobile review guide |
 | Payout method for a settled closure balance | Church | Policy | Balance is retained; never automatic (D58) |
 
-## Deployment evidence (0.14.1)
-- GitHub Pages workflow run 48057022169 at `93d0abb`: success; deployment 8377799858.
-- Repository `index.html` blob identical to the tested build (same SHA-256 as above). The Pages URL content itself could not be fetched from the build environment, so the hash is verified at the repository/artifact level, not by downloading the live page.
-- Validation (CI) workflow: see `../TEST_REPORT.md` and the final report for the run result.
+## Freeze defect correction (no functional change)
+GitHub CI on the docs-only freeze commit failed three overflow checks (accept_v12 UX1/UX4, accept_v13 MX1) that passed locally. Cause: 0.14.1 lengthened the decision-status label to «اعتمده صاحب المنتج لمرحلة التصميم (0.14 / 0.14.1)»; the badge does not wrap, and with the CI runner's fallback Arabic font (DejaVu Sans; the Alexandria font is installed only locally) the text overflowed the decision centre at 320 px (scroll width 358 px). Fix: the label is now «اعتمده صاحب المنتج لمرحلة التصميم» (shorter than 0.14.0's). Verified by reproducing the CI font locally (fontconfig without Alexandria/Inter): accept_v12 104/104 and accept_v13 60/60 pass. The version stays 0.14.1 because no behaviour, rule or screen changed; the previous 0.14.1 build hash was `0c6f6c265f20cc10cd6abc7cd96451255a078b5ee4e5d9708fa9843ce9656fa1`.
+
+## Deployment evidence
+- Final local regression on the frozen build: 17 suites, 893 checks, 0 failures (`../../test/logs-0.14.1-freeze/`).
+- CI and Pages results for the freeze commit are reported in the final freeze report; the Pages URL content cannot be fetched from the build environment, so the published hash is verified at repository/artifact level (CI step «Tested build equals published build» rebuilds from source and compares with `index.html`).

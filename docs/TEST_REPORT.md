@@ -1,9 +1,9 @@
 # Test Report — TOKEN 0.14.1 (final design verification)
 
-Executed on 6 December 2026 against the release build `app/dist/index.html`.
+Executed on 8 December 2026 (design freeze) against the release build `app/dist/index.html`, after the freeze defect correction (decision-status label shortened; see `docs/freeze/README.md`). Logs: `test/logs-0.14.1-freeze/`.
 
-- SHA-256 of the tested build: `0c6f6c265f20cc10cd6abc7cd96451255a078b5ee4e5d9708fa9843ce9656fa1`
-- SHA-256 of the published `index.html` (GitHub Pages and the artifact): `0c6f6c265f20cc10cd6abc7cd96451255a078b5ee4e5d9708fa9843ce9656fa1` — **identical**
+- SHA-256 of the tested build: `d12786383997a686fc98f8c146f6cfacb9fd5eef133e03beda79d10d39e6527e`
+- SHA-256 of the published `index.html` (GitHub Pages and the artifact): `d12786383997a686fc98f8c146f6cfacb9fd5eef133e03beda79d10d39e6527e` — **identical**
 - The CI workflow `.github/workflows/validate.yml` rebuilds from source on GitHub and fails if the rebuilt file differs from `index.html`.
 
 Every number below comes from a run that executed (`test/out/*.log`). Nothing is reported as passed without being run.

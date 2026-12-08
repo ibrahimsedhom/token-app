@@ -9,7 +9,7 @@ export interface Decision {
   status: DecisionStatus; doc: string
 }
 export const STATUS_AR: Record<DecisionStatus, string> = {
-  approved: 'اعتمده صاحب المنتج لمرحلة التصميم (0.14 / 0.14.1)', selected: 'اختاره صاحب المنتج للنموذج (0.13)', proposed: 'اقتراح مطبّق ومحتاج مراجعة', unresolved: 'محتاج قرار', spec: 'مكتوب في المواصفات — للتأكيد', production: 'بيتقرر في الإنتاج',
+  approved: 'اعتمده صاحب المنتج لمرحلة التصميم', selected: 'اختاره صاحب المنتج للنموذج (0.13)', proposed: 'اقتراح مطبّق ومحتاج مراجعة', unresolved: 'محتاج قرار', spec: 'مكتوب في المواصفات — للتأكيد', production: 'بيتقرر في الإنتاج',
 }
 export const CHOICE_AR = { approve: 'موافقة تجريبية', reject: 'رفض', modify: 'طلب تعديل' } as const
 export type Choice = keyof typeof CHOICE_AR
