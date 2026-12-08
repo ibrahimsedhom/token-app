@@ -1,5 +1,7 @@
 # TOKEN — Consolidated Master Specification (as implemented in Preview 11, 0.11.0)
 
+> **Superseded** by `docs/freeze/PRODUCT_SPECIFICATION.md` (design freeze 0.14.1). Kept for history.
+
 This file consolidates what the Product Owner's specification documents ask for (original requirements and owner corrections, Master Specification §1–83, Addenda §102–115 and §116–135, Final Completion prompt §136–160, Final Master Audit §161–195; the texts are in `docs/requirements/` — §84–101 is missing and listed as such) into one reference, written in the team's words. The Product Owner's original documents remain the authority; where this file and the originals differ, the originals win.
 
 ## Phase and constraints

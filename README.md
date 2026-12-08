@@ -29,6 +29,10 @@ python3 run_all.py                        # full regression; logs in test/out/
 | `.github/workflows/validate.yml` | CI: build from source, check the build equals `index.html` (SHA-256), run every suite |
 | `index.html` | The built app served by GitHub Pages (copy of `app/dist/index.html`) |
 
+## تجميد التصميم (0.14.1)
+
+التصميم الوظيفي مجمّد عند 0.14.1 — حزمة التسليم لفريق الإنتاج في [`docs/freeze/`](docs/freeze/README.md). مفيش مميزات جديدة؛ المرحلة الجاية (Solution Architecture) بعد موافقة صريحة من صاحب المنتج.
+
 ## الجديد في 0.14.1
 - مواصفات §251–263 اتحفظت زي ما اتبعتت واتقارنت بند ببند (`docs/requirements/COMPLIANCE_251_263.md`).
 - D64: موافقة الواتساب المتسجلة إجبارية في كل طرق الإرسال (فردي، جماعي، إعادة، مشاركة يدوية)، بأنواع رسائل، وموافقة ولي الأمر، وسحب، وسجل، ومفيش تجاوز إداري. شاشة «موافقات الواتساب» لكل مستخدم.
