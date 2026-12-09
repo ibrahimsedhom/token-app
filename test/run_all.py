@@ -15,4 +15,6 @@ for s in sel:
     bad = r.returncode != 0 or ' 0 failed' not in last and 'NO ERRORS' not in last and 'ERRORS []' not in last
     failed |= bad
     print(f"{'FAIL' if bad else 'ok  '} {s:12s} {last}  ({time.time() - t0:.0f}s)", flush=True)
+    if bad and r.stderr.strip():  # diagnostics only: show where a suite stopped (the full log is in out/)
+        for ln in r.stderr.strip().splitlines()[-8:]: print('       ' + ln[:300], flush=True)
 sys.exit(1 if failed else 0)
