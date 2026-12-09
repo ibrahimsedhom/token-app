@@ -413,3 +413,30 @@ button.is-busy{cursor:progress;opacity:.92}
   .scroll-area{padding-inline:28px}
   .tab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 }
+
+/* PWA install prompt */
+.inst-banner{display:flex;align-items:center;gap:10px;background:var(--surf);border:1px solid var(--line);border-radius:var(--r-l);padding:10px 10px 10px 8px;box-shadow:var(--shadow)}
+.inst-banner.floating{position:fixed;z-index:55;left:50%;transform:translateX(-50%);width:min(416px,calc(100% - 24px));bottom:calc(var(--nav-h) + 74px + env(safe-area-inset-bottom,0px));box-shadow:0 10px 30px rgba(66,22,43,.18);animation:up .25s}
+.inst-step{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surf2);font-size:14px}
+.inst-n{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--pri);color:#fff;font-size:12px;font-weight:700;flex:none}
+.inst-ic{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--pri-l);color:var(--pri-ink);flex:none}
+.inst-arrow{text-align:center;font-size:30px;color:var(--pri-ink);animation:inst-bob 1.2s ease-in-out infinite}
+@keyframes inst-bob{50%{transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.inst-arrow{animation:none}}
+
+/* iPhone / installed-app polish */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent}
+button,a,.chip,.btn{touch-action:manipulation}
+.sheet{max-height:88dvh}
+.side{height:100dvh}
+@supports (-webkit-touch-callout:none){
+  /* iOS zooms the page when a field under 16px gets focus */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea{font-size:max(16px,1em)}
+}
+@media (display-mode:standalone){
+  /* status bar is translucent in the installed app: paint it in the brand colour */
+  body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--pri-d);z-index:100;pointer-events:none}
+  body{overscroll-behavior-y:none}
+  .stage,.phone{min-height:100dvh}
+}

@@ -4,6 +4,9 @@ import './styles.css'
 import App, { NavProvider } from './App'
 import { StoreProvider } from './store'
 import { UIProvider } from './ui'
+import { captureInstallPrompt } from './install'
+
+captureInstallPrompt()
 
 createRoot(document.getElementById('root')!).render(
   <MediaProvider><StoreProvider><NavProvider><UIProvider><App /></UIProvider></NavProvider></StoreProvider></MediaProvider>,

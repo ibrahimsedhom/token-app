@@ -6,6 +6,7 @@ import { useUI, Denied, Offline, Seg, Avatar, Badge, Warn } from './ui'
 import { LogoMark, Wordmark } from './logo'
 import { ROLE_LABEL, HOME, canOpen, routeById } from './engine/perm'
 import { OrgChip, useOrg } from './brand'
+import { InstallBanner } from './install'
 import { useMedia } from './media'
 import { approvalItems, fillTemplate } from './engine/rules'
 import type { Role } from './types'
@@ -156,6 +157,7 @@ export default function App() {
             ))}
           </nav>
           <DemoFab />
+          {route === HOME[s.role] && <InstallBanner floating />}
         </div>
       </div>
       <CredsDialog />
@@ -348,6 +350,7 @@ function Login() {
   const groups: [string, string[]][] = [['الإدارة', ['general', 'primary', 'admin', 'secondary']], ['الخدام', ['mariam', 'bola', 'michael', 'marian', 'peter']], ['المخدومين', ['marina']]]
   return (
     <div className="stage"><div className="phone"><div className="onb" style={{ gap: 18 }}>
+      <InstallBanner />
       <div style={{ display: 'grid', justifyItems: 'center', gap: 14, marginTop: 24 }}><LogoMark size={84} /><Wordmark size={0.72} /><OrgChip /></div>
       <form className="card stack" style={{ marginTop: 'auto' }} onSubmit={(e) => { e.preventDefault(); doLogin() }}>
         <div className="demo-note" style={{ margin: 0 }}>نموذج تجريبي للعرض — الدخول هنا محاكاة. التطبيق الحقيقي هيبقى فيه دخول آمن على سيرفر وكلمات سر متشفّرة.</div>

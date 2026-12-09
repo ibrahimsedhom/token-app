@@ -7,6 +7,7 @@ import { MapPin, LocateFixed, Search, Link2, Database, UserPlus, Send, Copy, Dow
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
 import { useUI, Section, Empty, Warn, Row, Badge, Chips, Seg, Switch, Field, IconTile } from '../ui'
+import { InstallButton } from '../install'
 import { AsyncButton } from '../loading'
 import * as R from '../engine/rules'
 import * as M from '../engine/map'
@@ -401,7 +402,7 @@ function Devices() {
   const p = prefsOf(s, s.userId)
   const [banner, setBanner] = useState<{ lock?: string; text?: string } | null>(null)
   const test = (mode: 'foreground' | 'background') => { const r = st.testNotify('tokens', mode, s.role === 'member' ? 'm-wallet' : 'x-notices'); if (!r.ok) { ui.toast(r.msg, 'err'); return } setBanner(mode === 'foreground' ? { text: 'وصلك إشعار جوه التطبيق' } : { lock: r.data.lock }) }
-  return <><TopBar title="الإشعارات والأجهزة" back /><div className="scroll-area stack">
+  return <><TopBar title="الإشعارات والأجهزة" back /><div className="scroll-area stack"><InstallButton className="btn sec" label="ثبّت توكن على الجهاز ده" />
     {!cur ? <div className="card stack"><b className="small">الجهاز ده مش متسجل للإشعارات</b><AsyncButton className="btn pri" busy="بنسجّل" onRun={() => st.registerDevice('الجهاز ده (المعاينة)', 'web')} onDone={(r) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}><Smartphone size={15} /> سجّل الجهاز ده</AsyncButton></div>
       : <div className="card stack" style={{ gap: 6 }}>
         <div className="row between"><b className="small">{cur.name}</b><Badge tone={cur.permission === 'granted' ? 'ok' : cur.permission === 'denied' ? 'err' : 'warn'}>{cur.permission === 'granted' ? 'مسموح' : cur.permission === 'denied' ? 'مرفوض' : 'لسه ما اتسألش'}</Badge></div>
