@@ -30,6 +30,8 @@ export function overrideBlock(st: State, actorId: string, targetId: string, perm
   const fam = familyId ?? (classId ? R.familyOfClass(st, classId) : undefined)
   if (classId && familyId && R.familyOfClass(st, classId) !== familyId) return 'الفصل مش تبع الأسرة دي'
   if (classId || familyId) { const ck = checkCtx(st, { familyId, classId }); if (ck.error) return ck.error }
+  if (target.role === 'super') return 'صلاحيات مدير النظام ثابتة — الوصول المؤقت للبيانات الحساسة من شاشة الأمان بس'
+  if (sc.general && !sc.super && (!R.generalOver(st, actorId, targetId) || (fam && !R.generalOverFamily(st, actorId, fam)))) return 'الحساب أو النطاق تبع كنيسة تانية'
   if (!sc.general) {
     if (!R.staffInScope(st, actorId, targetId)) return 'الخادم ده مش ضمن أسرتك'
     if (target.role === 'admin') return 'أمناء الأسر بيديرهم أمين عام الخدمة'

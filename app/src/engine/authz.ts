@@ -19,6 +19,8 @@ import * as R from './rules'
 import { classesAdministered, coordinatedFamilies } from './org'
 
 export interface Ctx { familyId?: string; classId?: string; memberId?: string }
+/** 0.15 read permissions on pastoral, personal and financial data that a Super Admin never has by role */
+export const SENSITIVE_READ: string[] = ['members.address', 'members.all', 'follow.review', 'follow.escalated', 'care.all', 'reports.view', 'members.exceptions.view', 'attendance.view', 'export.sensitive', 'budget.manage']
 export type SrcKind = 'role' | 'locked' | 'resp' | 'custom' | 'allow' | 'deny' | 'own' | 'scope' | 'inactive'
 export interface Src { kind: SrcKind; label: string; until?: string; familyId?: string; classId?: string }
 export interface Decision { allowed: boolean; reason: string; by: Src | null; sources: Src[]; ctx: Ctx }
@@ -95,6 +97,8 @@ export function authorize(st: State, actorId: string, perm: Perm | string, ctx0?
   const u = st.staff.find((x) => x.id === actorId)
   if (!u) return deny('الحساب مش موجود')
   if (!u.active || u.suspended) return deny('الحساب موقوف', { kind: 'inactive', label: 'الحساب موقوف' })
+  // 0.15 (D67): a Super Admin reads sensitive data only during a temporary grant by another Super Admin (audited)
+  if (u.role === 'super' && SENSITIVE_READ.includes(p)) { if (u.sensitive && u.sensitive.until >= today()) { const s = { kind: 'allow' as const, label: 'وصول مؤقت لبيانات حساسة بموافقة ' + (st.staff.find((x) => x.id === u.sensitive!.by)?.name ?? ''), until: u.sensitive.until }; sources.push(s); return allow(s) } return deny('بيانات حساسة — محتاجة وصول مؤقت بموافقة مدير نظام تاني', { kind: 'scope', label: 'بيانات حساسة' }) }
   if (!anywhere && !inScope(st, actorId, ctx)) return deny(`برا نطاق الحساب (${scopeLabel(st, ctx)})`, { kind: 'scope', label: 'برا النطاق' })
   const d = today()
   const roleP = rolePerms(st, u.role)

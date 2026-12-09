@@ -1,11 +1,29 @@
-# Screen Inventory — TOKEN 0.14.0
+# Screen Inventory — TOKEN 0.15.0
 
-Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **99 routes**.
+Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **117 routes**.
 
 Role = the home role the screen belongs to; Permission = what opening it requires (— = public or always available to that role).
 
 | Route | Title | Role | Permission | Description |
 |---|---|---|---|---|
+| `z-home` | لوحة تحكم مدير النظام | مدير النظام | `org.church.manage` | الكنائس والخدمات والمسؤولين والحسابات والتنبيهات وآخر العمليات وحالة النظام |
+| `z-org` | الهيكل الإداري | مدير النظام | `org.church.manage` | شجرة الكنائس والخدمات والأسر والفصول والمسؤولين |
+| `z-churches` | الكنائس | مدير النظام | `org.church.manage` | إضافة وتعديل وتفعيل وإيقاف وأرشفة الكنائس وسجلها |
+| `z-church` | تفاصيل كنيسة | مدير النظام | `org.church.manage` | بيانات الكنيسة وخدماتها وأمينها العام وإعداداتها وسجلها |
+| `z-services` | الخدمات | مدير النظام | `org.church.manage` | خدمات كل كنيسة وحالتها واكتمالها الإداري |
+| `z-service` | تفاصيل خدمة | مدير النظام | `org.church.manage` | بيانات الخدمة وأمينها ونائبه والأسر والفصول والمميزات |
+| `z-wizard` | معالج إنشاء خدمة | مدير النظام | `org.church.manage` | 10 خطوات بحفظ مسودة وتحقق قبل التفعيل |
+| `z-families` | الأسر | مدير النظام | `org.church.manage` | أسر الخدمات وأمنائها |
+| `z-classes` | الفصول | مدير النظام | `org.church.manage` | فصول الخدمات والأسر وأمنائها وخدامها ومخدوميها |
+| `z-class` | تفاصيل فصل | مدير النظام | `org.church.manage` | بيانات الفصل وأمينه والخدام والمخدومين والنقل |
+| `z-people` | المستخدمون والصلاحيات | مدير النظام | `users.manage` | المسؤولين والحسابات والأدوار والدعوات |
+| `z-admin-new` | إنشاء حساب مسؤول | مدير النظام | `accounts.create` | حساب جديد أو تعيين مستخدم موجود بنطاق وتاريخ |
+| `z-assign` | التكليفات والنقل | مدير النظام | `transfer.manage` | تعيين وتغيير الأمناء ونقل الخدام والتكليف المؤقت والإنهاء والبديل |
+| `z-features` | إدارة المميزات | مدير النظام | `features.manage` | المميزات لكل كنيسة وخدمة وأسرة وفصل بالوراثة |
+| `z-comp` | حوكمة المسابقات | مدير النظام | `features.manage` | تفعيل المسابقات لكل خدمة ومسؤوليها وصلاحيات النشر والاستضافة والمكافآت |
+| `z-audit` | سجل العمليات | مدير النظام | `audit.view` | مين عمل إيه وإمتى وقبل وبعد والسبب والنطاق |
+| `z-security` | الأمان | مدير النظام | `users.manage` | حسابات مدير النظام والوصول المؤقت للبيانات الحساسة |
+| `z-more` | إدارة النظام | مدير النظام | `org.church.manage` | البيانات والتقارير والسجل والإعدادات والإصدارات والأمان |
 | `m-home` | الرئيسية | المخدوم | `own.wallet` | الرصيد والسلسلة والأنشطة الجاية |
 | `m-wallet` | المحفظة | المخدوم | `own.wallet` | المتاح والمصروف والمحجوز وسجل الحركات بفلاتر |
 | `m-withdraw` | طلب سحب كاش | المخدوم | `withdraw.request` | الشروط والطلب وحالته |

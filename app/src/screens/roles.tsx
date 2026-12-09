@@ -16,7 +16,7 @@ import type { State, Staff } from '../types'
 
 const today = () => R.localISO(new Date()).slice(0, 10)
 const sName = (s: State, id?: string) => s.staff.find((x) => x.id === id)?.name ?? (id === 'system' ? 'النظام' : id ?? '—')
-const visibleStaff = (s: State) => { const sc = R.scopeOf(s, s.userId); return s.staff.filter((x) => x.active && x.id !== s.userId && (sc.general || (R.staffInScope(s, s.userId, x.id) && x.role !== 'admin'))) }
+const visibleStaff = (s: State) => { const sc = R.scopeOf(s, s.userId); return s.staff.filter((x) => x.active && x.id !== s.userId && x.role !== 'super' && ((sc.general && R.generalOver(s, s.userId, x.id)) || (R.staffInScope(s, s.userId, x.id) && x.role !== 'admin'))) }
 const BUILTIN = ['servant', 'score', 'admin'] as const
 const roleName = (s: State, id: string) => (BUILTIN as readonly string[]).includes(id) ? 'قالب: ' + ROLE_LABEL[id as 'servant'] : s.config.customRoles?.find((r) => r.id === id)?.label ?? id
 

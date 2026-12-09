@@ -1,5 +1,7 @@
 # TOKEN — Design Freeze Package 0.14.1
 
+> **Reopened:** the Product Owner requested 0.15.0 (Super Admin & organization management) on 9 December 2026; this package describes the 0.14.1 baseline. 0.15.0 changes are in `docs/requirements/COMPLIANCE_0150.md`.
+
 **Status: functional design frozen at 0.14.1 (8 December 2026).** No new features, no redesign. Frozen build: `index.html` SHA-256 `d12786383997a686fc98f8c146f6cfacb9fd5eef133e03beda79d10d39e6527e` (0.14.1 with the freeze defect correction below), 99 routes, 107 permissions, 17 suites / 893 scripted checks, 0 failures locally. Final approval belongs to the Product Owner; this package does not declare it. Next phase: Solution Architecture, only after explicit PO approval.
 
 ## Contents

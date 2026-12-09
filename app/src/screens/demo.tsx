@@ -7,10 +7,11 @@ import { useUI, Avatar, Section, Badge } from '../ui'
 import { ROLE_LABEL, HOME } from '../engine/perm'
 import type { Role } from '../types'
 
-export const APP_VERSION = '0.14.1'
-export const APP_BUILD = 'إغلاق التصميم — 7 ديسمبر 2026'
+export const APP_VERSION = '0.15.0'
+export const APP_BUILD = 'مدير النظام — 9 ديسمبر 2026'
 /** fictional demo accounts (password 1234) */
 export const DEMO_ACCOUNTS: { u: string; id: string; t: string; role: Role }[] = [
+  { u: 'superadmin', id: 'z1', t: 'مدير النظام (تأسيس الهيكل والحسابات)', role: 'super' },
   { u: 'general', id: 'g1', t: 'أمين عام الخدمة', role: 'admin' },
   { u: 'primary', id: 'a2', t: 'أمينة أسرة ابتدائي', role: 'admin' },
   { u: 'admin', id: 'a1', t: 'أمين أسرة إعدادي', role: 'admin' },
@@ -257,7 +258,7 @@ export function ScenarioCenter() {
     if (x.user) st.switchUser(x.user); else st.setRole(x.role)
     nav.go(x.route ?? HOME[x.role], x.param); ui.toast('بقيت ' + (DEMO_ACCOUNTS.find((a) => a.id === x.user)?.t ?? ROLE_LABEL[x.role]), 'info', { sound: false })
   }
-  const who: Record<Role, string> = { member: 'مارينا عادل', servant: 'مريم فايز', score: 'بيتر صموئيل', admin: 'أ. مجدي حنا' }
+  const who: Record<Role, string> = { super: 'مدير النظام', member: 'مارينا عادل', servant: 'مريم فايز', score: 'بيتر صموئيل', admin: 'أ. مجدي حنا' }
   return (
     <>
       <TopBar title="مركز السيناريوهات" back sub={`نسخة ${APP_VERSION} — ${APP_BUILD}`} />

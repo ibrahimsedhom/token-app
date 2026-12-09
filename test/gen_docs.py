@@ -5,7 +5,7 @@ import asyncio, sys
 from playwright.async_api import async_playwright
 from conf import BUILD_URL, CHROME
 
-VERSION = '0.14.0'
+VERSION = '0.15.0'
 
 async def main(out):
     async with async_playwright() as p:
@@ -13,7 +13,7 @@ async def main(out):
         pg = await b.new_page(); await pg.goto(BUILD_URL); await pg.wait_for_timeout(1500)
         P = await pg.evaluate("(()=>{const P=window.__tokenPerm;return {PERMS:P.PERMS,LOCKED:P.LOCKED,RESP:P.RESP_PERMS,RESPL:P.RESP_LABEL,LABEL:P.PERM_LABEL,ROUTES:P.ROUTES,GROUPS:P.PERM_GROUPS,ROLE:P.ROLE_LABEL,PROT:Object.keys(P.PERM_LABEL).filter(k=>P.isProtected(k))}})()")
         await b.close()
-    roles = ['member', 'servant', 'score', 'admin']
+    roles = ['member', 'servant', 'score', 'admin', 'super']
     def cell(r, k):
         if k in P['LOCKED'].get(r, []): return '🔒'
         return '✓' if k in P['PERMS'][r] else '—'
@@ -44,7 +44,12 @@ async def main(out):
               '- A class admin (from the structure) gets the class-admin bundle only for the classes he administers.',
               '- Competition mutations check the permission in every family of the competition.',
               '- Account actions check the target account as the resource; privileged accounts need `accounts.recovery.privileged`.',
-              '- Each export dataset has its own permission; financial datasets are never available to ordinary servants.']
+              '- Each export dataset has its own permission; financial datasets are never available to ordinary servants.',
+              '- 0.15 churches: a General Admin and a competition official are church-wide inside their own church only; nothing of another church is in their scope.',
+              '- 0.15 service admin: manages every family of the services he leads (services with families) or the service\'s hidden family (services without families).',
+              '- 0.15 Super Admin: structure, accounts, assignments, permissions and features everywhere; the read permissions on pastoral, personal and financial data (`members.address`, `members.all`, `follow.review`, `follow.escalated`, `care.all`, `reports.view`, `members.exceptions.view`, `attendance.view`, `export.sensitive`, `budget.manage`) are refused unless another Super Admin granted temporary access for the day (audited).',
+              '- 0.15 shared settings (role templates, operational and security settings): Super Admin, or a General Admin only while a single church exists.',
+              '- 0.15 feature switches: an action of a switched-off feature is refused for that scope and its screens are hidden; data is kept.']
     open(out + '/PERMISSIONS_MATRIX.md', 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
     rl = [f'# Screen Inventory — TOKEN {VERSION}', '', f"Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **{len(P['ROUTES'])} routes**.", '',
           'Role = the home role the screen belongs to; Permission = what opening it requires (— = public or always available to that role).', '',

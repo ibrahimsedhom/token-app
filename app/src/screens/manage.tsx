@@ -14,7 +14,7 @@ import * as O from '../engine/org'
 import { PERM_GROUPS, PERM_LABEL, LOCKED, ROLE_LABEL, type Perm, RESP_LABEL } from '../engine/perm'
 import type { Booking, Payment, Role, ClassRoom, Staff } from '../types'
 
-const ROLE_AR: Record<Staff['role'], string> = { servant: 'خادم الفصل', score: 'خادم التقييم', admin: 'أمين الخدمة' }
+const ROLE_AR: Record<Staff['role'], string> = { super: 'مدير النظام', servant: 'خادم الفصل', score: 'خادم التقييم', admin: 'أمين الخدمة' }
 const PAY_LABEL: Record<Payment['status'], string> = { submitted: 'مستني المراجعة', verified: 'اتأكد', rejected: 'اترفض' }
 const PAY_TONE: Record<Payment['status'], 'warn' | 'ok' | 'err'> = { submitted: 'warn', verified: 'ok', rejected: 'err' }
 const phoneOk = (p: string) => !p || /^01[0-9]{9}$/.test(p)

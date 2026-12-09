@@ -440,3 +440,14 @@ button,a,.chip,.btn{touch-action:manipulation}
   body{overscroll-behavior-y:none}
   .stage,.phone{min-height:100dvh}
 }
+
+/* 0.15 Super Admin */
+.z-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.z-q{display:flex;align-items:center;gap:8px;min-height:52px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surf);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;text-align:start}
+.z-q:active{transform:scale(.98)}
+.z-node{display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--line);min-height:52px}
+.z-node:last-child{border-bottom:0}
+.z-node-b{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:48px;border:0;background:none;color:inherit;font:inherit;text-align:start;padding:6px 8px}
+.z-ba{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.z-ba>div{background:var(--surf2);border:1px solid var(--line);border-radius:var(--r-s);padding:8px}
+.row.wrap{flex-wrap:wrap}

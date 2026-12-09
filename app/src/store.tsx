@@ -1,8 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Attendance, State, Role, ActivityKey, Booking, EventItem, Session, Tx, Config, Notice, Payment, Member, Staff, ClassRoom, ContentItem, OrgEvent, Family, FamilyOverrides, SoundPrefs, BookingDecision } from './types'
+import type { Attendance, State, Role, ActivityKey, Booking, EventItem, Session, Tx, Config, Notice, Payment, Member, Staff, ClassRoom, ContentItem, OrgEvent, Family, FamilyOverrides, SoundPrefs, BookingDecision, FeatureKey, LiveComp, Competition, ReadingPlan } from './types'
 import { extraQuestions } from './data/compseed'
 import { createSeed, DEMO } from './data/seed'
-import { can, setPerms, setFeatures, setExtra, setCustom, setOverrides, setCanImpl, LOCKED, type Perm } from './engine/perm'
+import { can, setPerms, setFeatures, setExtra, setCustom, setOverrides, setCanImpl, setRouteFeatureImpl, LOCKED, type Perm } from './engine/perm'
 import { may, authorize, type Ctx } from './engine/authz'
 import * as R from './engine/rules'
 import * as TR from './engine/tokrules'
@@ -19,6 +19,8 @@ import * as O from './engine/org'
 import { compActions, autoSubmitClosed, type CompActions } from './store-comp'
 import { excActions, excHousekeeping, type ExcActions } from './store-exc'
 import { orgActions, type OrgActions } from './store-org'
+import { superActions, type SuperActions } from './store-super'
+import { applyOrg15, featureInScope, featureOn, FEATURE_LABEL, ROUTE_FEATURES } from './engine/orgmulti'
 
 const KEY = 'token-demo-v10'
 type Result = { ok: boolean; msg: string; data?: any }
@@ -29,22 +31,22 @@ const nowISO = () => R.localISO(new Date())
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) { const s = JSON.parse(raw) as State; if (s.version === 10) return upgrade10(s) }
+    if (raw) { const s = JSON.parse(raw) as State; if (s.version === 10) return applyOrg15(upgrade10(s)) }
     const v9 = localStorage.getItem('token-demo-v9')
-    if (v9) { const o = JSON.parse(v9) as State; if (o.version === 9) { const m = upgrade10(patch9(o)); try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* */ } return m } }
+    if (v9) { const o = JSON.parse(v9) as State; if (o.version === 9) { const m = applyOrg15(upgrade10(patch9(o))); try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* */ } return m } }
     const v8 = localStorage.getItem('token-demo-v8')
-    if (v8) { const o = JSON.parse(v8) as State; if (o.version === 8) { const m = upgrade10(migrate8(o)); try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* */ } return m } }
+    if (v8) { const o = JSON.parse(v8) as State; if (o.version === 8) { const m = applyOrg15(upgrade10(migrate8(o))); try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* */ } return m } }
     const v7 = localStorage.getItem('token-demo-v7')
-    if (v7) { const o = JSON.parse(v7) as State; if (o.version === 7) { const m = upgrade10(migrate8(migrate7(o))); try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* */ } return m } }
+    if (v7) { const o = JSON.parse(v7) as State; if (o.version === 7) { const m = applyOrg15(upgrade10(migrate8(migrate7(o)))); try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* */ } return m } }
     // safe migrations: keep everything the reviewer did, add new modules around it
     const v6 = localStorage.getItem('token-demo-v6')
-    if (v6) { const o = JSON.parse(v6) as State; if (o.version === 6) { const m = upgrade10(migrate8(migrate7(migrate6(o)))); try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* */ } return m } }
+    if (v6) { const o = JSON.parse(v6) as State; if (o.version === 6) { const m = applyOrg15(upgrade10(migrate8(migrate7(migrate6(o))))); try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* */ } return m } }
     const v5 = localStorage.getItem('token-demo-v5')
     const v4 = !v5 && localStorage.getItem('token-demo-v4')
     const base = v5 ? JSON.parse(v5) : v4 ? migrate4(JSON.parse(v4)) : null
-    if (base && base.version === 5) { const m = upgrade10(migrate8(migrate7(migrate6(migrate5(base))))); try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* */ } return m }
+    if (base && base.version === 5) { const m = applyOrg15(upgrade10(migrate8(migrate7(migrate6(migrate5(base)))))); try { localStorage.setItem(KEY, JSON.stringify(m)) } catch { /* */ } return m }
   } catch { /* storage unavailable */ }
-  return createSeed()
+  return applyOrg15(createSeed())
 }
 const NEW10 = { servant: ['plans.manage', 'members.address', 'accounts.bulk.invite'], admin: ['plans.manage', 'follow.review', 'members.address', 'data.import', 'accounts.bulk.provision', 'accounts.bulk.invite', 'export.data', 'export.sensitive'] }
 function opsFields(o: State) { const sd = createSeed(); return { invites: o.invites ?? [], imports: o.imports ?? [], devices: o.devices ?? [], notifPrefs: o.notifPrefs ?? {}, releases: o.releases ?? sd.releases, client: o.client ?? sd.client, staff: o.staff.map((x) => x.id === 'g1' && !x.overrides?.some((v) => v.perm === 'releases.manage') ? { ...x, overrides: [...(x.overrides ?? []), ...(sd.staff.find((y) => y.id === 'g1')?.overrides ?? [])] } : x) } }
@@ -196,7 +198,7 @@ function migrate4(o: any): State | null {
   } as State
 }
 
-export interface Store extends CompActions, ExcActions, OrgActions, PaActions, LiveActions, PlanActions, OpsActions, Ops2Actions, RoleActions, AccountActions {
+export interface Store extends SuperActions, CompActions, ExcActions, OrgActions, PaActions, LiveActions, PlanActions, OpsActions, Ops2Actions, RoleActions, AccountActions {
   s: State
   me: { id: string; name: string; role: Role; classId?: string; hue: number; photo?: string; general?: boolean }
   today: string
@@ -263,6 +265,40 @@ export interface Store extends CompActions, ExcActions, OrgActions, PaActions, L
 }
 
 export interface BookOpts { memberId?: string; method?: 'cash' | 'instapay'; payNow?: number; ref?: string; shot?: string }
+/* 0.15 feature management: actions of a switched-off feature are refused for that scope (data is kept, nothing is deleted) */
+function withFeatures(cur: () => State, api: Store): Store {
+  const off = (st: State, k: FeatureKey, ctx: { classId?: string; familyId?: string }) => !featureOn(st, k, ctx)
+  const msg = (k: FeatureKey) => ({ ok: false, msg: `ميزة «${FEATURE_LABEL[k]}» متوقفة في النطاق ده — كلّم مدير النظام` })
+  const fams = (ids: string[] = [], cls: string[] = []) => [...ids.map((f) => ({ familyId: f })), ...cls.map((c) => ({ classId: c }))]
+  const anyOff = (st: State, k: FeatureKey, ctxs: { classId?: string; familyId?: string }[]) => (ctxs.length ? ctxs.some((c) => off(st, k, c)) : false)
+  const guard: Record<string, (st: State, ...a: any[]) => FeatureKey | null> = { // eslint-disable-line @typescript-eslint/no-explicit-any
+    saveLive: (st, c: LiveComp) => (anyOff(st, 'live', fams(c.familyIds, c.classIds)) ? 'live' : null),
+    startLive: (st, id: string) => { const c = st.live.find((x) => x.id === id); return c && anyOff(st, 'live', fams(c.familyIds, c.classIds)) ? 'live' : null },
+    joinLive: (st, id: string) => { const m = st.members.find((x) => x.id === st.userId); return m && st.live.some((x) => x.id === id) && off(st, 'live', { classId: m.classId }) ? 'live' : null },
+    saveTeams: (st, id: string) => { const c = st.live.find((x) => x.id === id); return c && anyOff(st, 'teams', fams(c.familyIds, c.classIds)) ? 'teams' : null },
+    saveCompetition: (st, c: Competition) => (anyOff(st, 'daily', fams(c.familyIds, c.classIds)) ? 'daily' : null),
+    startAttempt: (st) => { const m = st.members.find((x) => x.id === st.userId); return m && off(st, 'daily', { classId: m.classId }) ? 'daily' : null },
+    recordPractice: (st) => { const m = st.members.find((x) => x.id === st.userId); return m && off(st, 'practice', { classId: m.classId }) ? 'practice' : null },
+    createSession: (st, p: { classId: string }) => (off(st, 'attendance', { classId: p.classId }) ? 'attendance' : null),
+    createSessions: (st, p: { classIds: string[] }) => (anyOff(st, 'attendance', fams([], p.classIds)) ? 'attendance' : null),
+    scan: (st, sid: string) => { const c = st.sessions.find((x) => x.id === sid)?.classId; return c && off(st, 'attendance', { classId: c }) ? 'attendance' : c && off(st, 'qr', { classId: c }) ? 'qr' : null },
+    manual: (st, sid: string) => { const c = st.sessions.find((x) => x.id === sid)?.classId; return c && off(st, 'attendance', { classId: c }) ? 'attendance' : null },
+    book: (st, eid: string, tokens: number, o?: { memberId?: string }) => { const m = st.members.find((x) => x.id === (o?.memberId ?? st.userId)); if (!m) return null; if (off(st, 'events', { classId: m.classId })) return 'events'; return tokens > 0 && off(st, 'tokens', { classId: m.classId }) ? 'tokens' : null },
+    requestWithdraw: (st) => { const m = st.members.find((x) => x.id === st.userId); return m && off(st, 'wallet', { classId: m.classId }) ? 'wallet' : null },
+    followUp: (st, mid: string) => { const m = st.members.find((x) => x.id === mid); return m && off(st, 'followup', { classId: m.classId }) ? 'followup' : null },
+    scheduleVisit: (st, mid: string) => { const m = st.members.find((x) => x.id === mid); return m && off(st, 'visits', { classId: m.classId }) ? 'visits' : null },
+    savePlan: (st, p: ReadingPlan) => (anyOff(st, 'plans', fams(p.familyIds, p.classIds)) ? 'plans' : null),
+    sendInvites: (st, ids: string[]) => { const cls = ids.map((i) => st.invites.find((x) => x.id === i)?.memberId).map((id) => st.members.find((m) => m.id === id)?.classId).filter(Boolean) as string[]; return anyOff(st, 'invites', fams([], cls)) ? 'invites' : null },
+    importMembers: (st) => (R.scopeOf(st, st.userId).super ? null : !featureInScope(st, st.userId, 'importExport') ? 'importExport' : null),
+    logExport: (st) => (R.scopeOf(st, st.userId).super ? null : !featureInScope(st, st.userId, 'importExport') ? 'importExport' : null),
+  }
+  const out = { ...api } as Record<string, unknown>
+  for (const [name, g] of Object.entries(guard)) {
+    const fn = (api as unknown as Record<string, unknown>)[name] as ((...a: unknown[]) => Result) | undefined; if (typeof fn !== 'function') continue
+    out[name] = (...a: unknown[]) => { const k = g(cur(), ...a); return k ? msg(k) : fn(...a) }
+  }
+  return out as unknown as Store
+}
 const Ctx = createContext<Store | null>(null)
 export const useStore = () => useContext(Ctx)!
 
@@ -350,6 +386,8 @@ function applyScheduled(d: State) {
 
 function imgLabel(d: State, key: string) {
   const q = key.split(/[.:]/)
+  if (q[0] === 'chx') return (q[2] === 'logo' ? 'شعار ' : 'صورة ') + (d.churches?.find((c) => c.id === q[1])?.name ?? 'الكنيسة')
+  if (q[0] === 'svc') return (q[2] === 'logo' ? 'شعار ' : 'صورة ') + (d.services?.find((c) => c.id === q[1])?.name ?? 'الخدمة')
   if (q[0] === 'church') return (q[1] === 'logo' ? 'شعار' : 'غلاف') + ' الكنيسة'
   if (q[0] === 'family') return (q[2] === 'logo' ? 'شعار' : 'غلاف') + ' ' + (d.org.families.find((f) => f.id === q[1])?.name ?? 'الخدمة')
   if (q[0] === 'class') return 'صورة فصل ' + (d.classes.find((c) => c.id === q[1])?.name ?? '')
@@ -417,6 +455,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   setPerms(s.perms); setCustom(s.config.customResp); setOverrides(s.role === 'member' ? [] : s.staff.find((x) => x.id === s.userId)?.overrides, R.localISO(new Date())); setExtra([...(s.staff.find((x) => x.id === s.userId)?.resp ?? []), ...(s.role === 'member' ? [] : O.derivedResp(s, s.userId))]); setFeatures(s.config.features); R.applyConfig(s.config)
   setCanImpl((role, p) => { const x = ref.current; return role === x.role ? may(x, x.userId, p) : ((x.perms[role] ?? []) as string[]).includes(p) })
+  setRouteFeatureImpl((id) => { const k = ROUTE_FEATURES[id]; if (!k) return true; const x = ref.current; return featureInScope(x, x.userId, k) })
   useEffect(() => {
     // payment deadline housekeeping: reminders N days before (admin setting) and auto-cancel after the deadline
     const st = ref.current; const now = R.localISO(new Date()); const soon = R.addDays(now, st.config.reminderDays)
@@ -520,7 +559,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return { tokens, bonus, key, already: !!already }
     }
 
-    return {
+    return withFeatures(cur, {
       ...compActions(cur, mut),
       ...excActions(cur, mut),
       ...orgActions({ cur, mut, today, genPw, genUser, addTx, notify, audit }),
@@ -531,12 +570,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...ops2Actions({ cur, mut, today, addTx, genUser, genPw, notify, audit }),
       ...roleActions({ cur, mut, today, addTx, notify, audit }),
       ...accountActions({ cur, mut, today, addTx, genUser, notify, audit }),
+      ...superActions({ cur, mut, today, genPw, genUser, addTx, notify, audit }),
       s, today: today(), me: userOf(s, s.userId),
       can: (p) => can(s.role, p),
       setRole: (r) => { const d = structuredClone(cur()); d.role = r; d.userId = DEMO[r]; ref.current = d; setS(d) },
       switchUser: (id) => { const d = structuredClone(cur()); const m = d.members.find((x) => x.id === id); const f = d.staff.find((x) => x.id === id); if (!m && !f) return; d.role = m ? 'member' : (f!.role as Role); d.userId = id; d.pendingCreds = null; ref.current = d; setS(d) },
       setPrefs: (p) => { const d = structuredClone(cur()); d.prefs = { ...d.prefs, ...p }; ref.current = d; setS(d) },
-      reset: () => { const keep = cur().prefs; const d = createSeed(); d.prefs = { ...keep }; try { localStorage.removeItem(KEY) } catch { /* */ } ref.current = d; setS(d) },
+      reset: () => { const keep = cur().prefs; const d = applyOrg15(createSeed()); d.prefs = { ...keep }; try { localStorage.removeItem(KEY) } catch { /* */ } ref.current = d; setS(d) },
       markRead: (id) => { mut((d) => { d.notices.forEach((x) => { if (x.to === d.userId && (!id || x.id === id)) x.read = true }); return { ok: true, msg: '' } }) },
 
       scan: (sessionId, code, opts) => {
@@ -824,6 +864,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const acc = m ?? f
         if (!acc || acc.password !== password) return { ok: false, msg: 'اسم المستخدم أو كلمة السر غلط' }
         if (!acc.active || acc.suspended) return { ok: false, msg: 'الحساب ده متوقف — موقوف من المسؤول. كلّم المسؤول عن حسابك.', data: { suspended: true } }
+        { const chId = m ? R.churchOfMember(st, m.id) : f!.role === 'super' ? undefined : R.churchOfStaff(st, f!.id); const ch = (st.churches ?? []).find((c) => c.id === chId); if (ch && ch.status !== 'active') return { ok: false, msg: `الكنيسة (${ch.name}) ${ch.status === 'suspended' ? 'موقوفة مؤقتًا' : 'مؤرشفة'} — كلّم مدير النظام.`, data: { suspended: true } } }
         const role: Role = m ? 'member' : (f!.role as Role)
         return mut((d) => { d.role = role; d.userId = acc.id; d.prefs.loggedIn = true; d.pendingCreds = null; const a2 = d.members.find((x) => x.id === acc.id) ?? d.staff.find((x) => x.id === acc.id); if (a2) a2.lastLoginAt = R.localISO(new Date()); for (const dv of d.devices) if (dv.userId === acc.id && dv.current) dv.loggedOut = false; return { ok: true, msg: 'أهلًا ' + acc.name.replace(/^أ\.\s*/, '').split(' ')[0], data: { role, mustChange: acc.mustChange } } })
       },
@@ -851,16 +892,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       createStaff: (p) => {
         const den = deny('users.manage'); if (den) return den
         if (p.name.trim().split(/\s+/).length < 2) return { ok: false, msg: 'اكتب الاسم بالكامل' }
+        if (p.role === 'super') return { ok: false, msg: 'حسابات مدير النظام من شاشة الأمان بس' }
         if (p.role === 'servant' && !p.classId) return { ok: false, msg: 'اختار الفصل' }
+        if (p.familyId && !R.generalOverFamily(cur(), cur().userId, p.familyId)) return { ok: false, msg: 'الأسرة دي مش ضمن كنيستك' }
         { const sc = R.scopeOf(cur(), cur().userId); if (p.role === 'servant' && !sc.classes.includes(p.classId!)) return { ok: false, msg: 'الفصل ده مش ضمن أسرتك' }; if (p.role !== 'servant' && !sc.general) return { ok: false, msg: 'أمين عام الخدمة بس اللي بيضيف أمناء وخدام تقييم' } }
         if (p.username) { const e = usernameError(cur(), p.username); if (e) return { ok: false, msg: e } }
         return mut((d) => {
           const id = nid('s'); const username = p.username?.trim().toLowerCase() || genUser(d); const password = genPw()
-          d.staff.push({ id, name: p.name.trim(), role: p.role, classId: p.role === 'servant' ? p.classId : undefined, hue: Math.floor(Math.random() * 360), username, password, mustChange: true, active: true, phone: p.phone, finance: p.role === 'servant' || p.role === 'admin' ? !!p.finance : undefined, assignments: p.role === 'servant' ? [{ id: nid('as'), classId: p.classId!, kind: 'primary', from: today().slice(0, 10) }] : undefined, familyId: p.role === 'admin' ? p.familyId : undefined })
+          d.staff.push({ churchId: p.role === 'servant' ? R.churchOfClass(d, p.classId) : p.familyId ? R.churchOfFamily(d, p.familyId) : R.churchOfStaff(d, d.userId), id, name: p.name.trim(), role: p.role, classId: p.role === 'servant' ? p.classId : undefined, hue: Math.floor(Math.random() * 360), username, password, mustChange: true, active: true, phone: p.phone, finance: p.role === 'servant' || p.role === 'admin' ? !!p.finance : undefined, assignments: p.role === 'servant' ? [{ id: nid('as'), classId: p.classId!, kind: 'primary', from: today().slice(0, 10) }] : undefined, familyId: p.role === 'admin' ? p.familyId : undefined })
           if (p.role === 'admin' && p.familyId && d.org.families.some((x) => x.id === p.familyId)) assignAdmin(d, p.familyId, id, 'أمين أسرة جديد')
           if (p.role === 'servant') d.orgHistory.unshift({ id: nid('oh'), personId: id, personKind: 'staff', kind: 'create', toClass: p.classId, toFamily: R.familyOfClass(d, p.classId), effective: today().slice(0, 10), reason: 'خادم جديد', by: d.userId, at: nowISO(), status: 'done' })
           d.pendingCreds = { name: p.name.trim(), username, password, phone: p.phone }
-          audit(d, 'خادم جديد', `${p.name} — ${{ servant: 'خادم الفصل', score: 'خادم التقييم', admin: 'أمين الخدمة' }[p.role]}`)
+          audit(d, 'خادم جديد', `${p.name} — ${{ super: 'مدير النظام', servant: 'خادم الفصل', score: 'خادم التقييم', admin: 'أمين الخدمة' }[p.role]}`)
           return { ok: true, msg: 'الحساب اتعمل', data: id }
         })
       },
@@ -889,7 +932,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (p.role === 'servant' && !(p.classId ?? target.classId)) return { ok: false, msg: 'اختار الفصل' }
         return mut((d) => {
           const f = d.staff.find((x) => x.id === id)!; const was = !!f.finance; Object.assign(f, p); if (f.role !== 'servant') { f.classId = undefined; f.finance = undefined }
-          audit(d, 'تعديل خادم', `${f.name} — ${{ servant: 'خادم الفصل', score: 'خادم التقييم', admin: 'أمين الخدمة' }[f.role]}${p.active === false ? ' — اتوقف' : ''}${p.finance !== undefined && p.finance !== was ? (p.finance ? ' — اتصرّح له باعتماد المدفوعات' : ' — اتشال تصريح اعتماد المدفوعات') : ''}`)
+          audit(d, 'تعديل خادم', `${f.name} — ${{ super: 'مدير النظام', servant: 'خادم الفصل', score: 'خادم التقييم', admin: 'أمين الخدمة' }[f.role]}${p.active === false ? ' — اتوقف' : ''}${p.finance !== undefined && p.finance !== was ? (p.finance ? ' — اتصرّح له باعتماد المدفوعات' : ' — اتشال تصريح اعتماد المدفوعات') : ''}`)
           const lost = (p.finance === false && was) || p.active === false || (p.role && p.role !== 'servant')
           const where = lost ? d.events.filter((e) => Object.values(e.collectors ?? {}).some((c) => c.primary === id || c.backup === id)).length : 0
           return { ok: true, msg: where ? `اتحفظ. الاعتمادات في ${where} أحداث هتروح للاحتياطي أو لأمين الخدمة` : 'اتحفظ' }
@@ -914,7 +957,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       setRolePerm: (role, perm, on) => {
         const den = deny('perms.manage'); if (den) return den
-        if (!R.scopeOf(cur(), cur().userId).general) return { ok: false, msg: 'صلاحيات الأدوار لأمين عام الخدمة بس' }
+        if (!R.globalAdmin(cur(), cur().userId)) return { ok: false, msg: R.scopeOf(cur(), cur().userId).general ? 'قوالب الأدوار مشتركة بين الكنائس — بيعدّلها مدير النظام' : 'صلاحيات الأدوار لأمين عام الخدمة بس' }
         if (!on && LOCKED[role].includes(perm)) return { ok: false, msg: 'الصلاحية دي أساسية للدور ومينفعش تتقفل' }
         return mut((d) => { const list = new Set(d.perms[role]); if (on) list.add(perm); else list.delete(perm); d.perms[role] = [...list]; audit(d, 'تعديل صلاحية', `${perm} — ${role}: ${on ? 'اتفتحت' : 'اتقفلت'}`); return { ok: true, msg: on ? 'الصلاحية اتفتحت' : 'الصلاحية اتقفلت' } })
       },
@@ -927,7 +970,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const old = R.currentImage(st, key)
         return mut((d) => {
           const q = key.split(/[.:]/)
-          if (q[0] === 'church') d.org.church[q[1] as 'logo' | 'cover'] = value
+          if (q[0] === 'chx') { const c = d.churches?.find((x) => x.id === q[1]); if (c) c[q[2] as 'logo' | 'cover'] = value }
+          else if (q[0] === 'svc') { const sv = d.services?.find((x) => x.id === q[1]); if (sv) { sv[q[2] as 'logo' | 'cover'] = value; const f = d.org.families.find((x) => x.serviceId === sv.id && x.implicitSvc && x.name === sv.name); if (f) f[q[2] as 'logo' | 'cover'] = value } }
+          else if (q[0] === 'church') { d.org.church[q[1] as 'logo' | 'cover'] = value; const c1 = d.churches?.find((x) => x.id === 'ch1'); if (c1) c1[q[1] as 'logo' | 'cover'] = value }
           else if (q[0] === 'family') { const f = d.org.families.find((x) => x.id === q[1])!; f[q[2] as 'logo' | 'cover'] = value }
           else if (q[0] === 'class') d.classes.find((c) => c.id === q[1])!.image = value
           else if (q[0] === 'event') d.events.find((e) => e.id === q[1])!.cover = value
@@ -980,6 +1025,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       saveFamily: (p) => {
         const st = cur(); if (!R.scopeOf(st, st.userId).general) return { ok: false, msg: 'إنشاء وتعديل الأسر لأمين عام الخدمة بس' }
+        if (p.id && !R.generalOverFamily(st, st.userId, p.id)) return { ok: false, msg: 'الأسرة دي مش ضمن كنيستك' }
+        if (p.adminId && !R.staffInScope(st, st.userId, p.adminId)) return { ok: false, msg: 'الأمين ده مش ضمن كنيستك' }
         if (p.name.trim().length < 3) return { ok: false, msg: 'اكتب اسم الأسرة' }
         if (st.org.families.some((f) => f.id !== p.id && f.name.trim() === p.name.trim())) return { ok: false, msg: 'فيه أسرة بنفس الاسم' }
         if (p.adminId) { const a = st.staff.find((x) => x.id === p.adminId); if (!a || a.role !== 'admin' || a.general) return { ok: false, msg: 'اختار أمين أسرة صالح' } }
@@ -987,6 +1034,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (p.id) { const f = d.org.families.find((x) => x.id === p.id)!; f.name = p.name.trim(); audit(d, 'تعديل أسرة', f.name); return { ok: true, msg: 'اتحفظ', data: f.id } }
           const id = 'f' + Date.now().toString(36)
           const fam: Family = { id, name: p.name.trim(), logo: `gen:family-logo:${id}`, cover: `gen:family-cover:${id}`, adminIds: [] }
+          // 0.15: a family created here works as a service without families inside the creator's church
+          const chId = R.churchOfStaff(d, d.userId) ?? R.DEFAULT_CHURCH; const svId = 'sv-' + id
+          ;(d.services ?? (d.services = [])).push({ id: svId, churchId: chId, name: fam.name.replace(/^أسرة\s*/, 'خدمة '), logo: fam.logo, cover: fam.cover, adminIds: [], structure: 'direct', status: 'active', createdAt: today().slice(0, 10), by: d.userId })
+          fam.serviceId = svId; fam.implicitSvc = true
           d.org.families.push(fam)
           if (p.adminId) assignAdmin(d, id, p.adminId, 'أمين الأسرة الجديدة')
           audit(d, 'أسرة جديدة', fam.name)
@@ -995,6 +1046,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       archiveFamily: (id, archive) => {
         const st = cur(); if (!R.scopeOf(st, st.userId).general) return { ok: false, msg: 'أرشفة الأسر لأمين عام الخدمة بس' }
+        if (!R.generalOverFamily(st, st.userId, id)) return { ok: false, msg: 'الأسرة دي مش ضمن كنيستك' }
         const cls = st.classes.filter((c) => c.familyId === id && !c.archived)
         const act = st.members.filter((m) => m.active && cls.some((c) => c.id === m.classId)).length
         if (archive && act) return { ok: false, msg: `انقل الـ${act} مخدوم الأول. الأرشفة الآمنة بتمنع أي حساب نشط يتساب من غير فصل` }
@@ -1015,6 +1067,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       setFamilyAdmin: (familyId, staffId, reason) => {
         const st = cur(); if (!R.scopeOf(st, st.userId).general) return { ok: false, msg: 'تغيير أمين الأسرة لأمين عام الخدمة بس' }
+        if (!R.generalOverFamily(st, st.userId, familyId) || !R.staffInScope(st, st.userId, staffId)) return { ok: false, msg: 'الأسرة أو الأمين مش ضمن كنيستك' }
         const a = st.staff.find((x) => x.id === staffId); if (!a || a.role !== 'admin' || a.general || !a.active) return { ok: false, msg: 'اختار أمين أسرة نشط' }
         if (reason.trim().length < 3) return { ok: false, msg: 'اكتب السبب' }
         return mut((d) => { const prev = assignAdmin(d, familyId, staffId, reason); audit(d, 'تغيير أمين الأسرة', `${R.familyName(d, familyId)}: ${prev.map((x) => name(d, x)).join('، ') || '—'} ← ${name(d, staffId)}`); return { ok: true, msg: `${name(d, staffId)} بقى أمين ${R.familyName(d, familyId)}` } })
@@ -1154,7 +1207,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       updateConfig: (patch, what) => {
         const den = deny('rules.configure'); if (den) return den
-        if (!R.scopeOf(cur(), cur().userId).general) return { ok: false, msg: 'الإعدادات العامة لأمين عام الخدمة. إعدادات أسرتك من «إعدادات الأسرة»' }
+        if (!R.globalAdmin(cur(), cur().userId)) return { ok: false, msg: R.scopeOf(cur(), cur().userId).general ? 'الإعدادات دي مشتركة بين الكنائس — بيعدّلها مدير النظام' : 'الإعدادات العامة لأمين عام الخدمة. إعدادات أسرتك من «إعدادات الأسرة»' }
         return mut((d) => { d.config = { ...d.config, ...patch }; audit(d, 'تعديل إعداد', what); return { ok: true, msg: 'اتحفظ' } })
       },
       saveEvent: (e) => {
@@ -1225,7 +1278,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           return { ok: true, msg: `${name(d, b.memberId)} اتأكد من الانتظار` }
         })
       },
-    }
+    })
   }, [s])
 
   ;(globalThis as unknown as { __tokenStore: Store }).__tokenStore = store // test hook: lets tests call the real actions directly (negative tests)

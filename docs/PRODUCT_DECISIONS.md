@@ -157,6 +157,21 @@ All of these are implemented and configurable. **None is approved.**
 | Exempt member pays cash by default, optional tokens where approved | D6 |
 | Account deletion never forfeits the balance automatically | D30 |
 
+## Added in 0.15.0 — need a Product Owner decision
+
+The prototype implements each item on the default shown; none of them is a final approval.
+
+| ID | Decision | Prototype default | Alternatives | Tests |
+|---|---|---|---|---|
+| D67 | Super Admin access to sensitive data | No pastoral, personal-address, attendance, booking or financial read access by role; another Super Admin can open read access until the end of the day with a reason, audited and revocable | permanent full access; no access at all | accept_v15 SA25 |
+| D68 | Mapping of the existing families to the new Church → Service → (Families) → Classes model | Each existing family becomes a service without families with the same classes and admins; no user changes scope | merge the current families under one service with families | SA21, SB8 |
+| D69 | Settings shared by all churches (role templates, operational settings, security policy, token values) | One shared set; edited only by the Super Admin once more than one church exists; each church can switch features off | separate settings per church | SA12 |
+| D70 | Competition official per service | A new competition-official account is the «خادم التقييم والمسابقات» role for its church; for one service, the responsibility is given to a servant of that service | a dedicated service-scoped competition role | SA16 |
+| D71 | Effect of suspending a church | Its accounts cannot sign in until reactivation; nothing is deleted | suspend without blocking sign-in | SB6 |
+| D72 | Transfers between churches | Not allowed (data isolation) | transfer with approval of both churches | SB7 |
+
+**Conflicts recorded:** the 0.14.1 design freeze and its «no new product modules» gate are superseded by the Product Owner's 0.15.0 request; rule BR-O1 «one church per deployment» is replaced by multi-church with isolation (single-church behaviour unchanged).
+
 ## Unresolved (needs a Product Owner decision)
 
 - **U1**: Settlement policy for the balance of a closed account (keep, cash refund, donate, other). The prototype keeps it recorded.

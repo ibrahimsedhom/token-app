@@ -1,5 +1,6 @@
 import type React from 'react'
 import { useEffect, useRef, useState, createContext, useContext, type ReactNode } from 'react'
+import { Network, UserCog, ToggleRight, Settings2 } from 'lucide-react'
 import { RefreshCw, House, Wallet, QrCode, CalendarDays, User, Users, ScanLine, HeartHandshake, Ellipsis, Sparkles, History, Landmark, Bell, FlaskConical, ChevronRight, Moon, Sun, Smartphone, RotateCcw, LogIn, BookOpen, ListChecks, ArrowLeft, KeyRound, Copy, MessageCircle, Eye, EyeOff, X, ShieldCheck } from 'lucide-react'
 import { useStore } from './store'
 import { useUI, Denied, Offline, Seg, Avatar, Badge, Warn } from './ui'
@@ -11,6 +12,7 @@ import { useMedia } from './media'
 import { approvalItems, fillTemplate } from './engine/rules'
 import type { Role } from './types'
 import { MemberScreens } from './screens/member'
+import { SuperScreens } from './screens/super'
 import { ServantScreens } from './screens/servant'
 import { ScoreScreens } from './screens/score'
 import { AdminScreens } from './screens/admin'
@@ -34,7 +36,7 @@ import { MemberCompScreens } from './screens/compm'
 import { sound } from './sound'
 import { FullPageLoader, PageBar, Spinner, wait } from './loading'
 
-const SCREENS: Record<string, (p: { param?: string }) => ReactNode> = { ...MemberScreens, ...ServantScreens, ...ScoreScreens, ...AdminScreens, ...SharedScreens, ...ManageScreens, ...DemoScreens, ...SystemScreens, ...CompScreens, ...MemberCompScreens, ...ExcScreens, ...OrgScreens2, ...PaScreens, ...LiveScreens, ...PlanScreens, ...OpsScreens, ...Ops2Screens, ...RolesScreens, ...AccountScreens , ...SmartScreens }
+const SCREENS: Record<string, (p: { param?: string }) => ReactNode> = { ...MemberScreens, ...ServantScreens, ...ScoreScreens, ...AdminScreens, ...SharedScreens, ...ManageScreens, ...DemoScreens, ...SystemScreens, ...CompScreens, ...MemberCompScreens, ...ExcScreens, ...OrgScreens2, ...PaScreens, ...LiveScreens, ...PlanScreens, ...OpsScreens, ...Ops2Screens, ...RolesScreens, ...AccountScreens , ...SmartScreens, ...SuperScreens }
 
 /* ---------- navigation ---------- */
 interface Nav { route: string; param?: string; go: (route: string, param?: string) => void; back: () => void }
@@ -52,6 +54,9 @@ export function NavProvider({ children }: { children: ReactNode }) {
 const parseHash = (): { route: string; param?: string } => { const h = decodeURIComponent(location.hash.slice(1)); const [r, p] = h.split('--'); return { route: r || '', param: p || undefined } }
 
 const NAVS: Record<Role, { id: string; label: string; icon: ReactNode; center?: boolean }[]> = {
+  super: [
+    { id: 'z-home', label: 'لوحة التحكم', icon: <House size={21} /> }, { id: 'z-org', label: 'الهيكل', icon: <Network size={21} /> },
+    { id: 'z-people', label: 'المسؤولين', icon: <UserCog size={26} />, center: true }, { id: 'z-features', label: 'المميزات', icon: <ToggleRight size={21} /> }, { id: 'z-more', label: 'النظام', icon: <Settings2 size={21} /> }],
   member: [
     { id: 'm-home', label: 'الرئيسية', icon: <House size={21} /> }, { id: 'm-wallet', label: 'المحفظة', icon: <Wallet size={21} /> },
     { id: 'm-qr', label: 'QR', icon: <QrCode size={26} />, center: true }, { id: 'm-events', label: 'الأنشطة', icon: <CalendarDays size={21} /> }, { id: 'm-profile', label: 'حسابي', icon: <User size={21} /> }],
@@ -118,7 +123,7 @@ export default function App() {
   const Screen = SCREENS[route]
   const body = !routeById(route) || !Screen ? <Denied onHome={() => go(HOME[s.role])} /> : allowed ? <Screen param={nav.param} /> : <Denied onHome={() => go(HOME[s.role])} />
   const tabOf = routeById(route)?.tab ?? route
-  const wide = s.role === 'admin' && width >= 960
+  const wide = (s.role === 'admin' || s.role === 'super') && width >= 960
   const unread = s.notices.filter((x) => x.to === s.userId && !x.read).length
   const pendingApprovals = s.role === 'servant' || s.role === 'admin' ? new Set(approvalItems(s, s.userId).map((x) => x.booking.id)).size : 0
   const badgeTab = s.role === 'servant' ? 's-more' : 'a-events'
@@ -126,10 +131,10 @@ export default function App() {
   if (wide) return (
     <>
       <div className="wide">
-        <aside className="side" aria-label="أقسام أمين الخدمة">
-          <div className="brand"><LogoMark size={40} /><div><b style={{ fontSize: 18 }}>توكن</b><div className="tiny" style={{ color: '#E9D3DC' }}>أمين الخدمة</div></div></div>
-          {NAVS.admin.map((n) => <button key={n.id} aria-current={tabOf === n.id ? 'page' : undefined} onClick={() => go(n.id)}>{n.icon}{n.label}{n.id === badgeTab && pendingApprovals ? <Badge tone="gold">{pendingApprovals}</Badge> : null}</button>)}
-          <button onClick={() => go('a-approvals')} aria-current={route === 'a-approvals' ? 'page' : undefined}><ShieldCheck size={21} />الاعتمادات {pendingApprovals ? <Badge tone="gold">{pendingApprovals}</Badge> : null}</button>
+        <aside className="side" aria-label={s.role === 'super' ? 'أقسام مدير النظام' : 'أقسام أمين الخدمة'}>
+          <div className="brand"><LogoMark size={40} /><div><b style={{ fontSize: 18 }}>توكن</b><div className="tiny" style={{ color: '#E9D3DC' }}>{s.role === 'super' ? 'مدير النظام' : 'أمين الخدمة'}</div></div></div>
+          {NAVS[s.role].filter((n) => canOpen(s.role, n.id)).map((n) => <button key={n.id} aria-current={tabOf === n.id ? 'page' : undefined} onClick={() => go(n.id)}>{n.icon}{n.label}{n.id === badgeTab && pendingApprovals ? <Badge tone="gold">{pendingApprovals}</Badge> : null}</button>)}
+          {s.role === 'admin' && <button onClick={() => go('a-approvals')} aria-current={route === 'a-approvals' ? 'page' : undefined}><ShieldCheck size={21} />الاعتمادات {pendingApprovals ? <Badge tone="gold">{pendingApprovals}</Badge> : null}</button>}
           <button onClick={() => go('x-notices')} aria-current={route === 'x-notices' ? 'page' : undefined}><Bell size={21} />الإشعارات {unread ? <Badge tone="gold">{unread}</Badge> : null}</button>
           <div style={{ marginTop: 'auto' }} className="stack"><OrgChip light /><div className="row tiny" style={{ gap: 8, color: '#E9D3DC' }}><Avatar name={st.me.name} hue={st.me.hue} src={st.me.photo} size={28} />{st.me.name}</div></div>
         </aside>
@@ -140,7 +145,7 @@ export default function App() {
     </>
   )
 
-  const items = NAVS[s.role]
+  const items = NAVS[s.role].filter((n) => canOpen(s.role, n.id))
   return (
     <>
       <div className="stage">
@@ -347,7 +352,7 @@ function Login() {
     ui.toast(r.msg, 'ok', { sound: false }); nav.go(HOME[d.role])
   }
   if (busy === 'بنجهّز بيانات خدمتك') return <div className="stage"><div className="phone" style={{ position: 'relative' }}><FullPageLoader label="بنجهّز بيانات خدمتك" sub="الأسرة والفصول والصلاحيات" /></div></div>
-  const groups: [string, string[]][] = [['الإدارة', ['general', 'primary', 'admin', 'secondary']], ['الخدام', ['mariam', 'bola', 'michael', 'marian', 'peter']], ['المخدومين', ['marina']]]
+  const groups: [string, string[]][] = [['الإدارة', ['superadmin', 'general', 'primary', 'admin', 'secondary']], ['الخدام', ['mariam', 'bola', 'michael', 'marian', 'peter']], ['المخدومين', ['marina']]]
   return (
     <div className="stage"><div className="phone"><div className="onb" style={{ gap: 18 }}>
       <InstallBanner />

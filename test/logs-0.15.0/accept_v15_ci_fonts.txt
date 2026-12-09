@@ -1,0 +1,37 @@
+PASS SA1 [UI] superadmin/1234 signs in to its own dashboard (counts, quick actions, alerts, recent operations, system status); separate from the General Admin account
+PASS SB1 [UI] the dashboard shows every requested indicator
+PASS SA2 [UI] a new church is created from the churches screen, audited with its values; a duplicate name in the same area is refused (فيه كنيسة بنفس الاسم في نفس المنطقة)
+PASS SA3a [UI] the 10-step wizard saves a draft that survives a reload and resumes at the saved step
+PASS SB2 [MUT] activation is validated first: a taken username blocks it and nothing is created (الخادم مارتينا فادي: اسم المستخدم «bola» مستخدم قبل كده)
+PASS SA3 [UI] activating the wizard creates the service, its family, classes, the service/family/class admins and a servant in one step, with the chosen features
+PASS SA4 [UI] a service admin account is created and assigned; the password is never shown and no message is sent automatically
+PASS SA5 [UI] an existing user is assigned as service admin without a duplicate account; a before/after access preview is shown and the change is audited
+PASS SA10 [MUT] changing the service admin replaces the previous one and records before/after
+PASS SA6 [UI] a family is created inside a service with its family admin
+PASS SA7 [UI] a class is created in the family and a class admin is assigned (and assigned to the class)
+PASS SA8 [MUT] a servant is assigned (primary, then an additional independent class)
+PASS SA9 [UI] a servant moves from one service to another; history is kept and no attendance, ledger or competition record changes
+PASS SA11 [MUT] access outside the scope is refused: the new church's General Admin cannot read or change the first church, and vice versa (الأسرة دي مش ضمن كنيستك / الخادم ده برا نطاقك)
+PASS SA24 [UI] no data leaks between churches: lists, accounts and members show only the own church
+PASS SB3 [UI] the new church's accounts see their own church identity
+PASS SB4 [UI] the first church's General Admin no longer sees the new church's accounts or the Super Admin
+PASS SA12 [MUT] privilege escalation is refused: self-assignment, self-granted sensitive access, own overrides, another church's staff, shared role templates, creating a Super Admin (حساب مدير النظام ما بياخدش تكليفات تشغيل / مينفعش تعدّل صلاحياتك بنفسك — اطلب من أمين عام الخدمة / قوالب الأدوار مشتركة بين الكنائس — بيعدّلها مدير النظام)
+PASS SA13 [UI] the last active Super Admin cannot be suspended (a second one can), and the last General Admin of a church cannot be removed (ده آخر حساب مدير نظام نشط — مينفعش يتوقف أو يتعطل)
+PASS SA25 [MUT] the Super Admin has no pastoral, personal or financial access by role; another Super Admin can open read access until the end of the day, audited, and revoke it
+PASS SA14 [UI] TOKEN Live is switched on for one service from competition governance (inherited by its classes) [True, 'service']
+PASS SA15 [MUT] TOKEN Live is switched off for another service: creating is refused and members cannot open it; turning it back on restores the same competitions (ميزة «TOKEN Live» متوقفة في النطاق ده — كلّم مدير النظام)
+PASS SA16 [MUT] competition officials are assigned (full official, or preparation only)
+PASS SA17 [MUT] publishing or cancelling a competition without the publish permission is refused (العملية دي مش ضمن صلاحياتك / العملية دي مش ضمن صلاحياتك)
+PASS SA18 [LOGIC] existing competitions, questions and attempts are unchanged by the structure work (12/4/23)
+PASS SA19 [LOGIC] token balances, ledger transactions, attendance and bookings are unchanged
+PASS SA20 [UI] the audit log shows who, when, what, the entity, before/after values, the reason and the scope, with filters
+PASS SB5 [LOGIC] features inherit church → service → family → class, and a lower level can override
+PASS SB6 [MUT] a church with active services cannot be archived; a suspended church blocks its accounts' sign-in until reactivated (أوقف أو أرشف خدمات الكنيسة الأول — الأرشفة ما بتمسحش أي سجل)
+PASS SB7 [MUT] no entity with active members is archived; members cannot be moved across churches (انقل الـ1 مخدوم الأول — الأرشفة ما بتسيبش حساب نشط من غير فصل)
+PASS SA21 [LOGIC] saved 0.14.1 data migrates safely: one church, each family becomes a service without families, every account keeps its church, the Super Admin is added once
+PASS SB8 [LOGIC] the migration keeps balances, transactions, competitions, attendance, consents and every existing user's effective permissions exactly
+PASS SA22 [UI] every Super Admin screen fits 320, 390 and 768 px without horizontal overflow []
+PASS SB9 [UI] the Super Admin has its own navigation on the phone and a sidebar on wide screens ['لوحة التحكم', 'الهيكل', 'المسؤولين', 'المميزات', 'النظام']
+PASS SB10 [UI] the interactive organization tree expands church → service → classes and opens any node
+PASS X1 no page errors: 
+36 passed, 0 failed []

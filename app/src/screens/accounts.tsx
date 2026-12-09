@@ -35,7 +35,7 @@ function acctStatus(s: State, id: string) {
 function inScopeAccounts(s: State) {
   const sc = R.scopeOf(s, s.userId)
   const ms = s.members.filter((m) => sc.all || sc.classes.includes(m.classId))
-  const ss = s.staff.filter((x) => x.id !== s.userId && (sc.general || (R.staffInScope(s, s.userId, x.id) && x.role !== 'admin')))
+  const ss = s.staff.filter((x) => x.id !== s.userId && (x.role !== 'super' || sc.super) && ((sc.general && R.generalOver(s, s.userId, x.id)) || (R.staffInScope(s, s.userId, x.id) && x.role !== 'admin')))
   return [...ss.map((a) => ({ id: a.id, name: a.name, username: a.username, kind: 'staff' as const, role: ROLE_LABEL[a.role] + (a.general ? ' (عام)' : ''), hue: a.hue, photo: a.photo })), ...ms.map((a) => ({ id: a.id, name: a.name, username: a.username, kind: 'member' as const, role: 'مخدوم — ' + (s.classes.find((c) => c.id === a.classId)?.name ?? ''), hue: a.hue, photo: a.photo }))]
 }
 

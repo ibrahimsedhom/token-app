@@ -35,6 +35,7 @@ export function assignBlock(st: State, actorId: string, targetId: string, roleId
   // scope identifiers are validated for every actor, General Admin included (§201): unknown or contradictory ids are refused
   if (sc.classId || sc.familyId) { const ck = checkCtx(st, sc); if (ck.error) return ck.error }
   const asc = R.scopeOf(st, actorId)
+  if (asc.general && !R.generalOver(st, actorId, targetId)) return `${t.name}: تبع كنيسة تانية`
   if (!asc.general) {
     if (!R.staffInScope(st, actorId, targetId) || t.role === 'admin') return `${t.name}: برا نطاقك`
     if (!sc.familyId && !sc.classId) return 'اختار أسرة أو فصل للدور'
@@ -116,7 +117,7 @@ export function roleActions({ cur, mut, notify, audit }: H) {
     },
     unassignRole: (staffId: string, roleId: string, sc: Scope, reason: string): Result => {
       const st = cur(); const b = st.staff.find((x) => x.id === staffId)
-      if (!b || !may(st, st.userId, 'perms.manage') || staffId === st.userId || (!R.scopeOf(st, st.userId).general && !R.staffInScope(st, st.userId, staffId))) return { ok: false, msg: 'مش من صلاحياتك' }
+      if (!b || !may(st, st.userId, 'perms.manage') || staffId === st.userId || (!R.scopeOf(st, st.userId).general && !R.staffInScope(st, st.userId, staffId)) || (R.scopeOf(st, st.userId).general && !R.generalOver(st, st.userId, staffId))) return { ok: false, msg: 'مش من صلاحياتك' }
       return mut((d) => { const u = d.staff.find((x) => x.id === staffId)!; u.roleAssignments = (u.roleAssignments ?? []).filter((a) => !(a.roleId === roleId && (a.familyId ?? '') === (sc.familyId ?? '') && (a.classId ?? '') === (sc.classId ?? ''))); audit(d, 'شيل دور', `${sname(d, staffId)} — ${d.config.customRoles?.find((r) => r.id === roleId)?.label} (${scopeLabel(d, sc)}) — ${reason || '—'}`); return { ok: true, msg: 'الدور اتشال' } })
     },
     /** apply the same three-state choice to several accounts and permissions; all-or-nothing */

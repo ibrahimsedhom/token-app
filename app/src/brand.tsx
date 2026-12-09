@@ -12,7 +12,10 @@ export function useOrg() {
   const u = s.staff.find((x) => x.id === s.userId)
   const famId = u?.role === 'admin' ? u.familyId : s.classes.find((c) => c.id === (me.classId ?? s.members.find((m) => m.id === s.userId)?.classId))?.familyId
   const fam = s.org.families.find((f) => f.id === famId)
-  return { church: s.org.church, fam, general: !!u?.general }
+  const chId = u?.role === 'super' ? undefined : u ? R.churchOfStaff(s, u.id) : R.churchOfMember(s, s.userId)
+  const c = (s.churches ?? []).find((x) => x.id === chId && x.id !== R.DEFAULT_CHURCH)
+  const church = c ? { name: c.name, place: c.place, logo: c.logo, cover: c.cover, loc: c.loc } : s.org.church
+  return { church, fam, general: !!u?.general }
 }
 
 let famCount = 0

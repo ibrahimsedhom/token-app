@@ -72,6 +72,19 @@ Financial and historical records are **never hard-deleted**. Corrections are new
 | Release of kind «backend configuration» | ✓ | ✓ | ✓ | — | — | status | rolled back | — | Never deleted | `releases.manage` | version x.y.z | ✓ |
 | Organisational import run (servants, families, classes, assignments) | ✓ | last run | ✓ | — | — | rows corrected before import | — | — | Import history kept | `data.import` + `users.manage` / `org.manage`; families: General Admin | store re-validates scope, families, classes, phones, dates, cross-family | ✓ |
 
+## Added in 0.15.0 (Super Admin)
+
+| Entity | Create | List | View | Search | Filter | Edit | Archive | Restore | Delete policy | Permission(s) | Dependency validation | Audit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Church | ✓ `z-churches` | ✓ | ✓ `z-church` | ✓ | status | ✓ | ✓ (no active services) | ✓ activate | never deleted | `org.church.manage` | unique name+area, phone/e-mail format, one active church kept | before/after/reason |
+| Service | ✓ form + wizard | ✓ `z-services` | ✓ `z-service` | — | church, status, incomplete | ✓ | ✓ (no active members) | ✓ | draft can be discarded; active never deleted | `org.church.manage` | unique per church, active church, structure fixed once active | ✓ |
+| Family (in a service) | ✓ `z-families` | ✓ | ✓ | — | service | ✓ | ✓ (no active members) | ✓ | never deleted | `org.church.manage` | service with families only, unique name | ✓ |
+| Class | ✓ `z-classes` | ✓ | ✓ `z-class` | ✓ | service | ✓ | ✓ (no active members; assignments end) | ✓ | never deleted | `org.church.manage` | unique in family | ✓ |
+| Administrator account | ✓ `z-admin-new` | ✓ `z-people` | ✓ | ✓ | — | via `k-accounts` | suspend via `k-accounts` | ✓ | never deleted | `accounts.create` | unique username, phone/e-mail, duplicate person warning | ✓ |
+| Responsibility / assignment | ✓ `z-assign` | ✓ (multi, history) | ✓ preview | — | — | change admin, transfer, temporary, substitute | end | — | history kept | `transfer.manage` | same church, role fits, no self-assignment, last General Admin kept | before/after scope and permission count |
+| Feature switch | ✓ `z-features`, `z-comp` | ✓ | ✓ source shown | — | level | on / off / inherit | — | — | data never deleted | `features.manage` | dependencies (QR needs attendance, wallet needs tokens, Teams needs Live) | ✓ |
+| Super Admin / sensitive access | ✓ `z-security` | ✓ | ✓ | — | — | — | suspend (not the last) | ✓ | never deleted | `users.manage` | two-person rule for sensitive access | ✓ |
+
 ## Remaining partial items
 
 None in the CRUD audit. Production-only aspects (server storage, real files) are listed in `PRODUCTION_BACKLOG.md`.

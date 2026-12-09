@@ -389,7 +389,8 @@ export function canEditImage(st: State, userId: string, key: string): { ok: bool
   const u = st.staff.find((x) => x.id === userId && x.active); const me = st.members.find((x) => x.id === userId && x.active)
   const no = (why: string) => ({ ok: false, why }); const yes = { ok: true, why: '' }
   const [kind, id] = key.split(/[.:]/)
-  if (kind === 'church') return u?.role === 'admin' && u.general && can('admin', 'branding.manage') ? yes : no('هوية الكنيسة بيديرها الأمين العام بس')
+  if (kind === 'chx' || kind === 'svc') return u?.role === 'super' && u.active && !u.suspended ? yes : no('صور الكنائس والخدمات الجديدة بيديرها مدير النظام')
+  if (kind === 'church') return (u?.role === 'super' && u.active) || (u?.role === 'admin' && u.general && churchOfStaff(st, u.id) === DEFAULT_CHURCH && can('admin', 'branding.manage')) ? yes : no('هوية الكنيسة بيديرها الأمين العام بس')
   if (kind === 'family') return u?.role === 'admin' && can('admin', 'branding.manage') && (u.general || !u.familyId || u.familyId === id) ? yes : no('هوية الخدمة بيديرها أمين الخدمة أو الأمين العام')
   if (kind === 'class') return u?.role === 'admin' && can('admin', 'branding.manage') ? yes : no('صور الفصول بيديرها أمين الخدمة')
   if (kind === 'event') return u && can(u.role, 'events.manage') ? yes : no('صور الأحداث بيديرها أمين الخدمة')
@@ -412,6 +413,8 @@ export function canEditImage(st: State, userId: string, key: string): { ok: bool
 }
 export function defaultImage(st: State, key: string): string | undefined {
   const p = key.split(/[.:]/)
+  if (p[0] === 'chx') return `gen:church-${p[2]}:${p[1]}`
+  if (p[0] === 'svc') return `gen:family-${p[2]}:${p[1]}`
   if (key === 'church.logo') return 'gen:church-logo:1'
   if (key === 'church.cover') return 'gen:church-cover:1'
   if (p[0] === 'family') return `gen:family-${p[2]}:${p[1]}`
@@ -422,6 +425,8 @@ export function defaultImage(st: State, key: string): string | undefined {
 }
 export function currentImage(st: State, key: string): string | undefined {
   const p = key.split(/[.:]/)
+  if (p[0] === 'chx') return (st.churches ?? []).find((c) => c.id === p[1])?.[p[2] as 'logo' | 'cover']
+  if (p[0] === 'svc') return (st.services ?? []).find((c) => c.id === p[1])?.[p[2] as 'logo' | 'cover']
   if (p[0] === 'church') return st.org.church[p[1] as 'logo' | 'cover']
   if (p[0] === 'family') return st.org.families.find((f) => f.id === p[1])?.[p[2] as 'logo' | 'cover']
   if (p[0] === 'class') return st.classes.find((c) => c.id === p[1])?.image
@@ -443,19 +448,53 @@ export function activeAssignments(st: State, staffId: string) {
   return (f?.assignments ?? []).filter((a) => a.from.slice(0, 10) <= t && (!a.to || a.to.slice(0, 10) >= t) && !st.classes.find((c) => c.id === a.classId)?.archived)
 }
 export const staffClasses = (st: State, staffId: string) => [...new Set(activeAssignments(st, staffId).map((a) => a.classId))]
-export interface Scope { all: boolean; families: string[]; classes: string[]; general: boolean }
+export interface Scope { all: boolean; families: string[]; classes: string[]; general: boolean; /** 0.15 Super Admin (system-wide structure) */ super?: boolean; /** 0.15 churches inside the scope */ churches?: string[] }
+/* ---------- 0.15 multi-church helpers (isolation) ---------- */
+export const DEFAULT_CHURCH = 'ch1'
+export const serviceOfFamily = (st: State, familyId?: string) => { const f = st.org.families.find((x) => x.id === familyId); return f?.serviceId ? (st.services ?? []).find((s) => s.id === f.serviceId) : undefined }
+export const churchOfFamily = (st: State, familyId?: string) => serviceOfFamily(st, familyId)?.churchId ?? DEFAULT_CHURCH
+export const churchOfClass = (st: State, classId?: string) => churchOfFamily(st, familyOfClass(st, classId))
+export function churchOfStaff(st: State, staffId: string): string | undefined {
+  const u = st.staff.find((x) => x.id === staffId); if (!u) return undefined
+  if (u.role === 'super') return undefined
+  if (u.churchId) return u.churchId
+  const fam = st.org.families.find((f) => f.adminIds.includes(u.id))?.id ?? u.familyId ?? familyOfClass(st, (u.assignments ?? [])[0]?.classId ?? u.classId)
+  return churchOfFamily(st, fam)
+}
+export const churchOfMember = (st: State, memberId: string) => { const m = st.members.find((x) => x.id === memberId); return m ? churchOfClass(st, m.classId) : undefined }
+/** families a service admin (or deputy) runs: every family of the services they lead */
+export function serviceAdminFamilies(st: State, staffId: string) {
+  const svcs = (st.services ?? []).filter((s) => s.status !== 'archived' && s.structure === 'families' && (s.adminIds.includes(staffId) || s.deputyId === staffId)).map((s) => s.id)
+  return st.org.families.filter((f) => !f.archived && f.serviceId && svcs.includes(f.serviceId)).map((f) => f.id)
+}
 export function scopeOf(st: State, userId: string): Scope {
   const u = st.staff.find((x) => x.id === userId)
   const live = st.classes.filter((c) => !c.archived)
-  if (u?.role === 'admin' && u.general) return { all: true, general: true, families: st.org.families.filter((f) => !f.archived).map((f) => f.id), classes: live.map((c) => c.id) }
-  if (u?.role === 'admin') { const fams = st.org.families.filter((f) => f.adminIds.includes(u.id) && !f.archived).map((f) => f.id); return { all: false, general: false, families: fams, classes: live.filter((c) => fams.includes(c.familyId)).map((c) => c.id) } }
-  if (u?.role === 'score') return { all: true, general: false, families: st.org.families.map((f) => f.id), classes: live.map((c) => c.id) }
+  const liveFams = st.org.families.filter((f) => !f.archived)
+  if (u?.role === 'super') return { all: true, general: true, super: true, families: liveFams.map((f) => f.id), classes: live.map((c) => c.id), churches: (st.churches ?? []).map((c) => c.id) }
+  // a General Admin or a competition official is church-wide inside their own church only (0.15 isolation)
+  const church = u ? churchOfStaff(st, u.id) : undefined
+  const ownFams = liveFams.filter((f) => churchOfFamily(st, f.id) === church).map((f) => f.id)
+  if (u?.role === 'admin' && u.general) return { all: ownFams.length === liveFams.length, general: true, families: ownFams, classes: live.filter((c) => ownFams.includes(c.familyId)).map((c) => c.id), churches: church ? [church] : [] }
+  if (u?.role === 'admin') { const fams = [...new Set([...liveFams.filter((f) => f.adminIds.includes(u.id)).map((f) => f.id), ...serviceAdminFamilies(st, u.id)])]; return { all: false, general: false, families: fams, classes: live.filter((c) => fams.includes(c.familyId)).map((c) => c.id), churches: church ? [church] : [] } }
+  if (u?.role === 'score') { const fams = st.org.families.filter((f) => churchOfFamily(st, f.id) === church).map((f) => f.id); return { all: fams.length === st.org.families.length, general: false, families: fams, classes: live.filter((c) => fams.includes(c.familyId)).map((c) => c.id), churches: church ? [church] : [] } }
   if (u?.role === 'servant') { const cls = staffClasses(st, u.id); return { all: false, general: false, families: [...new Set(cls.map((c) => familyOfClass(st, c)!))], classes: cls } }
   const m = st.members.find((x) => x.id === userId)
   return { all: false, general: false, families: m ? [familyOfClass(st, m.classId)!] : [], classes: m ? [m.classId] : [] }
 }
+/** may this General-Admin-level actor act on that person? A General Admin only inside their own church; a Super Admin everywhere */
+export function generalOver(st: State, actorId: string, targetId: string) {
+  const sc = scopeOf(st, actorId); if (!sc.general) return false
+  if (sc.super || sc.all) return true
+  const c = st.staff.some((x) => x.id === targetId) ? churchOfStaff(st, targetId) : churchOfMember(st, targetId)
+  return !!c && (sc.churches ?? []).includes(c)
+}
+/** church-independent settings (role templates, operational settings, security policy): Super Admin, or a General Admin while only one church exists */
+export function globalAdmin(st: State, actorId: string) { const sc = scopeOf(st, actorId); return !!sc.super || (sc.general && sc.all) }
+/** may the actor administer this family as General Admin / Super Admin? */
+export function generalOverFamily(st: State, actorId: string, familyId: string) { const sc = scopeOf(st, actorId); return sc.general && (sc.super || sc.families.includes(familyId) || (sc.churches ?? []).includes(churchOfFamily(st, familyId))) }
 export const memberInScope = (st: State, userId: string, memberId: string) => { const m = st.members.find((x) => x.id === memberId); const sc = scopeOf(st, userId); return !!m && (sc.all || sc.classes.includes(m.classId)) }
-export const staffInScope = (st: State, userId: string, staffId: string) => { const sc = scopeOf(st, userId); if (sc.all) return true; const f = st.staff.find((x) => x.id === staffId); if (!f) return false; if (f.role === 'admin') return f.id === userId || (!!f.familyId && sc.families.includes(f.familyId)); return staffClasses(st, f.id).some((c) => sc.classes.includes(c)) || (f.assignments ?? []).length === 0 }
+export const staffInScope = (st: State, userId: string, staffId: string) => { const sc = scopeOf(st, userId); if (sc.all) return true; if (sc.general) return generalOver(st, userId, staffId); const f = st.staff.find((x) => x.id === staffId); if (!f) return false; if (f.role === 'admin') return f.id === userId || (!!f.familyId && sc.families.includes(f.familyId)); return staffClasses(st, f.id).some((c) => sc.classes.includes(c)) || (f.assignments ?? []).length === 0 }
 export const eventInScope = (st: State, userId: string, e: EventItem) => { const sc = scopeOf(st, userId); return sc.all || !e.familyId || sc.families.includes(e.familyId) }
 export const canManageEvent = (st: State, userId: string, e: Pick<EventItem, 'familyId'>) => { const u = st.staff.find((x) => x.id === userId); if (!u || u.role !== 'admin') return false; if (u.general) return true; return !!e.familyId && e.familyId === u.familyId }
 /** effective setting for a class: global default unless the family overrides it */

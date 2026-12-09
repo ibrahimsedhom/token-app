@@ -50,11 +50,14 @@ export function accountBlock(st: State, actorId: string, accountId: string, perm
   const sc = R.scopeOf(st, actorId)
   if (x.kind === 'member') { const d = authorize(st, actorId, perm, { memberId: x.a.id }); return d.allowed ? null : d.by?.kind === 'scope' ? 'المخدوم ده برا نطاقك' : 'مش من صلاحياتك' }
   // staff accounts
+  // 0.15 isolation: a General Admin acts on accounts of their own church only; Super Admin accounts only from the Super Admin security screen
+  if (x.kind === 'staff' && x.a.role === 'super' && !sc.super) return 'حساب مدير النظام بيديره مدير نظام تاني بس'
+  if (sc.general && !sc.super && !R.generalOver(st, actorId, accountId)) return 'الحساب ده تبع كنيسة تانية'
   // General Admin accounts (§204): never an ordinary servant or family admin; another General Admin, or the designated
   // backup administrator for password/session recovery only. No password is ever shown.
   if (x.kind === 'staff' && x.a.general && /password|invite|suspend|reactivate|sessions/.test(perm)) {
     const backup = secOf(st).backupAdminId
-    if (!(sc.general || (backup === actorId && /password\.reset\.issue|sessions\.revoke/.test(perm)))) return 'حساب أمين عام الخدمة بيسترجعه أمين عام تاني أو المسؤول الاحتياطي المعيّن بس'
+    if (!((sc.general && R.generalOver(st, actorId, accountId)) || (backup === actorId && /password\.reset\.issue|sessions\.revoke/.test(perm)))) return 'حساب أمين عام الخدمة بيسترجعه أمين عام تاني أو المسؤول الاحتياطي المعيّن بس'
     return null
   }
   if (!sc.general && !R.staffInScope(st, actorId, accountId)) return 'الحساب ده برا نطاقك'
@@ -301,7 +304,7 @@ export function accountActions({ cur, mut, genUser, notify, audit }: H) {
       })
     },
     saveSecurity: (p: Partial<ReturnType<typeof secOf>>): Result => {
-      const st = cur(); if (!R.scopeOf(st, st.userId).general) return { ok: false, msg: 'إعدادات الأمان لأمين عام الخدمة' }
+      const st = cur(); if (!R.globalAdmin(st, st.userId)) return { ok: false, msg: 'إعدادات الأمان لأمين عام الخدمة (أو مدير النظام لما يبقى فيه أكتر من كنيسة)' }
       if (p.backupAdminId !== undefined && p.backupAdminId !== '') { const b = st.staff.find((x) => x.id === p.backupAdminId); if (!b || b.role !== 'admin' || !b.active || b.suspended) return { ok: false, msg: 'المسؤول الاحتياطي لازم يكون أمين نشط' }; if (b.id === st.userId && !st.staff.some((x) => x.general && x.active && x.id !== st.userId)) return { ok: false, msg: 'اختار شخص تاني غيرك — الهدف إن الاسترجاع ما يعتمدش على شخص واحد' } }
       for (const [k, [lo, hi]] of Object.entries(SEC_LIMITS)) { const v = (p as Record<string, number>)[k]; if (v !== undefined && (v < lo || v > hi)) return { ok: false, msg: `القيمة لازم تكون بين ${lo} و ${hi}` } }
       return mut((d) => { d.config.security = { ...secOf(d), ...p }; audit(d, 'إعدادات أمان الحسابات', JSON.stringify(p), true); return { ok: true, msg: 'اتحفظت — بتتطبق على الروابط الجديدة بس' } })

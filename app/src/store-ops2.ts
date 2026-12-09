@@ -26,7 +26,7 @@ export const LOC_KIND_AR: Record<LocKind, string> = { church: 'موقع الكن
 export function locBlock(st: State, kind: LocKind, id: string): string | null {
   const sc = R.scopeOf(st, st.userId)
   if (st.role === 'member' || st.role === 'servant' || st.role === 'score') return 'المواقع بيعدّلها الأمناء بس'
-  if (kind === 'church') return sc.general ? null : 'موقع الكنيسة لأمين عام الخدمة'
+  if (kind === 'church') return R.globalAdmin(st, st.userId) ? null : 'موقع الكنيسة لأمين عام الخدمة'
   if (kind === 'family') return hasPerm(st, 'org.manage') && (sc.general || sc.families.includes(id)) ? null : 'مكان اجتماع الأسرة لأمين الأسرة نفسها'
   const ev = st.events.find((e) => e.id === id); if (!ev) return 'الحدث مش موجود'
   return hasPerm(st, 'events.manage') ? null : 'تعديل مكان الحدث محتاج صلاحية إدارة الأحداث'
@@ -44,7 +44,7 @@ export function ops2Actions({ cur, mut, audit }: H) {
     /* ----- §100 settings centre ----- */
     saveOps: (section: OS.SettingsSection, patch: Partial<OS.OpsSettings>, why = ''): Result => {
       const st = cur(); const sc = R.scopeOf(st, st.userId)
-      if (!sc.general || !hasPerm(st, 'rules.configure')) return { ok: false, msg: 'إعدادات التشغيل العامة لأمين عام الخدمة' }
+      if (!R.globalAdmin(st, st.userId) || !hasPerm(st, 'rules.configure')) return { ok: false, msg: sc.general ? 'الإعدادات دي مشتركة بين الكنائس — بيعدّلها مدير النظام' : 'إعدادات التشغيل العامة لأمين عام الخدمة' }
       const def = OS.SECTIONS.find((x) => x.id === section); if (!def) return { ok: false, msg: 'قسم مش معروف' }
       const keys = Object.keys(patch) as (keyof OS.OpsSettings)[]
       if (keys.some((k) => !def.keys.includes(k))) return { ok: false, msg: 'الإعداد ده مش في القسم ده' }
@@ -62,7 +62,7 @@ export function ops2Actions({ cur, mut, audit }: H) {
       })
     },
     resetOps: (section: OS.SettingsSection): Result => {
-      const st = cur(); if (!R.scopeOf(st, st.userId).general || !hasPerm(st, 'rules.configure')) return { ok: false, msg: 'إعدادات التشغيل العامة لأمين عام الخدمة' }
+      const st = cur(); if (!R.globalAdmin(st, st.userId) || !hasPerm(st, 'rules.configure')) return { ok: false, msg: 'إعدادات التشغيل العامة لأمين عام الخدمة (أو مدير النظام لما يبقى فيه أكتر من كنيسة)' }
       const def = OS.SECTIONS.find((x) => x.id === section)!; const before = OS.opsOf(st.config)
       const changed = def.keys.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(OS.DEFAULT_OPS[k]))
       if (!changed.length) return { ok: false, msg: 'القسم على القيم الافتراضية بالفعل' }

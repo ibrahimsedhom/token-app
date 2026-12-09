@@ -2,7 +2,7 @@
 Usage:  python3 run_all.py            (all suites)
         python3 run_all.py accept_pa  (selected suites)"""
 import subprocess, sys, pathlib, time
-SUITES = ['smoke', 'routes', 'flows', 'edge', 'images', 'accept', 'accept_comp', 'accept_exc', 'accept_org', 'accept_pa', 'accept_live', 'accept_cd', 'accept_v11', 'accept_v12', 'accept_v13', 'accept_v14', 'accept_v141']
+SUITES = ['smoke', 'routes', 'flows', 'edge', 'images', 'accept', 'accept_comp', 'accept_exc', 'accept_org', 'accept_pa', 'accept_live', 'accept_cd', 'accept_v11', 'accept_v12', 'accept_v13', 'accept_v14', 'accept_v141', 'accept_v15']
 here = pathlib.Path(__file__).resolve().parent
 sel = [s for s in (sys.argv[1:] or SUITES) if (here / f'{s}.py').exists()]
 (here / 'out').mkdir(exist_ok=True)

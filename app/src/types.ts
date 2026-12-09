@@ -1,4 +1,4 @@
-export type Role = 'member' | 'servant' | 'score' | 'admin'
+export type Role = 'member' | 'servant' | 'score' | 'admin' | 'super'
 export type SessionType = 'vespers' | 'meeting' | 'liturgy' | 'event'
 export type BookingStatus =
   | 'pending_payment' | 'partially_paid' | 'confirmed' | 'waitlisted'
@@ -11,18 +11,24 @@ export type ActivityKey =
   | 'initiative' | 'encourage' | 'monthly' | 'retreat' | 'conference'
   | 'competition' | 'streak4' | 'streak8' | 'streak12' | 'live_comp'
 
-export interface ClassRoom { id: string; name: string; short: string; gender: 'm' | 'f'; active?: boolean; image?: string; familyId: string; archived?: boolean; grade?: number
+export interface ClassRoom { /** 0.15 */ features?: FeatureMap; stage?: string; year?: string; place?: string; meeting?: string; status?: 'active' | 'suspended'; id: string; name: string; short: string; gender: 'm' | 'f'; active?: boolean; image?: string; familyId: string; archived?: boolean; grade?: number
   /** optional أمين الفصل (a servant assigned to this class) */ adminId?: string
   /** family-level unit used when the family works without classes (members belong directly to the family) */ implicit?: boolean }
 /** image reference: 'media:<id>' = uploaded (kept locally), 'gen:<kind>:<seed>' = generated illustration, undefined = fallback */
 export type ImgRef = string | undefined
 /** Church → Family/Service (one entity, called «خدمة» in the UI) → Classes */
+/* ---------- 0.15 Super Admin & organization management ---------- */
+export type FeatureKey = 'attendance' | 'qr' | 'followup' | 'visits' | 'events' | 'tokens' | 'wallet' | 'daily' | 'live' | 'teams' | 'bank' | 'practice' | 'plans' | 'notifications' | 'invites' | 'reports' | 'importExport'
+export type FeatureMap = Partial<Record<FeatureKey, boolean>>
+export interface Church { id: string; name: string; place: string; logo?: ImgRef; cover?: ImgRef; addr?: Address; gov?: string; area?: string; loc?: Loc; phone?: string; email?: string; status: 'active' | 'suspended' | 'archived'; features?: FeatureMap; createdAt: string; by: string }
+export interface WizardDraft { step: number; structure: 'families' | 'direct'; admin?: { mode: 'existing' | 'new'; staffId?: string; name?: string; phone?: string; username?: string }; families: { key: string; name: string; adminId?: string; newAdmin?: { name: string; phone?: string; username: string } }[]; classes: { key: string; name: string; familyKey?: string; stage?: string; gender: 'm' | 'f'; adminId?: string; newAdmin?: { name: string; phone?: string; username: string } }[]; servants: { staffId?: string; newServant?: { name: string; phone?: string; username: string }; classKey: string }[]; features: FeatureMap; savedAt: string }
+export interface Service { id: string; churchId: string; name: string; logo?: ImgRef; cover?: ImgRef; desc?: string; adminIds: string[]; deputyId?: string; structure: 'families' | 'direct'; meetings?: string; status: 'draft' | 'active' | 'suspended' | 'archived'; features?: FeatureMap; draft?: WizardDraft; createdAt: string; by: string }
 export interface Org {
   church: { name: string; place: string; logo?: ImgRef; cover?: ImgRef; /** §90 church location (fictional coordinates in the prototype) */ loc?: Loc }
   families: Family[]
 }
 /** الأسرة / الخدمة — one organizational entity between the church and its classes */
-export interface Family { id: string; name: string; logo?: ImgRef; cover?: ImgRef; adminIds: string[]; archived?: boolean; overrides?: FamilyOverrides; structure?: Partial<FamilyStructure>; coordinatorId?: string; /** §90 family meeting location */ loc?: Loc }
+export interface Family { /** 0.15 service this family belongs to */ serviceId?: string; /** 0.15 hidden family of a service that works without families */ implicitSvc?: boolean; /** 0.15 feature overrides */ features?: FeatureMap; id: string; name: string; logo?: ImgRef; cover?: ImgRef; adminIds: string[]; archived?: boolean; overrides?: FamilyOverrides; structure?: Partial<FamilyStructure>; coordinatorId?: string; /** §90 family meeting location */ loc?: Loc }
 /** per-family administrative structure (A: classes + class admins, B: classes only, C: no classes, D: + servants coordinator) */
 export interface FamilyStructure {
   useClasses: boolean; classAdmins: boolean; coordinator: boolean; multiAssign: boolean
@@ -60,7 +66,7 @@ export interface Member {
   /** code from the existing church database (data migration) */ legacyCode?: string
 }
 
-export interface Staff { id: string; name: string; role: Exclude<Role, 'member'>; /** §89 (0.14) servant's own structured address */ addr?: Address; /** extra responsibilities granted by an admin, e.g. competitions */ resp?: Resp[]; /** individual permission overrides */ overrides?: PermOverride[]; roleAssignments?: RoleAssignment[]; suspended?: boolean; lastLoginAt?: string; /** active class context (servants) */ classId?: string; assignments?: Assignment[]; hue: number; photo?: ImgRef; /** General Service Admin (church-wide); other admins are Family Admins */ general?: boolean; familyId?: string; username: string; password: string; mustChange: boolean; active: boolean; phone?: string; /** explicit authorization to approve money (servants only; admins always can) */ finance?: boolean }
+export interface Staff { /** 0.15 church of the account (General Admin scope, isolation) */ churchId?: string; email?: string; /** 0.15 responsibility dates (start / optional end) */ since?: string; until?: string; /** 0.15 temporary sensitive-data access granted to a Super Admin by another Super Admin */ sensitive?: { until: string; reason: string; by: string; at: string }; id: string; name: string; role: Exclude<Role, 'member'>; /** §89 (0.14) servant's own structured address */ addr?: Address; /** extra responsibilities granted by an admin, e.g. competitions */ resp?: Resp[]; /** individual permission overrides */ overrides?: PermOverride[]; roleAssignments?: RoleAssignment[]; suspended?: boolean; lastLoginAt?: string; /** active class context (servants) */ classId?: string; assignments?: Assignment[]; hue: number; photo?: ImgRef; /** General Service Admin (church-wide); other admins are Family Admins */ general?: boolean; familyId?: string; username: string; password: string; mustChange: boolean; active: boolean; phone?: string; /** explicit authorization to approve money (servants only; admins always can) */ finance?: boolean }
 export interface Collector { primary: string; backup: string }
 export type TemplateKey = 'invite' | 'bookingPending' | 'bookingApproved' | 'bookingRejected' | 'paymentVerified' | 'paymentRejected' | 'reminder' | 'expired'
 export interface ClassRoomExt { active?: boolean }
@@ -152,7 +158,7 @@ export interface Notice {
   read?: boolean; route?: string; image?: ImgRef; /** de-duplication tag for generated reminders */ ref?: string
 }
 
-export interface AuditEntry { id: string; at: string; by: string; action: string; detail: string; flag?: boolean }
+export interface AuditEntry { id: string; at: string; by: string; action: string; detail: string; flag?: boolean; /** 0.15 structured audit */ entity?: string; before?: string; after?: string; reason?: string; scope?: string }
 
 export interface Award { id: string; at: string; by: string; memberId: string; activity: ActivityKey; amount: number; txId: string }
 
@@ -221,6 +227,7 @@ export interface State {
   /** private Smart Practice history (§237): never rewarded, never ranked; visible to the member and, as a summary, to their class staff */
   practice?: PracticeEntry[]
   /** §91 (0.14) */ visits?: VisitPlan[]
+  /** 0.15 */ churches?: Church[]; services?: Service[]
   /** D64 (0.14.1) WhatsApp consent events, append-only */ consents?: import('./engine/consent').ConsentEvent[]
   poDecisions?: Record<string, { choice: 'approve' | 'reject' | 'modify'; note: string; by: string; at: string }[]>
   awards: Award[]

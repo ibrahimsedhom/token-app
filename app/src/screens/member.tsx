@@ -78,9 +78,9 @@ function Home() {
           ))}
         </div>
 
-        <div style={{ marginTop: 12 }}><LiveCard /></div>
-        <div style={{ marginTop: 12 }}><PlanCard /></div>
-        <div style={{ marginTop: 12 }}><TodayCompCard /></div>
+        {canOpen('member', 'm-live') && <div style={{ marginTop: 12 }}><LiveCard /></div>}
+        {canOpen('member', 'm-plans') && <div style={{ marginTop: 12 }}><PlanCard /></div>}
+        {canOpen('member', 'm-comp') && <div style={{ marginTop: 12 }}><TodayCompCard /></div>}
         <Section title="سلسلة الحضور" action={<span className="small mute">الأسبوع {Math.min(R.cycleLen(), cyc + (R.weekCounted(cur) ? 0 : 1))} من {R.cycleLen()}</span>}>
           <div className="card">
             <StreakTrack streak={streak} currentCounted={R.weekCounted(cur)} />

@@ -12,12 +12,20 @@ export type Perm =
   | 'attendance.view' | 'attendance.correct' | 'attendance.cancel' | 'attendance.correct.request' | 'attendance.correct.approve' | 'attendance.correct.audit' | 'members.register.approve' | 'struct.manage' | 'servants.coordinate'
   | 'reconcile.waive' | 'rules.family' | 'plans.manage' | 'follow.review' | 'members.address' | 'data.import' | 'accounts.bulk.provision' | 'accounts.bulk.invite'
   | 'accounts.view' | 'accounts.create' | 'accounts.invite.create' | 'accounts.invite.resend' | 'accounts.invite.revoke' | 'accounts.invite.share' | 'accounts.password.reset.request' | 'accounts.password.reset.issue' | 'accounts.password.reset.revoke' | 'accounts.suspend' | 'accounts.reactivate' | 'accounts.devices.view' | 'accounts.sessions.revoke' | 'accounts.audit.view' | 'accounts.recovery.privileged' | 'accounts.delete.review' | 'export.data' | 'export.sensitive' | 'releases.manage'
+  | 'org.church.manage' | 'features.manage' | 'super.sensitive'
   | 'comp.take' | 'comp.view' | 'comp.manage' | 'comp.import' | 'comp.publish' | 'comp.results' | 'comp.regrade' | 'comp.settings'
   | 'comp.review' | 'comp.approve' | 'comp.host' | 'comp.start' | 'comp.pause' | 'comp.resume' | 'comp.skip' | 'comp.cancel' | 'comp.results.publish' | 'comp.rewards' | 'comp.export' | 'comp.results.own' | 'comp.results.aggregate' | 'comp.winners.publish'
 
-export const ROLE_LABEL: Record<Role, string> = { member: 'المخدوم', servant: 'خادم الفصل', score: 'خادم التقييم', admin: 'أمين الخدمة' }
+export const ROLE_LABEL: Record<Role, string> = { member: 'المخدوم', servant: 'خادم الفصل', score: 'خادم التقييم', admin: 'أمين الخدمة', super: 'مدير النظام' }
 
+/** 0.15 Super Admin template: structure, accounts, assignments, permissions, features and technical administration.
+ *  Pastoral, personal-address, attendance, booking and financial permissions are deliberately NOT included (D67). */
+export const SUPER_PERMS: Perm[] = ['org.church.manage', 'features.manage', 'org.manage', 'org.global', 'transfer.manage', 'promotion.manage', 'struct.manage', 'users.manage', 'perms.manage',
+  'accounts.view', 'accounts.create', 'accounts.invite.create', 'accounts.invite.resend', 'accounts.invite.revoke', 'accounts.invite.share', 'accounts.password.reset.issue', 'accounts.password.reset.revoke',
+  'accounts.suspend', 'accounts.reactivate', 'accounts.devices.view', 'accounts.sessions.revoke', 'accounts.audit.view', 'accounts.bulk.provision', 'accounts.bulk.invite', 'accounts.recovery.privileged',
+  'audit.view', 'rules.configure', 'branding.manage', 'releases.manage', 'data.import', 'export.data', 'comp.settings', 'members.search']
 export const PERMS: Record<Role, Perm[]> = {
+  super: SUPER_PERMS,
   member: ['own.wallet', 'own.qr', 'own.progress', 'events.view', 'events.book', 'withdraw.request', 'comp.take', 'comp.results.own'],
   servant: ['attendance.view', 'attendance.correct', 'attendance.cancel', 'attendance.correct.request', 'members.exceptions.view', 'members.exceptions.request', 'comp.view', 'attendance.scan', 'attendance.manual', 'sessions.manage', 'members.class', 'follow.class', 'care.class', 'bookings.class', 'cash.record', 'events.view', 'accounts.class', 'approvals.class', 'bookings.onbehalf', 'photos.members', 'plans.manage', 'members.address', 'accounts.bulk.invite', 'accounts.view', 'accounts.invite.share', 'accounts.password.reset.request'],
   score: ['award.evaluation', 'award.history', 'members.search', 'events.view', 'comp.view', 'comp.manage', 'comp.import', 'comp.results'],
@@ -25,7 +33,7 @@ export const PERMS: Record<Role, Perm[]> = {
     'withdraw.approve', 'rules.configure', 'events.manage', 'events.view', 'budget.manage', 'reports.view', 'audit.view', 'ledger.reverse', 'users.manage', 'award.history', 'accounts.class', 'approvals.class', 'bookings.onbehalf', 'perms.manage', 'branding.manage', 'content.manage', 'photos.members', 'org.manage', 'org.global', 'transfer.manage', 'promotion.manage', 'comp.view', 'comp.manage', 'comp.import', 'comp.publish', 'comp.results', 'comp.regrade', 'comp.settings', 'comp.review', 'comp.approve', 'comp.host', 'comp.start', 'comp.pause', 'comp.resume', 'comp.skip', 'comp.cancel', 'comp.results.publish', 'comp.rewards', 'comp.export', 'comp.results.aggregate', 'comp.winners.publish', 'members.exceptions.view', 'members.exceptions.request', 'members.exceptions.create', 'members.exceptions.edit', 'members.exceptions.revoke', 'members.exceptions.approve', 'members.exceptions.manage_reasons', 'members.exceptions.view_audit', 'members.exceptions.bulk_manage', 'attendance.view', 'attendance.correct', 'attendance.cancel', 'attendance.correct.request', 'attendance.correct.approve', 'attendance.correct.audit', 'members.register.approve', 'struct.manage', 'servants.coordinate', 'rules.family', 'plans.manage', 'follow.review', 'members.address', 'data.import', 'accounts.bulk.provision', 'accounts.bulk.invite', 'export.data', 'export.sensitive', 'accounts.view', 'accounts.create', 'accounts.invite.create', 'accounts.invite.resend', 'accounts.invite.revoke', 'accounts.invite.share', 'accounts.password.reset.request', 'accounts.password.reset.issue', 'accounts.password.reset.revoke', 'accounts.suspend', 'accounts.reactivate', 'accounts.devices.view', 'accounts.sessions.revoke', 'accounts.audit.view', 'accounts.delete.review'],
 }
 /** permissions that can't be removed, so no role locks itself out */
-export const LOCKED: Record<Role, Perm[]> = { member: ['own.wallet'], servant: ['members.class'], score: ['award.evaluation'], admin: ['users.manage', 'perms.manage', 'rules.configure', 'budget.manage', 'members.all', 'events.manage', 'org.global', 'org.manage'] }
+export const LOCKED: Record<Role, Perm[]> = { super: ['org.church.manage', 'features.manage', 'org.global', 'users.manage', 'perms.manage'], member: ['own.wallet'], servant: ['members.class'], score: ['award.evaluation'], admin: ['users.manage', 'perms.manage', 'rules.configure', 'budget.manage', 'members.all', 'events.manage', 'org.global', 'org.manage'] }
 let CURRENT: Record<Role, Perm[]> = PERMS
 export function setPerms(map: Record<Role, string[]> | undefined) { CURRENT = map ? (map as Record<Role, Perm[]>) : PERMS }
 /** extra permissions of the signed-in user from assigned responsibilities (e.g. مسؤول المسابقات) */
@@ -35,7 +43,7 @@ export const RESP_LABEL: Record<string, string> = { class_admin: 'أمين فص�
 /** custom responsibilities (permission bundles) created by the General Admin */
 let CUSTOM: Record<string, Perm[]> = {}
 /** never grantable through a custom bundle: church-wide administration and money */
-export const isProtected = (p: string) => (LOCKED.admin as string[]).includes(p) || /withdraw|budget|ledger|finance|payment|refund|cash|waive|releases|sensitive|privileged|perms\.|rules\.|org\.|struct\./.test(p)
+export const isProtected = (p: string) => (LOCKED.admin as string[]).includes(p) || /withdraw|budget|ledger|finance|payment|refund|cash|waive|releases|sensitive|privileged|perms\.|rules\.|org\.|struct\.|features\.|super\./.test(p)
 export function setCustom(defs: { id: string; perms: string[]; active: boolean }[] | undefined) { CUSTOM = Object.fromEntries((defs ?? []).filter((d) => d.active).map((d) => [d.id, d.perms.filter((p) => !isProtected(p)) as Perm[]])) }
 export const respPerms = (r: string): Perm[] => RESP_PERMS[r] ?? CUSTOM[r] ?? []
 export function setExtra(resp: string[] | undefined) { EXTRA = (resp ?? []).flatMap(respPerms) }
@@ -50,6 +58,7 @@ export const can = (role: Role, p: Perm) => IMPL ? IMPL(role, p) : !(role !== 'm
 export const currentPerms = () => CURRENT
 
 export const PERM_LABEL: Record<Perm, string> = {
+  'org.church.manage': 'إنشاء وإدارة الكنائس والخدمات (مدير النظام)', 'features.manage': 'إدارة مميزات الكنائس والخدمات', 'super.sensitive': 'وصول مؤقت لبيانات رعوية وشخصية ومالية (بتسجيل)',
   'own.wallet': 'محفظته الشخصية', 'own.qr': 'الكود الشخصي', 'own.progress': 'حضوره وتقدمه', 'events.view': 'عرض الأحداث', 'events.book': 'الحجز في الأحداث', 'withdraw.request': 'طلب سحب كاش',
   'attendance.scan': 'تسجيل الحضور بالـ QR', 'attendance.manual': 'تسجيل حضور يدوي بسبب', 'sessions.manage': 'إدارة جلسات الحضور', 'members.class': 'مخدومين فصله', 'members.all': 'كل المخدومين', 'members.search': 'البحث في كل الفصول',
   'follow.class': 'افتقاد فصله', 'follow.escalated': 'حالات الغياب الطويل المصعّدة', 'care.class': 'متابعة خدمة فصوله', 'care.all': 'متابعة الخدمة على مستوى الأسرة والكنيسة', 'bookings.class': 'حجوزات فصله', 'bookings.all': 'كل الحجوزات', 'cash.record': 'تسجيل استلام الكاش',
@@ -64,6 +73,24 @@ export const PERM_LABEL: Record<Perm, string> = {
 
 export interface RouteDef { id: string; title: string; role: Role; perm: Perm | null; tab?: string; desc: string }
 export const ROUTES: RouteDef[] = [
+  { id: 'z-home', title: 'لوحة تحكم مدير النظام', role: 'super', perm: 'org.church.manage', tab: 'z-home', desc: 'الكنائس والخدمات والمسؤولين والحسابات والتنبيهات وآخر العمليات وحالة النظام' },
+  { id: 'z-org', title: 'الهيكل الإداري', role: 'super', perm: 'org.church.manage', tab: 'z-org', desc: 'شجرة الكنائس والخدمات والأسر والفصول والمسؤولين' },
+  { id: 'z-churches', title: 'الكنائس', role: 'super', perm: 'org.church.manage', tab: 'z-org', desc: 'إضافة وتعديل وتفعيل وإيقاف وأرشفة الكنائس وسجلها' },
+  { id: 'z-church', title: 'تفاصيل كنيسة', role: 'super', perm: 'org.church.manage', tab: 'z-org', desc: 'بيانات الكنيسة وخدماتها وأمينها العام وإعداداتها وسجلها' },
+  { id: 'z-services', title: 'الخدمات', role: 'super', perm: 'org.church.manage', tab: 'z-org', desc: 'خدمات كل كنيسة وحالتها واكتمالها الإداري' },
+  { id: 'z-service', title: 'تفاصيل خدمة', role: 'super', perm: 'org.church.manage', tab: 'z-org', desc: 'بيانات الخدمة وأمينها ونائبه والأسر والفصول والمميزات' },
+  { id: 'z-wizard', title: 'معالج إنشاء خدمة', role: 'super', perm: 'org.church.manage', tab: 'z-org', desc: '10 خطوات بحفظ مسودة وتحقق قبل التفعيل' },
+  { id: 'z-families', title: 'الأسر', role: 'super', perm: 'org.church.manage', tab: 'z-org', desc: 'أسر الخدمات وأمنائها' },
+  { id: 'z-classes', title: 'الفصول', role: 'super', perm: 'org.church.manage', tab: 'z-org', desc: 'فصول الخدمات والأسر وأمنائها وخدامها ومخدوميها' },
+  { id: 'z-class', title: 'تفاصيل فصل', role: 'super', perm: 'org.church.manage', tab: 'z-org', desc: 'بيانات الفصل وأمينه والخدام والمخدومين والنقل' },
+  { id: 'z-people', title: 'المستخدمون والصلاحيات', role: 'super', perm: 'users.manage', tab: 'z-people', desc: 'المسؤولين والحسابات والأدوار والدعوات' },
+  { id: 'z-admin-new', title: 'إنشاء حساب مسؤول', role: 'super', perm: 'accounts.create', tab: 'z-people', desc: 'حساب جديد أو تعيين مستخدم موجود بنطاق وتاريخ' },
+  { id: 'z-assign', title: 'التكليفات والنقل', role: 'super', perm: 'transfer.manage', tab: 'z-people', desc: 'تعيين وتغيير الأمناء ونقل الخدام والتكليف المؤقت والإنهاء والبديل' },
+  { id: 'z-features', title: 'إدارة المميزات', role: 'super', perm: 'features.manage', tab: 'z-features', desc: 'المميزات لكل كنيسة وخدمة وأسرة وفصل بالوراثة' },
+  { id: 'z-comp', title: 'حوكمة المسابقات', role: 'super', perm: 'features.manage', tab: 'z-features', desc: 'تفعيل المسابقات لكل خدمة ومسؤوليها وصلاحيات النشر والاستضافة والمكافآت' },
+  { id: 'z-audit', title: 'سجل العمليات', role: 'super', perm: 'audit.view', tab: 'z-more', desc: 'مين عمل إيه وإمتى وقبل وبعد والسبب والنطاق' },
+  { id: 'z-security', title: 'الأمان', role: 'super', perm: 'users.manage', tab: 'z-more', desc: 'حسابات مدير النظام والوصول المؤقت للبيانات الحساسة' },
+  { id: 'z-more', title: 'إدارة النظام', role: 'super', perm: 'org.church.manage', tab: 'z-more', desc: 'البيانات والتقارير والسجل والإعدادات والإصدارات والأمان' },
   { id: 'm-home', title: 'الرئيسية', role: 'member', perm: 'own.wallet', tab: 'm-home', desc: 'الرصيد والسلسلة والأنشطة الجاية' },
   { id: 'm-wallet', title: 'المحفظة', role: 'member', perm: 'own.wallet', tab: 'm-wallet', desc: 'المتاح والمصروف والمحجوز وسجل الحركات بفلاتر' },
   { id: 'm-withdraw', title: 'طلب سحب كاش', role: 'member', perm: 'withdraw.request', tab: 'm-wallet', desc: 'الشروط والطلب وحالته' },
@@ -165,15 +192,22 @@ export const ROUTES: RouteDef[] = [
   { id: 'x-docs', title: 'عن النموذج', role: 'member', perm: null, desc: 'مصفوفة الصلاحيات وقايمة الشاشات والافتراضات' },
 ]
 export const routeById = (id: string) => ROUTES.find((r) => r.id === id)
-export const HOME: Record<Role, string> = { member: 'm-home', servant: 's-home', score: 'p-home', admin: 'a-home' }
+export const HOME: Record<Role, string> = { member: 'm-home', servant: 's-home', score: 'p-home', admin: 'a-home', super: 'z-home' }
 let FEAT: Record<string, boolean> = { bible: true, withdraw: true, badges: true }
 export function setFeatures(f: Record<string, boolean> | undefined) { if (f) FEAT = f }
 export const feature = (k: string) => FEAT[k] !== false
 const ROUTE_FEATURE: Record<string, string> = { 'm-withdraw': 'withdraw' }
+/** 0.15 feature management: the store installs a resolver for the signed-in user (route → feature on in their scope) */
+let ROUTE_FEAT_IMPL: ((id: string) => boolean) | null = null
+export function setRouteFeatureImpl(f: typeof ROUTE_FEAT_IMPL) { ROUTE_FEAT_IMPL = f }
+/** admin screens a Super Admin may also open (same screen, same store checks) */
+export const SUPER_REUSE = new Set(['a-rules', 'a-audit'])
 export function canOpen(role: Role, id: string) {
   const r = routeById(id)
   if (!r) return false
   if (ROUTE_FEATURE[id] && !feature(ROUTE_FEATURE[id])) return false
+  if (ROUTE_FEAT_IMPL && !ROUTE_FEAT_IMPL(id)) return false
+  if (role === 'super' && SUPER_REUSE.has(id)) return r.perm ? can(role, r.perm) : true
   if (id.startsWith('x-')) return true
   if (id.startsWith('k-')) return role !== 'member' && (r.perm ? can(role, r.perm) : true)
   if (id.startsWith('c-')) return role !== 'member' && (r.perm ? can(role, r.perm) : true)
@@ -187,6 +221,7 @@ export const PERM_GROUPS: { title: string; perms: Perm[] }[] = [
   { title: 'التقييم ومتابعة الخدمة', perms: ['award.evaluation', 'award.history', 'care.class', 'care.all', 'plans.manage', 'follow.review'] },
   { title: 'الإدارة', perms: ['withdraw.approve', 'rules.configure', 'events.manage', 'budget.manage', 'reports.view', 'audit.view', 'ledger.reverse', 'users.manage', 'perms.manage', 'branding.manage', 'content.manage'] },
   { title: 'الهيكل', perms: ['org.manage', 'org.global', 'transfer.manage', 'promotion.manage'] },
+  { title: 'مدير النظام', perms: ['org.church.manage', 'features.manage', 'super.sensitive'] },
   { title: 'الصور', perms: ['photos.members'] },
   { title: 'المالية المحمية', perms: ['reconcile.waive', 'rules.family'] },
   { title: 'الحسابات والاسترجاع', perms: ['accounts.view', 'accounts.create', 'accounts.invite.create', 'accounts.invite.resend', 'accounts.invite.revoke', 'accounts.invite.share', 'accounts.password.reset.request', 'accounts.password.reset.issue', 'accounts.password.reset.revoke', 'accounts.suspend', 'accounts.reactivate', 'accounts.devices.view', 'accounts.sessions.revoke', 'accounts.audit.view', 'accounts.bulk.provision', 'accounts.bulk.invite', 'accounts.recovery.privileged', 'accounts.delete.review'] },
