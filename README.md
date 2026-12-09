@@ -29,6 +29,14 @@ python3 run_all.py                        # full regression; logs in test/out/
 | `.github/workflows/validate.yml` | CI: build from source, check the build equals `index.html` (SHA-256), run every suite |
 | `index.html` | The built app served by GitHub Pages (copy of `app/dist/index.html`) |
 
+## تشغيله كتطبيق على الموبايل (PWA)
+
+افتح https://ibrahimsedhom.github.io/token-app/ من الموبايل:
+- **أندرويد (Chrome):** القائمة ⋮ ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».
+- **آيفون (Safari):** زرار المشاركة ← «إضافة إلى الشاشة الرئيسية».
+
+بيفتح بملء الشاشة بأيقونة توكن، وبيشتغل من غير نت بعد أول فتح (البيانات تجريبية ومتخزنة على الجهاز). أي نسخة جديدة بتوصل تلقائي أول ما الجهاز يتصل بالنت. الـ service worker والـ manifest بيشتغلوا بس على https ومش جوه الـ artifact.
+
 ## تجميد التصميم (0.14.1)
 
 التصميم الوظيفي مجمّد عند 0.14.1 — حزمة التسليم لفريق الإنتاج في [`docs/freeze/`](docs/freeze/README.md). مفيش مميزات جديدة؛ المرحلة الجاية (Solution Architecture) بعد موافقة صريحة من صاحب المنتج.
