@@ -7,8 +7,8 @@ import { useUI, Avatar, Section, Badge } from '../ui'
 import { ROLE_LABEL, HOME } from '../engine/perm'
 import type { Role } from '../types'
 
-export const APP_VERSION = '0.15.0'
-export const APP_BUILD = 'مدير النظام — 9 ديسمبر 2026'
+export const APP_VERSION = '0.16.0'
+export const APP_BUILD = 'تجربة الموبايل وTOKEN Live — 10 ديسمبر 2026'
 /** fictional demo accounts (password 1234) */
 export const DEMO_ACCOUNTS: { u: string; id: string; t: string; role: Role }[] = [
   { u: 'superadmin', id: 'z1', t: 'مدير النظام (تأسيس الهيكل والحسابات)', role: 'super' },

@@ -85,7 +85,7 @@ export function featureInScope(st: State, userId: string, key: FeatureKey): bool
 }
 /** route → feature (hidden when the feature is off everywhere in the user's scope) */
 export const ROUTE_FEATURES: Record<string, FeatureKey> = {
-  'm-qr': 'qr', 'm-wallet': 'wallet', 'm-withdraw': 'wallet', 'm-events': 'events', 'm-event': 'events', 'm-plans': 'plans', 'm-practice': 'practice', 'm-practice-history': 'practice', 'm-live': 'live', 'm-comp': 'daily', 'm-comps': 'daily', 'c-live': 'live', 'c-live-edit': 'live', 'c-live-host': 'live', 'c-live-split': 'live', 'c-edit': 'daily', 'c-cal': 'daily',
+  'm-qr': 'qr', 'm-wallet': 'wallet', 'm-withdraw': 'wallet', 'm-events': 'events', 'm-event': 'events', 'm-plans': 'plans', 'm-practice': 'practice', 'm-practice-history': 'practice', 'm-live': 'live', 'm-live-join': 'live', 'c-live-screen': 'live', 'm-comp': 'daily', 'm-comps': 'daily', 'c-live': 'live', 'c-live-edit': 'live', 'c-live-host': 'live', 'c-live-split': 'live', 'c-edit': 'daily', 'c-cal': 'daily',
   's-attend': 'attendance', 's-follow': 'followup', 's-bookings': 'events', 'k-visit': 'visits', 'k-plans': 'plans', 'k-invites': 'invites', 'k-export': 'importExport', 'k-data': 'importExport',
   'a-events': 'events', 'a-event': 'events', 'a-bookings': 'events', 'a-reports': 'reports', 'c-bank': 'bank', 'c-import': 'bank',
 }

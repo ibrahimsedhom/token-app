@@ -1,6 +1,6 @@
-# Screen Inventory — TOKEN 0.15.0
+# Screen Inventory — TOKEN 0.16.0
 
-Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **117 routes**.
+Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **119 routes**.
 
 Role = the home role the screen belongs to; Permission = what opening it requires (— = public or always available to that role).
 
@@ -110,6 +110,7 @@ Role = the home role the screen belongs to; Permission = what opening it require
 | `c-live` | المسابقة المباشرة | أمين الخدمة | `comp.view` | TOKEN Live: المسابقات المباشرة الجاية والشغالة واللي خلصت |
 | `c-live-edit` | معالج المسابقة المباشرة | أمين الخدمة | `comp.manage` | 6 خطوات: البيانات والميعاد والأسئلة والتوقيت والجوايز والنشر |
 | `c-live-host` | إدارة المسابقة المباشرة | أمين الخدمة | `comp.view` | غرفة الانتظار والبداية والإيقاف والتخطي والنشر |
+| `c-live-screen` | شاشة العرض للمسابقة المباشرة | أمين الخدمة | `comp.view` | وضع الشاشة الكبيرة والبروجكتور: الكود والـ QR والسؤال والتوزيع والنتايج المسموحة — من غير أدوات إدارة |
 | `c-live-split` | عرض مقسوم للمسابقة المباشرة | أمين الخدمة | `comp.view` | المضيف ومشاركين اتنين وساعة مشتركة — محاكاة على جهاز واحد |
 | `c-qtypes` | أنواع الأسئلة وإحصائيات البنك | أمين الخدمة | `comp.view` | عقود التصحيح (منفذ/مقترح/مؤجل) والاستخدام ونسبة الصح والتكرار |
 | `c-analytics` | تحليلات التعلّم | أمين الخدمة | `comp.view` | أصعب الأسئلة والمواضيع والمشاركة ومراجعة المساعد — مجمّعة من غير أسماء |
@@ -117,6 +118,7 @@ Role = the home role the screen belongs to; Permission = what opening it require
 | `m-practice` | تدريب ومراجعة | المخدوم | `comp.take` | أسئلة للتدريب من غير توكن ومن غير ترتيب |
 | `m-practice-history` | سجل تدريبي | المخدوم | `comp.take` | جلساتك وأسئلة المراجعة — ليك إنت بس |
 | `c-fam` | إعدادات المسابقات للأسر | أمين الخدمة | `comp.view` | اليومية والمباشرة لكل أسرة |
+| `m-live-join` | الدخول بكود الغرفة | المخدوم | `comp.take` | كود من 6 أرقام أو رابط أو QR — بعد التحقق من الأهلية |
 | `m-live` | المسابقات المباشرة | المخدوم | `comp.take` | غرفة الانتظار والأسئلة المتزامنة والنتيجة |
 | `m-comp` | مسابقة النهارده | المخدوم | `comp.take` | العداد والحل والتسليم والنتيجة |
 | `m-comps` | مسابقاتي | المخدوم | `comp.take` | المسابقات اللي فاتت ونتايجي |

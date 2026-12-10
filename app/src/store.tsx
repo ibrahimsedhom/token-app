@@ -274,6 +274,7 @@ function withFeatures(cur: () => State, api: Store): Store {
   const guard: Record<string, (st: State, ...a: any[]) => FeatureKey | null> = { // eslint-disable-line @typescript-eslint/no-explicit-any
     saveLive: (st, c: LiveComp) => (anyOff(st, 'live', fams(c.familyIds, c.classIds)) ? 'live' : null),
     startLive: (st, id: string) => { const c = st.live.find((x) => x.id === id); return c && anyOff(st, 'live', fams(c.familyIds, c.classIds)) ? 'live' : null },
+    joinByCode: (st) => { const m = st.members.find((x) => x.id === st.userId); return m && off(st, 'live', { classId: m.classId }) ? 'live' : null },
     joinLive: (st, id: string) => { const m = st.members.find((x) => x.id === st.userId); return m && st.live.some((x) => x.id === id) && off(st, 'live', { classId: m.classId }) ? 'live' : null },
     saveTeams: (st, id: string) => { const c = st.live.find((x) => x.id === id); return c && anyOff(st, 'teams', fams(c.familyIds, c.classIds)) ? 'teams' : null },
     saveCompetition: (st, c: Competition) => (anyOff(st, 'daily', fams(c.familyIds, c.classIds)) ? 'daily' : null),

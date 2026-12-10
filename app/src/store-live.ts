@@ -31,6 +31,7 @@ function settle(d: State, c: LiveComp, now: number) {
 export function liveHousekeeping(d: State): number {
   const now = L.clockNow(d); let k = 0
   for (const c of d.live ?? []) {
+    if (!c.room?.code && ['scheduled', 'approved', 'waiting', 'countdown', 'live', 'paused'].includes(c.status)) { c.room = { ...(c.room ?? {}), code: L.newRoomCode(d, c) } as LiveComp['room']; k++ }
     if (c.status === 'scheduled' && now >= L.epochOf(c.startAt) - c.waitMin * 60000) { c.status = 'waiting'; log(d, c, 'غرفة الانتظار اتفتحت تلقائي'); k++ }
     if (c.status === 'waiting' && !c.run && c.mode === 'auto' && now >= L.epochOf(c.startAt) && d.liveJoins.some((j) => j.compId === c.id)) {
       c.run = { t0: L.epochOf(c.startAt), pausedMs: 0, skips: {}, next: {}, sims: 0 }; c.status = 'live'; log(d, c, 'بدأت تلقائي في ميعادها'); k++
@@ -79,7 +80,7 @@ export function liveActions({ cur, mut, addTx, notify, audit }: H) {
       const { c, err } = host(id); if (err) return err
       if (!['scheduled', 'approved'].includes(c!.status)) return { ok: false, msg: 'غرفة الانتظار بتتفتح لمسابقة مجدولة' }
       return mut((d) => {
-        const x = get(d, id)!; x.status = 'waiting'; log(d, x, 'غرفة الانتظار اتفتحت')
+        const x = get(d, id)!; x.status = 'waiting'; if (!x.room?.code) x.room = { ...(x.room ?? {}), code: L.newRoomCode(d, x) }; log(d, x, 'غرفة الانتظار اتفتحت — كود الغرفة ' + x.room.code)
         for (const m of d.members.filter((y) => L.liveEligible(d, x, y))) notify(d, m.id, { title: 'غرفة انتظار المسابقة المباشرة اتفتحت', body: x.title, kind: 'event', route: 'm-live--' + x.id })
         return { ok: true, msg: 'غرفة الانتظار مفتوحة' }
       })
@@ -105,8 +106,11 @@ export function liveActions({ cur, mut, addTx, notify, audit }: H) {
     joinLive: (id: string): Result => {
       const st = cur(); const c = get(st, id); if (!c) return { ok: false, msg: 'مش موجودة' }
       const m = st.members.find((x) => x.id === st.userId)
+      if (m && L.kickedFrom(c, m.id)) return { ok: false, msg: 'المضيف شالك من الغرفة دي — كلّم الخادم لو فيه لبس' }
       if (st.role !== 'member' || !L.liveEligible(st, c, m)) return { ok: false, msg: 'المسابقة دي مش لفصلك' }
       if (st.liveJoins.some((j) => j.compId === id && j.memberId === st.userId)) return { ok: true, msg: 'إنت في غرفة الانتظار' }
+      if (c.room?.locked) return { ok: false, msg: 'الغرفة مقفولة دلوقتي — استنى المضيف يفتحها' }
+      if (L.roomFull(st, c)) return { ok: false, msg: 'الغرفة مليانة' }
       const now = L.clockNow(st); const p = L.project(c, now)
       if (['cancelled', 'finished', 'published', 'archived', 'draft', 'review'].includes(c.status)) return { ok: false, msg: 'المسابقة مش متاحة' }
       if (p.phase === 'before') return { ok: false, msg: 'غرفة الانتظار لسه ما اتفتحتش' }
@@ -114,6 +118,66 @@ export function liveActions({ cur, mut, addTx, notify, audit }: H) {
       if (p.phase === 'done') return { ok: false, msg: 'المسابقة خلصت' }
       return mut((d) => { d.liveJoins.push({ compId: id, memberId: d.userId, at: now }); return { ok: true, msg: c.run ? 'دخلت — هتبدأ من السؤال الحالي' : 'دخلت غرفة الانتظار' } })
     },
+    /** 0.16 join with the room code (typed, scanned or from the join link): the code finds the room, never replaces eligibility */
+    joinByCode: (code: string): Result => {
+      const st = cur(); const k = code.replace(/\D/g, '')
+      if (st.role !== 'member') return { ok: false, msg: 'الانضمام بالكود للمخدومين' }
+      if (k.length !== 6) return { ok: false, msg: 'الكود لازم يكون 6 أرقام', data: { reason: 'invalid' } }
+      const c = st.live.find((x) => x.room?.code === k && x.status !== 'archived')
+      if (!c) return { ok: false, msg: 'مفيش غرفة بالكود ده — اتأكد من الأرقام', data: { reason: 'notfound' } }
+      const m = st.members.find((x) => x.id === st.userId)
+      if (['finished', 'published'].includes(c.status)) return { ok: false, msg: 'المسابقة دي خلصت', data: { reason: 'ended', id: c.id } }
+      if (c.status === 'cancelled') return { ok: false, msg: 'الغرفة دي اتقفلت — المسابقة اتلغت', data: { reason: 'closed' } }
+      if (m && L.kickedFrom(c, m.id)) return { ok: false, msg: 'المضيف شالك من الغرفة دي', data: { reason: 'kicked' } }
+      if (!L.liveEligible(st, c, m)) return { ok: false, msg: 'الغرفة دي مش لفصلك أو خدمتك', data: { reason: 'ineligible' } }
+      if (st.liveJoins.some((j) => j.compId === c.id && j.memberId === st.userId)) return { ok: true, msg: 'إنت في الغرفة فعلًا', data: { id: c.id, reason: 'already' } }
+      const now = L.clockNow(st); const p = L.project(c, now)
+      if (c.room?.locked) return { ok: false, msg: 'الغرفة مقفولة دلوقتي — استنى المضيف يفتحها', data: { reason: 'locked' } }
+      if (L.roomFull(st, c)) return { ok: false, msg: 'الغرفة مليانة', data: { reason: 'full' } }
+      if (p.phase === 'before') return { ok: false, msg: 'غرفة الانتظار لسه ما اتفتحتش', data: { reason: 'notopen', id: c.id } }
+      if (c.run && !c.lateJoin) return { ok: false, msg: 'المسابقة بدأت والانضمام المتأخر مقفول', data: { reason: 'started' } }
+      if (p.phase === 'done') return { ok: false, msg: 'المسابقة خلصت', data: { reason: 'ended' } }
+      return mut((d) => { d.liveJoins.push({ compId: c.id, memberId: d.userId, at: now }); return { ok: true, msg: c.run ? 'دخلت — هتبدأ من السؤال الحالي' : 'دخلت غرفة الانتظار', data: { id: c.id } } })
+    },
+    /** host: lock / unlock the room, late join, capacity, what participants see */
+    setRoom: (id: string, p: { locked?: boolean; lateJoin?: boolean; capacity?: number; showNames?: 'first' | 'count' }): Result => {
+      const { c, err } = host(id); if (err) return err
+      if (!L.ACTIVE_ROOM(c!)) return { ok: false, msg: 'الغرفة مقفولة نهائي' }
+      if (p.capacity !== undefined && (p.capacity < 0 || p.capacity > 500 || !Number.isInteger(p.capacity))) return { ok: false, msg: 'عدد المشاركين من 0 (من غير حد) لـ 500' }
+      if (p.capacity && p.capacity < cur().liveJoins.filter((j) => j.compId === id && !j.sim).length) return { ok: false, msg: 'العدد أقل من اللي في الغرفة دلوقتي' }
+      return mut((d) => {
+        const x = get(d, id)!; x.room = { ...(x.room ?? { code: L.newRoomCode(d, x) }) }
+        const what: string[] = []
+        if (p.locked !== undefined) { x.room.locked = p.locked; what.push(p.locked ? 'الغرفة اتقفلت' : 'الغرفة اتفتحت') }
+        if (p.lateJoin !== undefined) { x.lateJoin = p.lateJoin; what.push(p.lateJoin ? 'الانضمام المتأخر متاح' : 'الانضمام المتأخر مقفول') }
+        if (p.capacity !== undefined) { x.room.capacity = p.capacity || undefined; what.push(p.capacity ? `أقصى عدد ${p.capacity}` : 'من غير حد للعدد') }
+        if (p.showNames) { x.room.showNames = p.showNames; what.push(p.showNames === 'count' ? 'المشاركين بيشوفوا العدد بس' : 'المشاركين بيشوفوا الأسماء الأولى') }
+        log(d, x, what.join('، ')); return { ok: true, msg: what.join('، ') }
+      })
+    },
+    /** host: remove a participant from the room, with a recorded reason (they cannot rejoin this competition) */
+    kickLive: (id: string, memberId: string, reason: string): Result => {
+      const { c, err } = host(id); if (err) return err
+      if (reason.trim().length < 3) return { ok: false, msg: 'اكتب سبب الاستبعاد' }
+      const j = cur().liveJoins.find((x) => x.compId === id && x.memberId === memberId); if (!j) return { ok: false, msg: 'المشارك مش في الغرفة' }
+      if (c!.run && !j.sim) return { ok: false, msg: 'الاستبعاد قبل البداية بس — بعد البداية استخدم «إعادة التصحيح» لو فيه مشكلة' }
+      return mut((d) => {
+        const x = get(d, id)!; d.liveJoins = d.liveJoins.filter((y) => !(y.compId === id && y.memberId === memberId))
+        if (!j.sim) { x.room = { ...(x.room ?? { code: L.newRoomCode(d, x) }), kicked: [...(x.room?.kicked ?? []), { memberId, reason: reason.trim(), by: d.userId, at: nowISO() }] }; notify(d, memberId, { title: 'اتشلت من غرفة المسابقة', body: `${x.title} — كلّم الخادم لو فيه لبس`, kind: 'event' }) }
+        log(d, x, `استبعاد ${j.sim ? j.name ?? 'مشارك تجريبي' : d.members.find((m) => m.id === memberId)?.name ?? memberId} — ${reason.trim()}`)
+        audit(d, 'استبعاد من غرفة مسابقة', `${x.title}: ${reason.trim()}`)
+        return { ok: true, msg: 'المشارك اتشال من الغرفة' }
+      })
+    },
+    /** participant: ready / not ready, leave, connection state (simulated on one device) */
+    setLiveReady: (id: string, ready: boolean): Result => mut((d) => { const j = d.liveJoins.find((x) => x.compId === id && x.memberId === d.userId); if (!j) return { ok: false, msg: 'إنت مش في الغرفة' }; j.ready = ready; return { ok: true, msg: ready ? 'إنت جاهز' : 'مش جاهز' } }),
+    leaveLive: (id: string): Result => {
+      const st = cur(); const c = get(st, id); if (!c) return { ok: false, msg: 'مش موجودة' }
+      if (!st.liveJoins.some((x) => x.compId === id && x.memberId === st.userId)) return { ok: false, msg: 'إنت مش في الغرفة' }
+      if (c.run && !['finished', 'published', 'cancelled'].includes(c.status)) return { ok: false, msg: 'المسابقة بدأت — مينفعش تخرج دلوقتي، تقدر تقفل الشاشة بس' }
+      return mut((d) => { d.liveJoins = d.liveJoins.filter((x) => !(x.compId === id && x.memberId === d.userId)); return { ok: true, msg: 'خرجت من الغرفة' } })
+    },
+    setLiveConn: (id: string, offline: boolean): Result => mut((d) => { const j = d.liveJoins.find((x) => x.compId === id && x.memberId === d.userId); if (!j) return { ok: false, msg: '' }; j.offline = offline; return { ok: true, msg: '' } }),
     answerLive: (id: string, idx: number, choice: string[]): Result => {
       const st = cur(); const c = get(st, id); if (!c) return { ok: false, msg: 'مش موجودة' }
       if (!st.liveJoins.some((j) => j.compId === id && j.memberId === st.userId)) return { ok: false, msg: 'انضم للمسابقة الأول' }
@@ -274,7 +338,7 @@ export function liveActions({ cur, mut, addTx, notify, audit }: H) {
       return mut((d) => { const x = get(d, id)!; x.teams = k ? SC.autoTeams(elig, k) : undefined; log(d, x, k ? `توزيع ${k} فرق` : 'إلغاء الفرق'); return { ok: true, msg: k ? `اتوزعوا على ${k} فرق` : 'من غير فرق' } })
     },
     archiveLive: (id: string): Result => { const { c, err } = host(id, 'comp.manage'); if (err) return err; if (!['published', 'cancelled', 'finished', 'draft'].includes(c!.status)) return { ok: false, msg: 'مينفعش تتأرشف دلوقتي' }; return mut((d) => { const x = get(d, id)!; x.status = 'archived'; log(d, x, 'اتأرشفت'); return { ok: true, msg: 'اتأرشفت' } }) },
-    duplicateLive: (id: string): Result => { const { c, err } = host(id, 'comp.manage'); if (err) return err; return mut((d) => { const x: LiveComp = { ...structuredClone(c!), id: nid('lv'), title: c!.title + ' (نسخة)', status: 'draft', run: undefined, results: undefined, rewardTx: undefined, publishedAt: undefined, invalid: undefined, version: 1, log: [], by: d.userId, owner: d.userId, at: nowISO() }; log(d, x, 'نسخة من ' + c!.title); d.live.unshift(x); return { ok: true, msg: 'اتعملت نسخة كمسودة', data: x.id } }) },
+    duplicateLive: (id: string): Result => { const { c, err } = host(id, 'comp.manage'); if (err) return err; return mut((d) => { const x: LiveComp = { ...structuredClone(c!), id: nid('lv'), title: c!.title + ' (نسخة)', status: 'draft', room: c!.room ? { code: '', capacity: c!.room.capacity, showNames: c!.room.showNames } : undefined, run: undefined, results: undefined, rewardTx: undefined, publishedAt: undefined, invalid: undefined, version: 1, log: [], by: d.userId, owner: d.userId, at: nowISO() }; log(d, x, 'نسخة من ' + c!.title); d.live.unshift(x); return { ok: true, msg: 'اتعملت نسخة كمسودة', data: x.id } }) },
     saveFamComp: (fid: string, p: Partial<FamComp>): Result => {
       const st = cur(); const sc = R.scopeOf(st, st.userId)
       if (st.role !== 'admin' || (!sc.general && !sc.families.includes(fid))) return { ok: false, msg: 'إعدادات المسابقات للأسرة بيغيرها أمينها أو أمين عام الخدمة' }

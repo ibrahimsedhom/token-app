@@ -145,6 +145,10 @@ export function Stepper({ value, onChange, min, max, step = 1, label, suffix }: 
   )
 }
 
+/* ---------- 0.16 button group: equal height and width; a button moves to its own row when the labels don't fit ---------- */
+export function ButtonGroup({ children, style, label, className = '' }: { children: ReactNode; style?: React.CSSProperties; label?: string; className?: string }) {
+  return <div className={'btn-group ' + className} role="group" aria-label={label} style={style}>{children}</div>
+}
 /* ---------- QR drawing (simulation) ---------- */
 export function QRGraphic({ code, size = 220, center }: { code: string; size?: number; center?: ReactNode }) {
   const N = 29

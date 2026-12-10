@@ -123,6 +123,8 @@ export default function App() {
   const Screen = SCREENS[route]
   const body = !routeById(route) || !Screen ? <Denied onHome={() => go(HOME[s.role])} /> : allowed ? <Screen param={nav.param} /> : <Denied onHome={() => go(HOME[s.role])} />
   const tabOf = routeById(route)?.tab ?? route
+  // 0.16 projector / big-screen mode: full screen, no navigation, no admin tools
+  if (route === 'c-live-screen') return <div className="projector-shell">{body}</div>
   const wide = (s.role === 'admin' || s.role === 'super') && width >= 960
   const unread = s.notices.filter((x) => x.to === s.userId && !x.read).length
   const pendingApprovals = s.role === 'servant' || s.role === 'admin' ? new Set(approvalItems(s, s.userId).map((x) => x.booking.id)).size : 0
@@ -242,7 +244,7 @@ export function TopBar({ title, back, end, sub }: { title: ReactNode; back?: boo
       {back && <button className="icon-btn plain" aria-label="رجوع" onClick={nav.back}><ChevronRight size={22} /></button>}
       {!back && famLogo && <img src={famLogo} alt={fam!.name} title={fam!.name} className="org-mini" style={{ width: 34, height: 34 }} />}
       <div className="grow"><h1 style={{ fontSize: 20 }}>{title}</h1>{sub && <div className="tiny mute">{sub}</div>}</div>
-      {end}
+      {end && <div className="tb-end">{end}</div>}
       {!back && <button className="icon-btn" aria-label={`الإشعارات${unread ? `، ${unread} جديدة` : ''}`} onClick={() => nav.go('x-notices')}><Bell size={20} />{unread > 0 && <span className="badge-dot" style={{ top: -4, insetInlineEnd: -4 }}>{unread}</span>}</button>}
     </header>
   )

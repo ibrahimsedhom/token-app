@@ -45,7 +45,7 @@ export interface OrgEvent {
   effective: string; reason: string; by: string; at: string; status: 'done' | 'scheduled'
   payload?: { assignmentKind?: Assignment['kind']; to?: string; replaceCollectors?: Record<string, string>; shareFollowups?: boolean; mode?: 'move' | 'add' }
 }
-export interface SoundPrefs { enabled: boolean; notification: boolean; scanner: boolean; success: boolean; alerts: boolean; volume: number; vibrate: boolean }
+export interface SoundPrefs { enabled: boolean; notification: boolean; scanner: boolean; success: boolean; alerts: boolean; volume: number; vibrate: boolean; /** 0.16 TOKEN Live sounds: own switch and own volume */ live?: boolean; liveVolume?: number }
 export interface ContentItem { id: string; kind: 'reading' | 'competition' | 'announcement'; title: string; body: string; ref?: string; date?: string; image?: ImgRef; active: boolean; at: string; by: string }
 
 export interface Member {
@@ -350,12 +350,15 @@ export interface LiveComp {
   mode: 'auto' | 'host'; reward: { first: number; second: number; third: number; participation: number }; celebrate: boolean
   status: LiveStatus; owner: string; by: string; at: string; version: number; log: { at: string; by: string; what: string }[]
   run?: LiveRun; results?: LiveResult[]; rewardTx?: Record<string, string>; publishedAt?: string; invalid?: string[]
+  /** 0.16 competition room: 6-digit code (unique among active rooms), lock, capacity, who participants see, removed participants */
+  room?: LiveRoom; cover?: ImgRef; sound?: boolean
   /** TOKEN Teams: assignment editable before start, frozen into run.teams at start */ teams?: { id: string; name: string; memberIds: string[]; color?: string }[]; teamTx?: Record<string, string>; /** proposed default false: absent assigned members are not rewarded */ teamRewardAbsent?: boolean
   /** result privacy (§213): winners are announced only after «إعلان الفايزين», and only the names of winners who agreed */ winnersPublic?: boolean; winnerConsent?: Record<string, boolean>
   /** scoring mode chosen before start and frozen into run.scoring when the competition starts */ scoring?: ScoringMode
 }
 export type ScoringMode = 'accuracy_speed' | 'accuracy' | 'points'
-export interface LiveJoin { compId: string; memberId: string; at: number; sim?: boolean; name?: string }
+export interface LiveRoom { code: string; locked?: boolean; capacity?: number; showNames?: 'first' | 'count'; kicked?: { memberId: string; reason: string; by: string; at: string }[] }
+export interface LiveJoin { compId: string; memberId: string; at: number; sim?: boolean; name?: string; /** 0.16 */ ready?: boolean; offline?: boolean }
 export interface LiveAnswer { compId: string; memberId: string; idx: number; choice: string[]; ms: number; at: number }
 export interface FamComp { daily: boolean; dailyOpen?: string; dailyClose?: string; live: boolean; liveTime: number; liveReward: number; liveParticipation: number; celebrate: boolean; sims: boolean }
 

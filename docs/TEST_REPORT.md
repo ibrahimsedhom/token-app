@@ -1,9 +1,9 @@
-# Test Report — TOKEN 0.15.0 (Super Admin & organization management)
+# Test Report — TOKEN 0.16.0 (Global Mobile UX & TOKEN Live rooms)
 
-Executed on 9 December 2026 against the release build `app/dist/index.html`. Logs: `test/logs-0.15.0/`.
+Executed on 10 December 2026 against the release build `app/dist/index.html`. Logs: `test/logs-0.16.0/`.
 
-- SHA-256 of the tested build: `c9df934976b4b621f192461577eb278d893cc3bd4bc30c81ea11b616795acf18`
-- SHA-256 of the published `index.html` (GitHub Pages and the artifact): `c9df934976b4b621f192461577eb278d893cc3bd4bc30c81ea11b616795acf18` — **identical**
+- SHA-256 of the tested build: `8cda2703b9e0eaed21c906a347a01566a2633c4307a2270ac6a890211898d690`
+- SHA-256 of the published `index.html` (GitHub Pages and the artifact): `8cda2703b9e0eaed21c906a347a01566a2633c4307a2270ac6a890211898d690` — **identical**
 - The CI workflow `.github/workflows/validate.yml` rebuilds from source on GitHub and fails if the rebuilt file differs from `index.html`.
 
 Every number below comes from a run that executed (`test/out/*.log`). Nothing is reported as passed without being run.
@@ -12,7 +12,7 @@ Every number below comes from a run that executed (`test/out/*.log`). Nothing is
 | Suite | Category | Checks | Result |
 |---|---|---|---|
 | `smoke.py` | Smoke: every role signs in, main screens render, no page errors | all screens | **No errors** |
-| `routes.py` | Route sweep: every route for every role, access refusals | all 99 routes | **No errors** |
+| `routes.py` | Route sweep: every route for every role, access refusals | all 119 routes | **No errors** |
 | `flows.py` | End-to-end user flows | 30 | **30 passed, 0 failed** |
 | `edge.py` | Edge cases and validation | 39 | **39 passed, 0 failed** |
 | `images.py` | Images, branding, uploads | 46 | **46 passed, 0 failed** |
@@ -27,21 +27,25 @@ Every number below comes from a run that executed (`test/out/*.log`). Nothing is
 | `accept_v12.py` | 0.12 — AU, ES, GR, CL, RP, QT, TM, AN, UP, DB, DC, PX, UX | 104 | **104 passed, 0 failed** |
 | `accept_v13.py` | 0.13 — PM, MP, CR, FD, QI, QH, PH, EX, OB, MX | 60 | **60 passed, 0 failed** |
 | `accept_v14.py` | 0.14 — DC, ST, AD, LC, VS, IM, UN, WA, RL, UX, SC | 77 | **77 passed, 0 failed** |
+| `accept_v141.py` | 0.14.1 — CN, DV, PM, JS, VD, RV, X | 39 | **39 passed, 0 failed** |
 | `accept_v15.py` | 0.15 — Super Admin & organization management (SA1–SA25, SB1–SB10) | 36 | **36 passed, 0 failed** |
-| `accept_v141.py` | **New**: 0.14.1 — CN 21, DV 11, PM 1, JS 2, VD 1, RV 2, X 1 | 39 | **39 passed, 0 failed** |
-| **Total scripted checks** | | **929** + smoke + route sweep | **0 failures** |
+| `accept_v16.py` | **New**: 0.16 — mobile layout on 11 viewports (UX1–UX8), TOKEN Live rooms (LV1–LV20), X1 | 29 | **29 passed, 0 failed** |
+| **Total scripted checks** | | **958** + smoke + route sweep | **0 failures** |
 
-Baseline reproduced: the 17 suites of 0.14.1 (893 checks) still run on the 0.15.0 build — the previous suites now total 893 checks — and `accept_v15` adds 36. The route table grew from 99 to 117 routes (18 Super Admin screens).
+Baseline reproduced: the 18 suites of 0.15.0 (929 checks) run on the 0.16.0 build — they now total 929 checks — and `accept_v16` adds 29. Routes: 119 (new: `m-live-join`, `c-live-screen`).
 
-## Coverage of 0.15.0 — each scenario of §18 by its own check
-SA1 sign-in · SA2 church · SA3a/SB2/SA3 wizard (draft, resume, validation, activation) · SA4 service-admin account · SA5 assign existing admin with before/after preview · SA6 family · SA7 class and class admin · SA8 servant · SA9 move between services · SA10 change service admin · SA11 out-of-scope refusal · SA12 no escalation · SA13 last Super Admin / last General Admin · SA14 Live on for one service · SA15 Live off for another (refused, hidden, restored) · SA16 competition officials · SA17 no publishing without permission · SA18 competitions kept · SA19 balances and transactions kept · SA20 audit log · SA21/SB8 migration · SA22 mobile sizes · SA23 = this full regression · SA24/SB3/SB4 no leakage between churches · SA25 sensitive data. Traceability: `docs/requirements/COMPLIANCE_0150.md`.
+`accept_v16` was also run with the CI runner's fallback font (Alexandria hidden, DejaVu used): **29 passed, 0 failed**.
+
+## What `accept_v16` measures
+- **Layout (bounding boxes)** on 320×568, 360×640, 375×667, 375×812, 390×844, 393×852, 402×874, 414×896, 430×932, 440×956, 768×1024 with an emulated iPhone status bar (47 px) and home indicator (34 px): no horizontal overflow; title below the status bar, ≤ 2 lines, not clipped; button labels and icons inside the button; buttons on one line share height and top; last item clear of the bottom bar and the review button (UX2); safe areas read only as tokens (UX1); wallet pair (UX3); family header and banner art (UX4); messages and review button placement (UX5); keyboard (UX6); busy button size (UX7); dark theme (UX8).
+- **TOKEN Live**: unique 6-digit code (LV1), QR structure of the join link (LV2), host waiting room (LV3), join states incl. locked and other family (LV4), join by code UI and «already» (LV5), participant waiting room without host tools (LV6), ready (LV7), projector refused to members (LV8), remove before start (LV9), projector lobby and question without admin tools or messages (LV10–LV11), host control during a question (LV12), participant question without correct answers (LV13), answer confirmation (LV14), reveal with own tile (LV15), distribution only after close (LV16), sound settings (LV17), per-competition sound switch (LV18), copy resets the code (LV19), wizard room settings (LV20).
 
 ## Test levels (kept separate)
-- **Domain logic, [LOGIC]**: real engine functions inside the built page (`window.__tokenAuthz`, `__tokenOrg15`, `__tokenSuper` …) or saved state.
-- **UI, [UI]**: drives the interface and reads the screen and saved state.
-- **Integration simulation, [MUT]**: calls the real store action as the signed-in user (including users who must be refused) and checks the saved state.
+- **Domain logic, [LOGIC]**: real engine functions inside the built page.
+- **UI, [UI]**: drives the interface and measures the screen and saved state.
+- **Integration simulation, [MUT]**: calls the real store action as the signed-in user and checks the saved state.
+- **Before/After screenshots**: `docs/ux/UX_SCREENSHOT_REPORT_0160.md` — for human review, not counted as checks.
 - **Manual / real-device review**: not executed and not counted.
-- **Production-only (not executed)**: real authentication, server-side authorization, multi-device sync, push and WhatsApp delivery, maps, payments.
 
 ## Reproduce
 ```bash
@@ -53,8 +57,8 @@ python3 gen_docs.py ../docs
 ```
 
 ## Changes to older tests in this round
-No existing check was changed, removed or weakened. `run_all.py` now also runs `accept_v15`; `gen_docs.py` lists the Super Admin role and the 0.15 scope rules. `accept_v15` was also run with the CI runner's fallback Arabic font (DejaVu Sans): 36/36 passed (`test/logs-0.15.0/accept_v15_ci_fonts.txt`).
+None — no existing check was changed or removed. `run_all.py` now also runs `accept_v16`; new helper `test/visual_lib.py`.
 
 
 ## Not tested / not possible here
-Physical iPhone and Android devices, real multi-device synchronization, push notifications, maps, WhatsApp delivery, store/code-push updates, payments and server-side security. All are deferred to production or to the Product Owner's device review.
+Physical iPhone and Android devices (Safari, Chrome, Samsung Internet, installed PWA, Dynamic Type, gesture navigation, real keyboard), real multi-device synchronization, push notifications, maps, WhatsApp delivery, payments and server-side security.

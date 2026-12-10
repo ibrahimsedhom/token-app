@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { KeyRound, Radio, RefreshCw, QrCode, HandCoins, CalendarDays, BookOpen, Flame, Ticket, ChevronLeft, Wifi, WifiOff, Info, CircleCheck, CircleX, Clock3, MapPin, Award, Trophy, Star, Lock, Bell, Languages, Palette, ShieldCheck, Trash2, LogOut, Sparkles, Users, Church } from 'lucide-react'
 import { useStore } from '../store'
 import { useNav, TopBar } from '../App'
-import { useUI, Avatar, Badge, StatusBadge, Bar, Section, Empty, Row, IconTile, Seg, Chips, Stepper, QRGraphic, Switch, Warn } from '../ui'
+import { useUI, Avatar, Badge, StatusBadge, Bar, Section, Empty, Row, IconTile, Seg, Chips, Stepper, QRGraphic, Switch, Warn, ButtonGroup } from '../ui'
 import { LogoMark } from '../logo'
 import * as R from '../engine/rules'
 import * as X from '../engine/exc'
@@ -209,10 +209,10 @@ function WalletScreen() {
           <div className="row" style={{ alignItems: 'baseline', gap: 8 }}><span className="amt">{R.n(w.available)}</span><span>توكن</span></div>
           <div className="split"><div><b>{R.n(w.reserved)}</b><span>محجوز لطلبات</span></div><div><b>{R.n(w.spent)}</b><span>مصروف</span></div><div><b>{R.n(w.earned)}</b><span>إجمالي اللي كسبته</span></div></div>
         </div>
-        <div className="row" style={{ marginTop: 12 }}>
-          <button className="btn pri grow" onClick={() => nav.go('m-events')}><Ticket size={18} /> اصرف في رحلة</button>
-          {feature('withdraw') && <button className="btn sec grow" onClick={() => nav.go('m-withdraw')}><HandCoins size={18} /> سحب كاش</button>}
-        </div>
+        <ButtonGroup style={{ marginTop: 12 }} label="إجراءات المحفظة">
+          <button className="btn pri" onClick={() => nav.go('m-events')}><Ticket size={18} /> اصرف في رحلة</button>
+          {feature('withdraw') && <button className="btn sec" onClick={() => nav.go('m-withdraw')}><HandCoins size={18} /> سحب كاش</button>}
+        </ButtonGroup>
         <div className="card tint small" style={{ marginTop: 12, display: 'flex', gap: 10 }}><Info size={18} style={{ flex: 'none' }} className="pri" /><span>التوكن الواحد بجنيه. رصيدك تراكمي، ما بينتهيش ولا بيتصفّر آخر السنة، وما بيتحولش لحد تاني.</span></div>
         <Section title="الحركات">
           <Chips label="فلتر الحركات" value={f} onChange={setF} items={[{ id: 'all', label: 'الكل' }, { id: 'earn', label: 'كسب' }, { id: 'spend', label: 'صرف' }, { id: 'hold', label: 'محجوز' }, { id: 'fix', label: 'تصحيحات' }]} />

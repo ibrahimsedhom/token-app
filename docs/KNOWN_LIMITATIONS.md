@@ -1,8 +1,10 @@
-# Known Limitations — TOKEN 0.14.1
+# Known Limitations — TOKEN 0.16.0
 
 The prototype is a design-first, single-file web app with fictional data. These limitations are deliberate or not yet addressed.
 
 ## By design (prototype phase)
+
+- 0.16.0: TOKEN Live rooms (code, QR, join link, waiting rooms, projector) run on one device; another «device» is another tab or account in the same browser. Scanning a room QR is simulated (the camera is not opened for room QR). Covers are chosen from built-in art (no upload). The mobile review used browser emulation of the iPhone status bar and home indicator — no physical device was used. The production design is in `docs/REALTIME_ARCHITECTURE.md`.
 
 - 0.14.0 additions are simulations where the original says so: the map (fictional coordinates in a small demo area, no map service), place search and reverse geocoding (fictional places), WhatsApp sending (queue and progress only; «delivered» and «read» exist only with the WhatsApp Business API), camera and gallery permission prompts (simulated device dialogs), pull-to-refresh (re-reads local state; no server).
 

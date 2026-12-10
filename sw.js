@@ -1,5 +1,5 @@
 /* TOKEN PWA service worker — app shell offline, network first for the page so new builds arrive. */
-const VERSION = 'token-0.14.1-pwa2'
+const VERSION = 'token-0.16.0'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/icon.svg']
 const FONTS = 'token-fonts'
 

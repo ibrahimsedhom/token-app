@@ -144,6 +144,7 @@ export function liveIssues(st: State, c: LiveComp, now: number) {
 }
 export function liveEligible(st: State, c: LiveComp, m: Member | undefined) {
   if (!m || !m.active) return false
+  if (kickedFrom(c, m.id)) return false
   const fam = R.familyOfClass(st, m.classId)
   if (st.config.famComp?.[fam ?? '']?.live === false) return false
   if (c.classIds.length) return c.classIds.includes(m.classId)
@@ -152,5 +153,28 @@ export function liveEligible(st: State, c: LiveComp, m: Member | undefined) {
 export function newLive(by: string, startAt: string, fam: string[]): LiveComp {
   return { id: '', title: '', familyIds: fam, classIds: [], startAt, waitMin: 10, lateJoin: true, questions: [], timeSec: 20, revealSec: 5, transitionSec: 3, countdownSec: 5, mode: 'auto', reward: { first: 30, second: 20, third: 10, participation: 5 }, celebrate: true, status: 'draft', owner: by, by, at: '', version: 1, log: [] }
 }
+/* ---------- 0.16 competition rooms ---------- */
+export const ACTIVE_ROOM = (c: LiveComp) => !['finished', 'published', 'cancelled', 'archived'].includes(c.status)
+/** 6-digit code from the competition id, moved on until it is unique among the active rooms */
+export function newRoomCode(st: State, c: LiveComp) {
+  let h = 2166136261; for (let i = 0; i < c.id.length; i++) { h ^= c.id.charCodeAt(i); h = Math.imul(h, 16777619) }
+  let code = 100000 + ((h >>> 0) % 900000)
+  const taken = new Set(st.live.filter((x) => x.id !== c.id && ACTIVE_ROOM(x) && x.room?.code).map((x) => x.room!.code))
+  while (taken.has(String(code))) code = code >= 999999 ? 100000 : code + 1
+  return String(code)
+}
+export const joinLink = (code: string) => { try { return `${location.origin}${location.pathname}#m-live-join--${code}` } catch { return `#m-live-join--${code}` } }
+export const roomFull = (st: State, c: LiveComp) => !!c.room?.capacity && st.liveJoins.filter((j) => j.compId === c.id && !j.sim).length >= c.room.capacity
+export const kickedFrom = (c: LiveComp, memberId: string) => (c.room?.kicked ?? []).some((k) => k.memberId === memberId)
+/** answer distribution of a closed question (real + labelled simulated participants); never computed for an open question */
+export function distribution(st: State, c: LiveComp, idx: number) {
+  const q = c.questions[idx]; if (!q) return []
+  const joins = st.liveJoins.filter((j) => j.compId === c.id)
+  const counts = q.options.map((o) => ({ id: o.id, text: o.text, n: 0, correct: q.correct.includes(o.id) }))
+  for (const j of joins) { const a = j.sim ? simAnswer(c, j.memberId, idx) : st.liveAnswers.find((x) => x.compId === c.id && x.memberId === j.memberId && x.idx === idx); a?.choice.forEach((ch) => { const k = counts.find((x) => x.id === ch); if (k) k.n++ }) }
+  return counts
+}
+/** first name only (privacy of minors on shared screens) */
+export const firstName = (name: string) => name.split(/\s+/)[0]
 export type { Question }
-;(globalThis as unknown as { __tokenLive: unknown }).__tokenLive = { project, grade, simAnswer, pointsFor, liveIssues, shownStatus, elapsedOf, liveEligible }
+;(globalThis as unknown as { __tokenLive: unknown }).__tokenLive = { project, grade, simAnswer, pointsFor, liveIssues, shownStatus, elapsedOf, liveEligible, newRoomCode, distribution }

@@ -172,6 +172,17 @@ The prototype implements each item on the default shown; none of them is a final
 
 **Conflicts recorded:** the 0.14.1 design freeze and its «no new product modules» gate are superseded by the Product Owner's 0.15.0 request; rule BR-O1 «one church per deployment» is replaced by multi-church with isolation (single-church behaviour unchanged).
 
+## Added in 0.16.0 — need a Product Owner decision
+
+| ID | Decision | Prototype default | Alternatives | Tests |
+|---|---|---|---|---|
+| D73 | TOKEN Live room code | 6 digits, created when the waiting room opens, unique among active rooms; the code only finds the room — eligibility (account, class, service) is still checked | a new code per session; an 8-digit code | accept_v16 LV1, LV4 |
+| D74 | Names on shared screens | Participants and the projector see first names only; the host sees full names; the host can switch to «count only»; member photos never appear on the projector | count only by default; full names | LV3, LV10 |
+| D75 | Removing a participant | Host only, before the start, with a recorded reason; the member is notified and cannot re-enter the same competition | at any time; without blocking re-entry | LV9 |
+| D76 | TOKEN Live sounds | Simple tones synthesized in the app (no Kahoot sounds or music), on by default with their own switch and volume; respect sound settings and reduced motion | off by default; licensed sounds from a sound designer | LV17 |
+
+**Unchanged by 0.16.0:** all approved decisions (D58–D66), the 0.15 Super Admin decisions (D67–D72) and the competition rules (no model answers before a question closes, verse source rules, no rewards for simulated participants, no permanent ranking).
+
 ## Unresolved (needs a Product Owner decision)
 
 - **U1**: Settlement policy for the balance of a closed account (keep, cash refund, donate, other). The prototype keeps it recorded.

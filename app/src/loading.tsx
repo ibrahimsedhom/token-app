@@ -70,7 +70,7 @@ export function AsyncButton<T extends Res = Res>({ onRun, children, className = 
       onDone?.(r)
     } finally { lock.current = false; if (alive.current) setBusy(false) }
   }
-  return <button type="button" className={className + (busy ? ' is-busy' : '')} style={style} aria-label={ariaLabel} aria-busy={busy} aria-disabled={busy || disabled} disabled={disabled} onClick={() => { if (!busy) run() }}>{busy ? <><Spinner light={className.includes('pri') || className.includes('danger')} /> {busyLabel ?? 'جاري التنفيذ'}</> : children}</button>
+  return <button type="button" className={className + (busy ? ' is-busy' : '')} style={style} aria-label={ariaLabel} aria-busy={busy} aria-disabled={busy || disabled} disabled={disabled} onClick={() => { if (!busy) run() }}><span className="btn-lbl">{children}</span>{busy && <span className="btn-busy" role="status"><Spinner light={className.includes('pri') || className.includes('danger')} /> {busyLabel ?? 'جاري التنفيذ'}</span>}</button>
 }
 export function RefreshButton({ onRefresh, label = 'تحديث' }: { onRefresh: () => void | Promise<void>; label?: string }) {
   const [busy, setBusy] = useState(false)

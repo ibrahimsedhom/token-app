@@ -16,6 +16,8 @@ import { hasPerm } from '../store-comp'
 import { famCompOf } from '../store-live'
 import { sound } from '../sound'
 import type { LiveComp, State, Question } from '../types'
+import { HostLobby, HostControl, ParticipantLobby, JoinByCode, Projector, RoomCode } from './live2'
+import { KeyRound, Monitor } from 'lucide-react'
 
 function useTick(ms = 250) { const [, setN] = useState(0); useEffect(() => { const h = setInterval(() => setN((x) => x + 1), ms); return () => clearInterval(h) }, [ms]) }
 const reduced = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false } }
@@ -78,6 +80,8 @@ function LiveWizard({ param }: { param?: string }) {
         {step === 0 && <div className="stack">
           <Field label="اسم المسابقة" id="lw-t"><input id="lw-t" className="input" value={c.title} onChange={(e) => setC({ ...c, title: e.target.value })} placeholder="مثلًا: تحدي سفر الأعمال" /></Field>
           <Field label="وصف قصير" id="lw-d"><input id="lw-d" className="input" value={c.desc ?? ''} onChange={(e) => setC({ ...c, desc: e.target.value })} /></Field>
+          <span className="tiny">صورة الغلاف</span>
+          <Seg label="صورة الغلاف" value={c.cover?.startsWith('gen:church') ? 'church' : c.cover ? 'family' : 'none'} onChange={(v) => setC({ ...c, cover: v === 'none' ? undefined : v === 'church' ? 'gen:church-cover:lv' : 'gen:family-cover:' + (c.familyIds[0] ?? 'lv') })} items={[{ id: 'none', label: 'من غير غلاف' }, { id: 'family', label: 'غلاف الأسرة' }, { id: 'church', label: 'غلاف الكنيسة' }]} />
           <b className="tiny">الأسر المشاركة</b>
           {fams.map((f) => <label key={f.id} className="row small" style={{ gap: 8 }}><input type="checkbox" aria-label={f.name} checked={c.familyIds.includes(f.id)} onChange={() => setC({ ...c, classIds: [], familyIds: c.familyIds.includes(f.id) ? c.familyIds.filter((x) => x !== f.id) : [...c.familyIds, f.id] })} /> {f.name}{famCompOf(s, f.id).live ? '' : ' — المباشرة مقفولة في إعدادات الأسرة'}</label>)}
         </div>}
@@ -86,6 +90,11 @@ function LiveWizard({ param }: { param?: string }) {
           <Seg label="غرفة الانتظار بتفتح قبلها" value={String(c.waitMin) as '5' | '10' | '15' | '30'} onChange={(v) => setC({ ...c, waitMin: +v })} items={[{ id: '5', label: '5 د' }, { id: '10', label: '10 د' }, { id: '15', label: '15 د' }, { id: '30', label: '30 د' }]} />
           <div className="row between"><span className="small">السماح بالانضمام بعد البداية</span><Switch label="الانضمام المتأخر" on={c.lateJoin} onChange={(v) => setC({ ...c, lateJoin: v })} /></div>
           <p className="tiny mute">اللي بينضم متأخر بيبدأ من السؤال الحالي، والأسئلة اللي فاتته بتتحسب من غير إجابة.</p>
+          <b className="tiny">الغرفة</b>
+          <Field label="أقصى عدد مشاركين (فاضي = من غير حد)" id="lw-cap"><input id="lw-cap" className="input num" inputMode="numeric" value={c.room?.capacity ?? ''} onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, '')) || undefined; setC({ ...c, room: { ...(c.room ?? { code: '' }), capacity: n && n <= 500 ? n : c.room?.capacity } }) }} /></Field>
+          <span className="tiny">المشاركين بيشوفوا مين في الغرفة</span>
+          <Seg label="المشاركين بيشوفوا" value={c.room?.showNames ?? 'first'} onChange={(v) => setC({ ...c, room: { ...(c.room ?? { code: '' }), showNames: v } })} items={[{ id: 'first', label: 'الاسم الأول' }, { id: 'count', label: 'العدد بس' }]} />
+          <p className="tiny mute">كود الغرفة (6 أرقام) والـQR ورابط الانضمام بيتعملوا أول ما غرفة الانتظار تتفتح. الكود بيوصّل للغرفة بس — الدخول بعد التحقق من الحساب والفصل والخدمة.</p>
         </div>}
         {step === 2 && <div className="stack">
           <Warn tone="info">الأسئلة من بنك الأسئلة المشترك مع المسابقة اليومية — كل سؤال لازم يكون له إجابة نموذجية. تقدر ترفع ملف أسئلة من «رفع ملف أسئلة».</Warn>
@@ -118,6 +127,8 @@ function LiveWizard({ param }: { param?: string }) {
           <Warn tone="info">الفايز: أكتر إجابات صح، ولو اتعادلوا الأقل في مجموع وقت الإجابات الصح، ولو اتعادلوا تاني المركز بيبقى مشترك. النقط للعرض بس ومش توكن.</Warn>
           <label className="field"><span className="label">طريقة الترتيب (بتتثبت لما المسابقة تبدأ)</span><select id="lv-sc" className="input" value={c.scoring ?? 'accuracy_speed'} onChange={(e) => setC({ ...c, scoring: e.target.value as LiveComp['scoring'] })}>{(Object.keys(L.SCORING_AR) as (keyof typeof L.SCORING_AR)[]).map((k) => <option key={k} value={k}>{L.SCORING_AR[k]}</option>)}</select></label>
           <div className="row between"><span className="small">احتفال الفايز (كونفيتي وصوت)</span><Switch label="احتفال الفايز" on={c.celebrate} onChange={(v) => setC({ ...c, celebrate: v })} /></div>
+          <div className="row between"><span className="small">أصوات المسابقة (الدخول والعد والإجابة)</span><Switch label="أصوات المسابقة" on={c.sound !== false} onChange={(v) => setC({ ...c, sound: v })} /></div>
+          <p className="tiny mute">كل مشارك يقدر يقفل الصوت عنده أو يوطيه من «الأصوات». نتيجة كل واحد ليه هو بس، وأسماء الفايزين بتظهر بعد «إعلان الفايزين» وبموافقتهم.</p>
         </div>}
         {step === 5 && <div className="stack">
           <div className="card stack" style={{ gap: 4 }}>
@@ -143,6 +154,7 @@ function LiveWizard({ param }: { param?: string }) {
 function LiveHost({ param }: { param?: string }) {
   const st = useStore(); const { s } = st; const ui = useUI(); const nav = useNav(); useTick(300)
   const c = s.live.find((x) => x.id === param)
+  useEffect(() => { sound.setRoom(c?.sound !== false); return () => sound.setRoom(true) }, [c?.sound])
   const ticked = useRef('')
   const now = L.clockNow(s); const p = c ? L.project(c, now) : null
   useEffect(() => { if (c && p && p.phase === 'done' && ['live'].includes(c.status) && ticked.current !== c.id) { ticked.current = c.id; st.liveTick() } })
@@ -158,12 +170,14 @@ function LiveHost({ param }: { param?: string }) {
     <>
       <TopBar title="إدارة المسابقة المباشرة" back sub={c.title} end={<Badge tone={L.STATUS_TONE[shown]}>{L.STATUS_AR[shown]}</Badge>} />
       <div className="scroll-area">
+        {pre && <HostLobby c={c} />}
         <div className="card lv-host">
-          {pre && <><div className="row between"><b>غرفة الانتظار</b><span className="small">{joins.length} مشارك</span></div><span className="tiny mute">البداية {c.startAt.replace('T', ' ')}{p.phase === 'before' ? ` — الغرفة بتفتح بعد ${mmss(p.left - c.waitMin * 60000)}` : ` — باقي ${mmss(p.left)}`}</span></>}
+          {pre && <span className="tiny mute">البداية {c.startAt.replace('T', ' ')}{p.phase === 'before' ? ` — الغرفة بتفتح بعد ${mmss(p.left - c.waitMin * 60000)}` : ''}{c.room?.code ? ` — كود الغرفة ${c.room.code}` : ''}</span>}
           {c.run && !['finished', 'published', 'cancelled'].includes(c.status) && <>
             <div className="row between"><b>{p.phase === 'countdown' ? 'العد التنازلي' : p.phase === 'done' ? 'بنصحح' : `سؤال ${p.idx + 1} من ${c.questions.length}`}</b><span className="lv-clock" aria-label="الوقت الباقي"><Timer size={14} /> {c.status === 'paused' ? 'متوقف' : p.phase === 'host' ? 'مستني المضيف' : sec(p.left) + ' ث'}</span></div>
             {q && <><p className="small" style={{ margin: '6px 0' }}>{q.text}</p><span className="tiny">الإجابة الصح (للمضيف بس): {q.options.filter((o) => q.correct.includes(o.id)).map((o) => o.text).join('، ')}</span>
               <span className="tiny mute">{p.phase === 'question' ? `جاوب ${L.answeredNow(s, c, p.idx, p.qElapsed)} من ${joins.length}` : p.phase === 'transition' && p.skipped ? 'السؤال ده اتلغى' : 'الإجابات اتقفلت'}</span></>}
+            {p.idx >= 0 && <HostControl c={c} p={p} />}
           </>}
           {['finished', 'published'].includes(c.status) && <span className="small">{c.status === 'finished' ? 'المسابقة خلصت — راجع النتايج وبعدين انشرها.' : `النتايج اتنشرت${c.publishedAt ? ' ' + c.publishedAt.replace('T', ' ').slice(0, 16) : ''}`}</span>}
           {c.status === 'cancelled' && <span className="small">المسابقة اتلغت.</span>}
@@ -194,8 +208,8 @@ function LiveHost({ param }: { param?: string }) {
         </Section>}
         <TeamsPanel c={c} />
         {c.results && <QuestionAnalytics c={c} />}
-        <button className="btn sm sec" onClick={() => nav.go('c-live-split', c.id)}>عرض مقسوم: المضيف ومشاركين (محاكاة)</button>
-        {!(hasPerm(s, 'comp.results') || hasPerm(s, 'comp.host') || hasPerm(s, 'comp.manage')) ? <Section title={`المشاركين (${joins.length})`}><span className="tiny mute">الأسماء مخفية — صلاحيتك على النتايج المجمّعة بس.</span></Section> :         <Section title={`المشاركين (${joins.length})`}><div className="card stack" style={{ gap: 4 }}>{joins.length ? joins.map((j) => <span key={j.memberId} className="small row" style={{ gap: 6 }}>{j.sim ? j.name : s.members.find((m) => m.id === j.memberId)?.name}{j.sim && <Badge tone="mute">تجريبي</Badge>}</span>) : <span className="tiny mute">لسه محدش دخل</span>}</div></Section>}
+        <div className="btn-group" style={{ marginTop: 10 }}>{!pre && <button className="btn sm sec" onClick={() => nav.go('c-live-screen', c.id)}><Monitor size={16} /> شاشة العرض</button>}<button className="btn sm sec" onClick={() => nav.go('c-live-split', c.id)}>عرض مقسوم: المضيف ومشاركين (محاكاة)</button></div>
+        {pre ? null : !(hasPerm(s, 'comp.results') || hasPerm(s, 'comp.host') || hasPerm(s, 'comp.manage')) ? <Section title={`المشاركين (${joins.length})`}><span className="tiny mute">الأسماء مخفية — صلاحيتك على النتايج المجمّعة بس.</span></Section> :         <Section title={`المشاركين (${joins.length})`}><div className="card stack" style={{ gap: 4 }}>{joins.length ? joins.map((j) => <span key={j.memberId} className="small row" style={{ gap: 6 }}>{j.sim ? j.name : s.members.find((m) => m.id === j.memberId)?.name}{j.sim && <Badge tone="mute">تجريبي</Badge>}</span>) : <span className="tiny mute">لسه محدش دخل</span>}</div></Section>}
         <Section title="السجل"><div className="card stack" style={{ gap: 3 }}>{c.log.slice(0, 12).map((l, i) => <span key={i} className="tiny">{l.at.replace('T', ' ').slice(0, 16)} — {l.what}</span>)}</div></Section>
         <p className="tiny mute">العرض ده محاكاة على نفس الجهاز بساعة مشتركة. في التطبيق الحقيقي السيرفر هو اللي بيملك الوقت وحالة المسابقة، وكل الأجهزة بتتزامن معاه.</p>
       </div>
@@ -274,6 +288,7 @@ function MemberLive({ param }: { param?: string }) {
     <>
       <TopBar title="المسابقات المباشرة" back />
       <div className="scroll-area">
+        <button className="btn pri block" style={{ marginTop: 6 }} onClick={() => nav.go('m-live-join')}><KeyRound size={18} /> ادخل بكود الغرفة</button>
         <Section title="الجاية ودلوقتي">{up.length ? <div className="list">{up.map((c) => { const stt = L.shownStatus(c, now); return <Row key={c.id} icon={<IconTile tone="gold"><Radio size={17} /></IconTile>} title={c.title} sub={`${R.fmtDate(c.startAt.slice(0, 10))} ${c.startAt.slice(11, 16)} — ${c.questions.length} سؤال`} end={<Badge tone={L.STATUS_TONE[stt]}>{L.STATUS_AR[stt]}</Badge>} onClick={() => nav.go('m-live', c.id)} /> })}</div> : <Empty icon={<Radio size={24} />} title="مفيش مسابقات مباشرة جاية" text="أول ما تتجدول مسابقة لفصلك هتظهر هنا ويوصلك إشعار." />}</Section>
         <Section title="مشاركاتي">{past.length ? <div className="list">{past.map((c) => { const r = c.results?.find((x) => x.memberId === s.userId); return <Row key={c.id} title={c.title} sub={`${r?.correct ?? 0} إجابة صح${c.status === 'published' && r?.reward ? ` — ${r.reward} توكن` : ''}`} end={c.status === 'published' && r?.rank === 1 && r.correct > 0 ? <Badge tone="gold">فايز</Badge> : <span className="tiny mute">{c.status === 'published' ? 'اتنشرت' : 'بتتراجع'}</span>} onClick={() => nav.go('m-live', c.id)} /> })}</div> : <p className="tiny mute">لسه ما شاركتش في مسابقة مباشرة.</p>}</Section>
         <p className="tiny mute">نتيجتك ليك إنت. الترتيب بيظهر للفايزين في المسابقة نفسها بس، ومفيش ترتيب دائم.</p>
@@ -284,15 +299,25 @@ function MemberLive({ param }: { param?: string }) {
 function LivePlay({ id }: { id: string }) {
   const st = useStore(); const { s } = st; const ui = useUI(); useTick(200)
   const c = s.live.find((x) => x.id === id)
+  useEffect(() => { sound.setRoom(c?.sound !== false); return () => sound.setRoom(true) }, [c?.sound])
   const [off, setOff] = useState(false); const [pick, setPick] = useState<string[]>([])
   const lastCount = useRef(-1); const ticked = useRef(false)
   const now = L.clockNow(s); const p = c ? L.project(c, now) : null
   const joined = !!c && s.liveJoins.some((j) => j.compId === c.id && j.memberId === s.userId)
   useEffect(() => { if (p?.phase === 'countdown') { const n = sec(p.left); if (n !== lastCount.current) { lastCount.current = n; sound.play('live_tick') } } })
   useEffect(() => { setPick([]) }, [p?.idx])
+  const phaseRef = useRef('')
+  useEffect(() => { // 0.16 sounds for each step (own switch and volume in the sound settings)
+    if (!c || !p) return; const k = `${p.phase}:${p.idx}:${c.status}`; if (k === phaseRef.current) return; const prev = phaseRef.current; phaseRef.current = k; if (!prev) return
+    if (p.phase === 'countdown' && !prev.startsWith('countdown')) sound.play('live_start')
+    else if (p.phase === 'question' && p.idx > 0 && !prev.startsWith('question')) sound.play('live_next')
+    else if (p.phase === 'reveal' && prev.startsWith('question')) { const q0 = c.questions[p.idx]; const a0 = s.liveAnswers.find((x) => x.compId === c.id && x.memberId === s.userId && x.idx === p.idx); if (q0?.type !== 'poll') sound.play(!a0 ? 'live_timeup' : QT.isRight(q0, a0.choice) ? 'live_correct' : 'live_wrong') }
+    else if (['finished', 'published'].includes(c.status) && !/finished|published/.test(prev)) sound.play('live_end')
+  })
   useEffect(() => { if (c && p?.phase === 'done' && c.status === 'live' && !ticked.current) { ticked.current = true; st.liveTick() } })
   if (!c || !p) return <><TopBar title="المسابقة المباشرة" back /><div className="scroll-area"><Empty title="المسابقة مش موجودة" /></div></>
   const me = s.members.find((m) => m.id === s.userId)
+  if (me && L.kickedFrom(c, me.id)) return <><TopBar title={c.title} back /><div className="scroll-area"><Warn>المضيف شالك من الغرفة دي. كلّم الخادم لو فيه لبس.</Warn></div></>
   if (!L.liveEligible(s, c, me)) return <><TopBar title={c.title} back /><div className="scroll-area"><Warn>المسابقة دي مش لفصلك.</Warn></div></>
   const myAns = (i: number) => s.liveAnswers.find((a) => a.compId === c.id && a.memberId === s.userId && a.idx === i)
   const joins = s.liveJoins.filter((j) => j.compId === c.id)
@@ -311,13 +336,11 @@ function LivePlay({ id }: { id: string }) {
       return <div className="lv-center"><Radio size={40} className="gold" /><b>{c.title}</b><span className="small">{joins.length} في الغرفة دلوقتي</span>
         <AsyncButton className="btn pri" busy="بندخّلك" onRun={() => st.joinLive(c.id)} onDone={(r) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>{c.run ? 'انضم دلوقتي' : 'ادخل غرفة الانتظار'}</AsyncButton></div>
     }
-    if (p.phase === 'waiting') return <div className="lv-center"><Users size={38} /><b>إنت في غرفة الانتظار</b><span className="small">{joins.length} مشارك</span>
-      <div className="row wrap" style={{ gap: 6, justifyContent: 'center' }}>{joins.slice(0, 10).map((j) => <span key={j.memberId} className="chip">{j.sim ? j.name : s.members.find((m) => m.id === j.memberId)?.name.split(' ')[0]}{j.sim && ' · تجريبي'}</span>)}</div>
-      <span className="tiny mute">{p.left > 0 ? `البداية بعد ${mmss(p.left)}` : c.mode === 'host' ? 'مستنيين المضيف يبدأ' : 'هنبدأ حالًا'}</span></div>
+    if (p.phase === 'waiting') return <ParticipantLobby c={c} p={p} />
     if (p.phase === 'countdown') return <div className="lv-center"><span className="lv-count" aria-live="assertive">{sec(p.left)}</span><b>استعد!</b></div>
     if (p.phase === 'done') return <div className="lv-center" role="status"><b>بنصحح…</b></div>
     const q = c.questions[p.idx]; const mine = myAns(p.idx)
-    const head = <div className="row between"><span className="small">سؤال {p.idx + 1} من {c.questions.length}</span>{p.phase === 'question' && <span className="lv-clock" aria-label="الوقت الباقي"><Timer size={14} /> {sec(p.left)}</span>}</div>
+    const head = <div className="stack" style={{ gap: 6 }}><div className="row between"><span className="small">سؤال {p.idx + 1} من {c.questions.length}</span>{p.phase === 'question' && <span className={'lv-timer' + (p.left <= 5000 ? ' hot' : '')} aria-label="الوقت الباقي" style={{ ['--pct' as string]: `${Math.round((p.left / L.qTime(c, p.idx)) * 100)}` }}><span className="num">{sec(p.left)}</span></span>}</div><div className="lv-progress" aria-hidden="true">{c.questions.map((_, i) => <i key={i} className={i < p.idx ? 'done' : i === p.idx ? 'now' : ''} />)}</div></div>
     if (p.phase === 'question') {
       if (mine) return <div className="stack">{head}<div className="lv-center"><Check size={40} className="okc" /><b>اتسجلت إجابتك</b><span className="tiny mute">مستنيين باقي المشاركين — الإجابة الصح هتظهر لما الوقت يخلص.</span></div></div>
       return <div className="stack">{head}
@@ -325,7 +348,7 @@ function LivePlay({ id }: { id: string }) {
         <p className="lv-q">{q.text}</p>
         {!['single', 'multi', 'tf', 'poll'].includes(q.type) ? <><AnswerInput q={q} value={pick} onChange={setPick} seed={s.userId} /><button className="btn pri block" disabled={!pick.length} onClick={() => send(pick)}>ابعت الإجابة</button></> :
         <div className={'lv-grid' + (q.options.length <= 2 ? ' two' : '')}>{q.options.map((o, k) => { const on = pick.includes(o.id)
-          return <button key={o.id} className={`lv-ans a${k % 4}` + (on ? ' on' : '')} aria-pressed={q.type === 'multi' ? on : undefined} aria-label={`${L.SHAPE_AR[k % 4]}: ${o.text}`} onClick={() => q.type === 'multi' ? setPick(on ? pick.filter((x) => x !== o.id) : [...pick, o.id]) : send([o.id])}><Shape k={k} /><span>{o.text}</span></button> })}</div>}
+          return <button key={o.id} className={`lv-ans a${k % 4}` + (on ? ' on' : '')} aria-pressed={q.type === 'multi' ? on : undefined} aria-label={`${L.SHAPE_AR[k % 4]}: ${o.text}`} onClick={() => { sound.play('live_select'); if (q.type === 'multi') setPick(on ? pick.filter((x) => x !== o.id) : [...pick, o.id]); else send([o.id]) }}><Shape k={k} /><span>{o.text}</span></button> })}</div>}
         {q.type === 'multi' && <button className="btn pri block" disabled={!pick.length} onClick={() => send(pick)}>ابعت الإجابة ({pick.length})</button>}
       </div>
     }
@@ -334,11 +357,12 @@ function LivePlay({ id }: { id: string }) {
     const right = mine && QT.isRight(q, mine.choice)
     return <div className="stack">{head}
       <div className={'lv-feedback ' + (q.type === 'poll' ? 'none' : mine ? (right ? 'ok' : 'bad') : 'none')} role="status">
-        <b>{q.type === 'poll' ? (mine ? 'اتسجل رأيك — استطلاع من غير درجة' : 'استطلاع') : mine ? (right ? 'إجابة صح!' : 'إجابة غلط') : 'ما لحقتش تجاوب'}</b>
+        <b>{q.type === 'poll' ? (mine ? 'اتسجل رأيك — استطلاع من غير درجة' : 'استطلاع') : mine ? (right ? 'إجابة صح!' : 'إجابة غلط') : 'الوقت خلص — ما لحقتش تجاوب'}</b>
         {mine && right && <span className="small">+{L.pointsFor(c, p.idx, mine.ms)} نقطة في {(mine.ms / 1000).toFixed(1)} ثانية</span>}
         {q.type !== 'poll' && <span className="small">الإجابة الصح: {QT.modelAnswer(q)}</span>}
         {q.explanation && <span className="tiny">{q.explanation}</span>}
       </div>
+      {['single', 'multi', 'tf'].includes(q.type) && <div className="lv-grid lv-reveal" aria-label="الإجابات بعد قفل السؤال">{q.options.map((o, k) => <div key={o.id} className={`lv-ans a${k % 4}` + (q.correct.includes(o.id) ? ' right' : ' dim') + (mine?.choice.includes(o.id) ? ' mine' : '')}><Shape k={k} /><span>{o.text}</span>{mine?.choice.includes(o.id) && <span className="lv-mine-tag">إجابتك</span>}{q.correct.includes(o.id) && <Check size={20} />}</div>)}</div>}
       <span className="tiny mute" style={{ textAlign: 'center' }}>{p.phase === 'host' ? 'مستنيين المضيف يفتح السؤال الجاي' : p.phase === 'transition' ? (p.idx + 1 < c.questions.length ? 'السؤال الجاي…' : 'النتيجة جاية…') : ''}</span>
     </div>
   })()
@@ -491,5 +515,7 @@ export const LiveScreens = {
   'c-live': () => <LiveList />, 'c-live-edit': ({ param }: { param?: string }) => <LiveWizard key={param} param={param} />,
   'c-live-host': ({ param }: { param?: string }) => <LiveHost key={param} param={param} />, 'c-fam': ({ param }: { param?: string }) => <FamCompSettings key={param} param={param} />,
   'm-live': ({ param }: { param?: string }) => <MemberLive key={param} param={param} />,
+  'm-live-join': ({ param }: { param?: string }) => <JoinByCode key={param} param={param} />,
+  'c-live-screen': ({ param }: { param?: string }) => <Projector key={param} param={param} />,
   'c-live-split': ({ param }: { param?: string }) => <LiveSplit key={param} param={param} />,
 }

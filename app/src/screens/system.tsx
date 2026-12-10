@@ -18,6 +18,7 @@ export function SoundSettings() {
     { k: 'scanner', t: 'أصوات ماسح الكود', d: 'مسح ناجح أو كود غلط أو مكرر', icon: <ScanLine size={18} />, prev: 'scan_ok' },
     { k: 'success', t: 'أصوات النجاح', d: 'دخول، حجز، اعتماد، حفظ', icon: <CircleCheck size={18} />, prev: 'success' },
     { k: 'alerts', t: 'أصوات التنبيه والخطأ', d: 'تحذير أو عملية ما نجحتش', icon: <TriangleAlert size={18} />, prev: 'error' },
+    { k: 'live', t: 'أصوات المسابقة المباشرة', d: 'دخول، بداية، عدّ، اختيار، الوقت خلص، صح وغلط، احتفال', icon: <Bell size={18} />, prev: 'live_start' },
   ]
   const preview = (e: SoundEvent) => { const ok = sound.play(e, { force: true }); ui.toast(ok ? 'بنسمّعك: ' + SOUND_LABEL[e] : 'المتصفح لسه ما سمحش بالصوت أو الصوت مقفول على الجهاز. اضغط أي مكان وجرّب تاني', ok ? 'info' : 'warn', { sound: false }) }
   return (
@@ -28,8 +29,11 @@ export function SoundSettings() {
         <Section title="مستوى الصوت">
           <div className="card row" style={{ gap: 10 }}><VolumeX size={18} className="mute" /><input type="range" className="range grow" min={0} max={1} step={0.05} value={p.volume} onChange={(e) => set({ volume: Number(e.target.value) })} aria-label="مستوى الصوت" disabled={!p.enabled} /><Volume2 size={18} className="mute" /><span className="num small" style={{ width: 36 }}>{Math.round(p.volume * 100)}%</span></div>
         </Section>
+        <Section title="مستوى صوت المسابقة المباشرة">
+          <div className="card row" style={{ gap: 10 }}><VolumeX size={18} className="mute" /><input type="range" className="range grow" min={0} max={1} step={0.05} value={p.liveVolume ?? p.volume} onChange={(e) => set({ liveVolume: Number(e.target.value) })} aria-label="مستوى صوت المسابقة المباشرة" /><Volume2 size={18} className="pri" /></div>
+        </Section>
         <Section title="الأنواع">
-          <div className="list">{groups.map((g) => <div key={g.k} className="li"><IconTile>{g.icon}</IconTile><div className="grow"><div className="t">{g.t}</div><div className="s">{g.d}</div></div><button className="icon-btn plain" aria-label={'تجربة ' + g.t} onClick={() => preview(g.prev)}><Play size={16} /></button><Switch label={g.t} on={!!p[g.k]} onChange={(v) => set({ [g.k]: v } as Partial<SoundPrefs>)} /></div>)}</div>
+          <div className="list">{groups.map((g) => <div key={g.k} className="li"><IconTile>{g.icon}</IconTile><div className="grow"><div className="t">{g.t}</div><div className="s">{g.d}</div></div><button className="icon-btn plain" aria-label={'تجربة ' + g.t} onClick={() => preview(g.prev)}><Play size={16} /></button><Switch label={g.t} on={g.k === 'live' ? p.live !== false : !!p[g.k]} onChange={(v) => set({ [g.k]: v } as Partial<SoundPrefs>)} /></div>)}</div>
         </Section>
         <Section title="الاهتزاز">
           <div className="card row between"><div className="row" style={{ gap: 10 }}><Vibrate size={20} /><div><b className="small">اهتزاز مع الأصوات المهمة</b><div className="tiny mute">{vib ? 'الجهاز ده بيدعم الاهتزاز' : 'الجهاز أو المتصفح ده مش بيدعم الاهتزاز'}</div></div></div><Switch label="الاهتزاز" on={p.vibrate} onChange={(v) => set({ vibrate: v })} /></div>
