@@ -4,6 +4,7 @@ import { ShieldCheck, ShieldOff, History, Plus, CalendarPlus, Ban, Check, X as X
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
 import { useUI, Section, Empty, Warn, Row, Badge, Chips, Seg, Switch, Field, IconTile, SearchBox, Avatar } from '../ui'
+import { AutoSelect } from '../ds'
 import { AsyncButton, SectionLoader, useWarm } from '../loading'
 import * as R from '../engine/rules'
 import * as X from '../engine/exc'
@@ -89,7 +90,7 @@ export function ExceptionForm({ memberId, x, eventOnly }: { memberId: string; x?
         <Field label="من" id="ex-f"><input id="ex-f" type="date" className="input" value={p.from} onChange={(e) => setP({ ...p, from: e.target.value })} /></Field>
         {p.duration === 'range' && <Field label="لحد" id="ex-t"><input id="ex-t" type="date" className="input" value={p.to ?? ''} min={p.from} onChange={(e) => setP({ ...p, to: e.target.value })} /></Field>}
       </div>
-      {p.duration === 'event' && <Field label="الحدث" id="ex-e"><select id="ex-e" className="input" value={p.eventId ?? ''} onChange={(e) => setP({ ...p, eventId: e.target.value })}>{events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}</select></Field>}
+      {p.duration === 'event' && <Field label="الحدث" id="ex-e"><AutoSelect id="ex-e" value={p.eventId ?? ''} onChange={(v) => setP({ ...p, eventId: v })} title="الحدث" options={events.map((e) => ({ id: e.id, label: e.title }))} /></Field>}
       <button className="link tiny" style={{ justifySelf: 'start' }} aria-expanded={adv} onClick={() => setAdv(!adv)}>{adv ? 'إخفاء الإعدادات المتقدمة' : 'إعدادات متقدمة'}</button>
       {adv && <div className="card flat stack" style={{ gap: 8 }}>
         {[['attendance', 'من غير شرط حضور الرحلات', cfg.allowAttendance], ['tokens', 'من غير أقل نسبة توكن', cfg.allowTokens], ['fullCash', 'دفع السعر كله كاش', cfg.allowFullCash]].map(([k, l, allowed]) => <div key={k as string} className="row between"><span className="small">{l as string}{!allowed && <span className="tiny errc"> — مقفول في الإعدادات</span>}</span><Switch label={l as string} on={!!p[k as 'attendance']} onChange={(v) => allowed && setP({ ...p, [k as string]: v })} /></div>)}

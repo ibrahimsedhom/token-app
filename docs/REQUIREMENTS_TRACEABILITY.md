@@ -175,3 +175,6 @@ Full bullet-by-bullet comparison: `requirements/COMPLIANCE_084_101.md`.
 | D58 | Settlement-pending closure separate from suspension | `k-accounts--del` | accept_v14 DC1–DC4 | Implemented and tested |
 | D60–D63 | Permission mode per user; JSON for migration admins; verse drafts; practice summary in scope | `k-perms`, `k-export`, `c-bank`, member profile | accept_v14 DC5–DC12 | Implemented and tested |
 | 251–263 | «Final Design Closure specification» named in the request | — | — | **Not supplied — not executed verbatim** |
+| 0.16.0 §1–22 | Global mobile UX, TOKEN Live rooms | `m-live-join`, `c-live-screen`, `c-live-*` | accept_v16 (29) | Implemented and tested (emulated) |
+| 0.16.1 A§1–12 | Mobile fixes from four iPhone screenshots; InputActionGroup, ButtonGroup, GlobalAppHeader, SmartSelect, manual attendance, premium waiting rooms | `s-attend`, `m-wallet`, `a-service`, `m-live--*`, `c-live-screen--*`, all screens (header) | accept_v161 G1–G8, M1–M4, S1–S5, W1–W4 | Implemented and tested (browser; not on a physical device) |
+| 0.16.1 B§1–10 | Offline-First (mandatory architecture): Sync Center, outbox, duplicate prevention, financial integrity, run modes; 7 design documents | `x-sync`, review-mode panel, `s-attend`, `m-wallet`, `c-live-edit` | accept_v161 O1–O14 | Simulation implemented and tested; production **design only** (awaiting approval) |

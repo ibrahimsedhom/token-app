@@ -86,5 +86,8 @@ Typical room 10–150 participants, peak a few hundred rooms per Sunday morning 
 - Background/foreground: on resume, reconnect and request a snapshot; never trust a locally cached question state.
 - Accessibility: answers announce shape + text; timer announced at 10 s and 5 s; large-text layouts tested.
 
+## 12a. Run modes and the church without internet (0.16.1)
+The church has no internet. A live multi-device competition therefore needs **either** internet **or** a shared local network (router in the church, host device or a small box as room server, central sync later). Without any shared connection there is no real-time play; the alternative is the **offline individual** mode (pre-loaded on each phone, results synced later). See `docs/OFFLINE_FIRST_ARCHITECTURE.md` §6. The wizard records the chosen mode (`runMode`).
+
 ## 13. Open questions for the Product Owner
 Grace period length, maximum room size, whether a second device may take over silently, co-hosts, and whether the projector may show full names (D74).

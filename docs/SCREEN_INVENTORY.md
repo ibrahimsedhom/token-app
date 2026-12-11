@@ -1,6 +1,6 @@
-# Screen Inventory — TOKEN 0.16.0
+# Screen Inventory — TOKEN 0.16.1
 
-Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **119 routes**.
+Generated from the shipped route table (`ROUTES` in `app/src/engine/perm.ts`): **120 routes**.
 
 Role = the home role the screen belongs to; Permission = what opening it requires (— = public or always available to that role).
 
@@ -123,6 +123,7 @@ Role = the home role the screen belongs to; Permission = what opening it require
 | `m-comp` | مسابقة النهارده | المخدوم | `comp.take` | العداد والحل والتسليم والنتيجة |
 | `m-comps` | مسابقاتي | المخدوم | `comp.take` | المسابقات اللي فاتت ونتايجي |
 | `x-review` | مركز المراجعة على الموبايل | المخدوم | — | روابط سريعة وقايمة قبول للموبايل والوضع الليلي |
+| `x-sync` | مركز المزامنة | المخدوم | — | الشغل من غير نت: العمليات المعلّقة والمرفوضة والمكررة وآخر مزامنة |
 | `x-demo` | مركز السيناريوهات | المخدوم | — | سيناريوهات كاملة خطوة بخطوة وتبديل الأدوار على نفس البيانات |
 | `x-docs` | عن النموذج | المخدوم | — | مصفوفة الصلاحيات وقايمة الشاشات والافتراضات |
 

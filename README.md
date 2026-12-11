@@ -1,6 +1,6 @@
 # توكن
 
-نموذج تفاعلي لتطبيق خدمة كنيسة القديسة دميانة بالهرم — **نسخة 0.16.0 (تجربة الموبايل وTOKEN Live — للمراجعة، مش اعتماد نهائي)**.
+نموذج تفاعلي لتطبيق خدمة كنيسة القديسة دميانة بالهرم — **نسخة 0.16.1 (إصلاحات الموبايل والشغل من غير نت — للمراجعة، مش اعتماد نهائي)**.
 
 - كل البيانات والأسماء والحسابات تجريبية ومتألفة.
 - الدخول محاكاة للعرض بس، ومش نظام الدخول الحقيقي. كلمة السر لحسابات الخدام التجريبية 1234.
@@ -25,7 +25,9 @@ python3 run_all.py                        # full regression; logs in test/out/
 | `test/` | Playwright suites, fixtures (incl. the 0.5.0 build for migration tests), runner — see `test/README.md` |
 | `docs/` | Specification, traceability, decisions, permissions, CRUD, screens, test report, acceptance matrix, audit resolution, security, competition architecture, mobile review guide |
 | `docs/requirements/` | The Product Owner's requirement texts as received (incl. the original §84–101 and the voice transcriptions since 0.14), `COMPLIANCE_084_101.md` and `MASTER_REQUIREMENTS_INDEX.md` |
-| `docs/ux/` | Mobile audit screenshots; 0.16.0 Before/After report `UX_SCREENSHOT_REPORT_0160.md` with images in `0160/` |
+| `docs/ux/` | Mobile audit screenshots; Before/After reports `UX_SCREENSHOT_REPORT_0160.md` and `UX_SCREENSHOT_REPORT_0161.md` (with the four original iPhone screenshots) |
+| `docs/OFFLINE_FIRST_ARCHITECTURE.md` and the six related offline documents | **Mandatory Offline-First architecture** (design for approval) and what the prototype simulates |
+| `docs/MOBILE_UX_REVIEW_0161.md` | Root causes and fixes for the four iPhone screenshots |
 | `docs/DESIGN_SYSTEM.md`, `docs/MOBILE_UX_REVIEW_0160.md`, `docs/MOBILE_COMPATIBILITY_0160.md`, `docs/REALTIME_ARCHITECTURE.md` | 0.16.0 design system, iOS/Android review (emulated), compatibility matrix, production real-time design for TOKEN Live |
 | `.github/workflows/validate.yml` | CI: build from source, check the build equals `index.html` (SHA-256), run every suite |
 | `index.html` | The built app served by GitHub Pages (copy of `app/dist/index.html`) |

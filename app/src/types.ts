@@ -232,7 +232,12 @@ export interface State {
   poDecisions?: Record<string, { choice: 'approve' | 'reject' | 'modify'; note: string; by: string; at: string }[]>
   awards: Award[]
   /** offline scans: pending → synced; transient failures stay for retry; suspicious items wait for manual review (never auto-accepted) */
-  offlineQueue: { id: string; sessionId: string; code: string; at: string; savedAt?: string; status?: 'pending' | 'failed' | 'review'; reason?: string; tries?: number; memberId?: string }[]
+  /** device outbox (offline-first simulation): every operation recorded without network, kept until the server confirms it.
+   *  kind 'scan' (default, QR), 'manual' (manual attendance with note), 'withdraw' (cash request — never executed offline) */
+  offlineQueue: { id: string; sessionId: string; code: string; at: string; savedAt?: string; status?: 'pending' | 'failed' | 'review'; reason?: string; tries?: number; memberId?: string; kind?: 'scan' | 'manual' | 'withdraw'; note?: string; amount?: number; by?: string; deviceId?: string; opId?: string }[]
+  /** 0.16.1 offline-first simulation: simulated device of this browser tab, last confirmed sync, results kept for the Sync Center */
+  deviceId?: string; lastSyncAt?: string; syncedOps?: string[]
+  syncResults?: { opId: string; kind: string; status: 'synced' | 'duplicate' | 'rejected'; reason?: string; at: string; memberId?: string; deviceId?: string; by?: string }[]
   online: boolean
   config: Config
   prefs: Prefs
@@ -352,6 +357,8 @@ export interface LiveComp {
   run?: LiveRun; results?: LiveResult[]; rewardTx?: Record<string, string>; publishedAt?: string; invalid?: string[]
   /** 0.16 competition room: 6-digit code (unique among active rooms), lock, capacity, who participants see, removed participants */
   room?: LiveRoom; cover?: ImgRef; sound?: boolean
+  /** 0.16.1 how the devices talk: online (internet), lan (a local network/router in the church, no internet), offline (individual, preloaded on each phone — no live sync between phones) */
+  runMode?: 'online' | 'lan' | 'offline'
   /** TOKEN Teams: assignment editable before start, frozen into run.teams at start */ teams?: { id: string; name: string; memberIds: string[]; color?: string }[]; teamTx?: Record<string, string>; /** proposed default false: absent assigned members are not rewarded */ teamRewardAbsent?: boolean
   /** result privacy (§213): winners are announced only after «إعلان الفايزين», and only the names of winners who agreed */ winnersPublic?: boolean; winnerConsent?: Record<string, boolean>
   /** scoring mode chosen before start and frozen into run.scoring when the competition starts */ scoring?: ScoringMode

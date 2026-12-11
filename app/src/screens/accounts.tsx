@@ -6,6 +6,7 @@ import { UserCog, KeyRound, Link2, Copy, Send, Ban, RotateCcw, Smartphone, Shiel
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
 import { useUI, Section, Empty, Warn, Row, Badge, Chips, Field, Avatar, Switch } from '../ui'
+import { AutoSelect, personItem } from '../ds'
 import { AsyncButton } from '../loading'
 import * as R from '../engine/rules'
 import { ROLE_LABEL } from '../engine/perm'
@@ -123,7 +124,7 @@ function GaRecovery() {
     {g.singlePoint ? <Warn tone="err">الاسترجاع معتمد على شخص واحد: مفيش أمين عام تاني ولا مسؤول احتياطي. عيّن مسؤول احتياطي.</Warn> : <Warn tone="ok">مسارات الاسترجاع: {g.generals} أمين عام{g.backup ? ` + المسؤول الاحتياطي ${g.backup}` : ''}.</Warn>}
     <b className="small">المسار 1: مسؤول احتياطي موثوق</b>
     <span className="tiny mute">يقدر يعمل رابط تغيير كلمة سر لأمين عام الخدمة وينهي جلساته بس — من غير ما يشوف كلمة السر، وكل أمين عام بيوصله تنبيه أمني.</span>
-    {general && <><select id="ga-b" className="input" aria-label="المسؤول الاحتياطي" value={b} onChange={(e) => setB(e.target.value)}><option value="">— مفيش —</option>{admins.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+    {general && <><AutoSelect people id="ga-b" ariaLabel="المسؤول الاحتياطي" value={b} onChange={setB} empty="— مفيش —" options={admins.map((a) => personItem(a, undefined, true))} />
       <AsyncButton className="btn sm sec" busy="بنحفظ" onRun={() => st.saveSecurity({ backupAdminId: b })} onDone={(r) => ui.toast(r.msg, r.ok ? 'ok' : 'err')}>احفظ المسؤول الاحتياطي</AsyncButton></>}
     <b className="small">المسار 2: إجراء طوارئ برا التطبيق (موثّق)</b>
     <ol className="tiny" style={{ paddingInlineStart: 18, margin: 0 }}>

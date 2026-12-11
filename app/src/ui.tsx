@@ -90,7 +90,7 @@ export function Badge({ tone = 'mute', children }: { tone?: 'ok' | 'warn' | 'err
 export function StatusBadge({ s }: { s: BookingStatus }) { return <Badge tone={STATUS_TONE[s]}>{STATUS_LABEL[s]}</Badge> }
 export function Bar({ value, tone = '' }: { value: number; tone?: string }) { return <div className={'bar ' + tone} role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: Math.max(0, Math.min(100, value)) + '%' }} /></div> }
 export function Section({ title, action, children }: { title?: ReactNode; action?: ReactNode; children: ReactNode }) {
-  return <section className="sec">{(title || action) && <div className="sec-h">{typeof title === 'string' ? <h2>{title}</h2> : title}{action}</div>}{children}</section>
+  return <section className="section">{(title || action) && <div className="sec-h">{typeof title === 'string' ? <h2>{title}</h2> : title}{action}</div>}{children}</section>
 }
 export function Empty({ icon, title, text, action }: { icon?: ReactNode; title: string; text?: string; action?: ReactNode }) {
   return <div className="empty"><div className="em-ic">{icon ?? <Inbox size={26} />}</div><b style={{ color: 'var(--ink)' }}>{title}</b>{text && <span className="small">{text}</span>}{action}</div>

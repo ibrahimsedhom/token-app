@@ -2,6 +2,7 @@
 [UI] = through the interface, [LOGIC] = real engine code in the browser or state inspection."""
 import asyncio, json, datetime
 from playwright.async_api import async_playwright
+from ui_helpers import choose
 from conf import BUILD_URL, OLD_URL, BUILD_FILE, IMG_DIR, OUT_DIR, CHROME  # noqa: F401
 URL=BUILD_URL
 ok=[]; bad=[]
@@ -138,7 +139,7 @@ async def main():
         check(await hist.count()==1 and await hist.get_by_role('button').count()==0, 'A3 [UI] cancelled record cannot be reversed again')
         # re-register after cancellation
         await go('s-attend', 900); await pg.get_by_role('button', name='تسجيل يدوي').click(); await pg.wait_for_timeout(400)
-        await pg.locator('.sheet select, [role=dialog] select').first.select_option(m9['id']); await pg.wait_for_timeout(200)
+        await choose(pg, '#mm', m9['id']); await pg.wait_for_timeout(200)
         await pg.locator('button', has_text='سجّل').last.click(); await pg.wait_for_timeout(1000)
         st = await state(); again = [a for a in st['attendance'] if a['sessionId']=='open-c9' and a['memberId']==m9['id'] and a.get('status')!='cancelled']
         check(len(again)==1 and again[0].get('txId'), 'A4 [UI] authorized re-registration after an incorrect cancellation')

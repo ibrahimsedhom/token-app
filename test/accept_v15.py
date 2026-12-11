@@ -4,6 +4,7 @@ IDs: SA scenarios 1–25 of the 0.15.0 specification (§18) plus SB supporting c
 user and checks the saved state. Every check exercises its own area directly."""
 import asyncio, datetime, json, pathlib
 from playwright.async_api import async_playwright
+from ui_helpers import choose
 from conf import BUILD_URL, CHROME, OUT_DIR
 ok = []; bad = []; results = []
 def check(cond, label):
@@ -104,7 +105,7 @@ async def main():
 
         # ================= SA5 — assign an existing service admin (UI) =================
         r = await act(f"st.createAdminAccount({{name:'كيرلس منير',username:'kirollos.m',kind:'family',target:{{familyId:'{fam['id']}'}},reason:'أمين أسرة مؤقت'}})"); kir = r['data']
-        await go(f'z-assign--service:{SV2}', 1000); await pg.select_option('#zg-staff', kir); await pg.fill('#zg-reason', 'أمين خدمة إعدادي الجديد'); await pg.wait_for_timeout(500); tprev = await body()
+        await go(f'z-assign--service:{SV2}', 1000); await choose(pg, '#zg-staff', kir); await pg.fill('#zg-reason', 'أمين خدمة إعدادي الجديد'); await pg.wait_for_timeout(500); tprev = await body()
         await pg.get_by_role('button', name='سجّل التكليف').click(); await saved(f"s.org.families.some(f=>f.serviceId==='{SV2}'&&f.implicitSvc&&f.adminIds.includes('{kir}'))"); await pg.wait_for_timeout(500)
         st = await state(); imp = next(f for f in st['org']['families'] if f.get('serviceId') == SV2 and f.get('implicitSvc')); au = st['audit'][0]
         check(imp['adminIds'] == [kir] and 'معاينة الصلاحيات قبل وبعد' in tprev and 'قبل' in tprev and 'بعد' in tprev and au['action'].startswith('تكليف') and au.get('before') and au.get('after') and au.get('reason') == 'أمين خدمة إعدادي الجديد',
@@ -115,7 +116,7 @@ async def main():
         check(r['ok'] and imp['adminIds'] == [bishoy['id']] and kir not in imp['adminIds'] and 'تكليف' in st['audit'][0]['action'], 'SA10 [MUT] changing the service admin replaces the previous one and records before/after')
 
         # ================= SA6 — create a family and assign its admin (UI) =================
-        await go(f'z-families--new:{SV1}', 1200); await pg.fill('#zf-name', 'أسرة السيدة العذراء'); await pg.select_option('#zf-admin', kir)
+        await go(f'z-families--new:{SV1}', 1200); await pg.fill('#zf-name', 'أسرة السيدة العذراء'); await choose(pg, '#zf-admin', kir)
         await pg.get_by_role('button', name='احفظ').last.click(); await saved("s.org.families.some(f=>f.name==='أسرة السيدة العذراء')"); await pg.wait_for_timeout(500)
         st = await state(); fam2 = next(f for f in st['org']['families'] if f['name'] == 'أسرة السيدة العذراء')
         check(fam2['serviceId'] == SV1 and fam2['adminIds'] == [kir] and not fam2.get('implicitSvc'), 'SA6 [UI] a family is created inside a service with its family admin')

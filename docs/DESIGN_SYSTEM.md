@@ -1,6 +1,6 @@
-# TOKEN Design System — 0.16.0
+# TOKEN Design System — 0.16.1
 
-Single source: `app/src/styles.css` (tokens in `:root`, dark theme in `:root[data-tk=dark]`) and the shared components in `app/src/ui.tsx` / `app/src/loading.tsx`. **Not a final approval** — the visual design stays open for the Product Owner's review on real devices.
+Single source: `app/src/styles.css` (tokens in `:root`, dark theme in `:root[data-tk=dark]`) and the shared components in `app/src/ui.tsx`, `app/src/ds.tsx` (0.16.1) and `app/src/loading.tsx`. **Not a final approval** — the visual design stays open for the Product Owner's review on real devices.
 
 ## Tokens
 | Group | Tokens |
@@ -36,3 +36,35 @@ Motion only to show a change (countdown, reveal, celebration); `prefers-reduced-
 
 ## RTL
 Logical properties (`inset-inline`, `margin-inline`, `text-align:start`); LTR only for numbers, phones, e-mails, usernames and the room code.
+
+## 0.16.1 additions (from four real iPhone screenshots)
+
+### Root cause fixed at design-system level
+The section class `.sec` had the same name as the secondary-button modifier `btn sec`, so every secondary button inherited `margin-top:20px` and sat 10 px lower than its neighbour (wallet, attendance code, confirm dialogs, any `row` with a secondary button). Sections are now `.section`; no component may reuse a modifier name as a layout class.
+
+### Tokens
+| Group | Tokens |
+|---|---|
+| Control heights | `--ctl-h 48px`, `--ctl-h-sm 40px` |
+| Touch target | `--touch 44px` (minimum 44×44 CSS px) |
+| Icons | `--icon 18px`, `--icon-sm 16px` |
+| Spacing | `--sp-1 4` · `--sp-2 8` · `--sp-3 12` · `--sp-4 16` · `--sp-5 20` · `--sp-6 24` |
+| Animation | `--dur-1 .12s`, `--dur-2 .24s`; all motion off under `prefers-reduced-motion` |
+| Viewport | `--vvh` visible viewport height (shrinks with the keyboard), `--bnav-h` measured bottom bar |
+
+### Components
+| Component | File | Rule |
+|---|---|---|
+| **GlobalAppHeader** (`TopBar`) | `App.tsx` | solid background (no backdrop blur, no transform — crisp text on iOS), lead · title (≤2 lines) + subtitle · actions on one centred row; actions are 44 px icon buttons up to 520 px; > 3 actions move to a second row; hairline after scrolling |
+| **ButtonGroup** | `ui.tsx` + CSS | grid of equal columns: equal width, height, top, bottom, centre; one column when a label would not fit; same radius, gap and loading state |
+| **InputActionGroup** | `ds.tsx` | field + buttons, same 48 px height, no margins, centred icons, unchanged on focus/loading/disabled |
+| **SmartSelect / SearchableBottomSheet** | `ds.tsx` | bottom sheet on phones, dialog ≥ 700 px; title, sticky search with icon and clear, result count, photo/initials, sub-line, selected mark, virtualised list (60 px rows), empty and loading states, close; Arabic smart search (`normalizeAr`: tashkeel, tatweel, أ/إ/آ/ٱ→ا, ى→ي, ة→ه, digits); every word must match; scope applied by the caller **before** search |
+| **AutoSelect** | `ds.tsx` | native select while short; SmartSelect above 8 people or 20 other options (D79) |
+| **FormField** | `ds.tsx` | label + control + hint + error |
+| **ResponsiveChipGroup** | `ds.tsx` | single choice chips that wrap onto rows (never cut) |
+| **LoadingButton** | `loading.tsx` (`AsyncButton`) | fixed size while busy; blocks repeated taps |
+| **EmptyState / ErrorState** | `ui.tsx` / `ds.tsx` | message + next action / retry |
+| **FloatingAction** | `ds.tsx` + `.demo-fab` | 44 px, above the measured bottom bar, hidden with sheets or keyboard; review mode only |
+| **Sheet actions** | `.sheet-actions` | primary action sticky at the bottom of a sheet above the home indicator |
+| **OfflineIndicator / Sync Center** | `screens/sync.tsx` | states Online · Offline · Syncing · Synced · Pending · Conflict · Rejected · Sync failed; never blocks offline-capable functions |
+| **Update banner** | `main.tsx` | shown when a new build takes over |

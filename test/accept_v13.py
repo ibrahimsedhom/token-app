@@ -7,6 +7,7 @@ financial values (§222, §228, §230–231, §234), QI structured question impo
 Every check exercises its own area directly — no area is reported through an unrelated test (§243)."""
 import asyncio, datetime, json, re, pathlib
 from playwright.async_api import async_playwright
+from ui_helpers import choose
 from conf import BUILD_URL, CHROME, OUT_DIR
 ok = []; bad = []; results = []
 def check(cond, label):
@@ -79,7 +80,7 @@ async def main():
         st3 = await state()
         check(not b1['ok'] and not b2['ok'] and not b3['ok'] and len(next(x for x in st3['staff'] if x['id'] == 's4a')['overrides']) == n0, f"PM5 [MUT] presets cannot bypass scope: another family, another family's admin and church-wide are refused as a whole ({b1['msg']} / {b3['msg']})")
         await login('general'); await edit("s.prefs.permMode='advanced';s.prefs.permModes={...(s.prefs.permModes||{}),g1:'advanced'}"); await go('k-perms--s4a', 1200)
-        await pg.select_option('#pp-cmp', 's5a' if any(x['id'] == 's5a' for x in st3['staff']) else next(x['id'] for x in st3['staff'] if x['id'] not in ('s4a',) and x['role'] == 'servant')); await pg.wait_for_timeout(400)
+        await choose(pg, '#pp-cmp', 's5a' if any(x['id'] == 's5a' for x in st3['staff']) else next(x['id'] for x in st3['staff'] if x['id'] not in ('s4a',) and x['role'] == 'servant')); await pg.wait_for_timeout(400)
         cmp_ = await pg.locator('[aria-label="نتيجة المقارنة"]').inner_text(); t = await body()
         check(len(cmp_) > 5 and 'قالب «تسجيل الحضور»' in t and 'دوّر على صلاحية' in t and 'سجل التغييرات' in t, 'PM6 [UI] advanced mode keeps search, groups, comparison with another account and the audit history (including the preset)')
 

@@ -1,5 +1,6 @@
 import asyncio, sys
 from playwright.async_api import async_playwright
+from ui_helpers import choose
 from conf import BUILD_URL, OLD_URL, BUILD_FILE, IMG_DIR, OUT_DIR, CHROME  # noqa: F401
 URL=BUILD_URL
 OUT=OUT_DIR+'f-'
@@ -123,7 +124,7 @@ async def main():
         pass
         await go('a-event--new'); await pg.fill('#et','رحلة القديسة دميانة بالبراري'); await pg.fill('#ep','البراري')
         await pg.get_by_role('button', name='مفتوح', exact=True).click()
-        await pg.select_option('select[aria-label="المسؤول عن تانية إعدادي بنات"]', 's4a')
+        await choose(pg, '[aria-label^="المسؤول عن تانية إعدادي بنات"]', 's4a')
         await pg.evaluate('window.scrollTo(0,document.body.scrollHeight);document.querySelectorAll(".scroll-area").forEach(e=>e.scrollTop=1e6)'); await pg.wait_for_timeout(150); await pg.get_by_role('button', name='احفظ وانشر').click(); await pg.wait_for_timeout(400)
         check('القديسة دميانة بالبراري' in await body(), 'new trip created and listed')
         await go('a-service--staff'); await pg.get_by_role('button', name='خادم', exact=True).click(); await pg.wait_for_timeout(200)

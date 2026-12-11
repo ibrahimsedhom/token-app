@@ -46,6 +46,7 @@ export function HostLobby({ c }: { c: LiveComp }) {
   const [cap, setCap] = useState(String(c.room?.capacity ?? ''))
   return (
     <div className="stack lv-lobby">
+      {!s.online && (c.runMode ?? 'online') !== 'offline' && <div className="card warn-card small" role="alert">من غير نت: المسابقة الجماعية محتاجة نت أو شبكة محلية مشتركة. في النموذج الغرفة شغالة على نفس الجهاز بس (محاكاة).</div>}
       <div className="lv-hero" style={cover}><div className="grow"><span className="tiny">غرفة الانتظار</span><b>{c.title}</b><span className="tiny">{c.questions.length} سؤال · {c.timeSec} ثانية · {c.mode === 'host' ? 'بالمضيف' : 'تلقائي'}</span></div><Radio size={28} /></div>
       {code ? <div className="card lv-join-card">
         <div className="stack" style={{ gap: 6, alignItems: 'center' }}><span className="tiny mute">كود الغرفة</span><RoomCode code={code} big /><span className="tiny mute">من «المسابقات المباشرة» ← «ادخل بكود الغرفة»</span></div>
@@ -124,25 +125,39 @@ export function ParticipantLobby({ c, p }: { c: LiveComp; p: L.Proj }) {
   useEffect(() => { if (joins.length > lastN.current) sound.play('live_join'); lastN.current = joins.length })
   const msgs = ['جهّز نفسك — ركّز واقرا السؤال للآخر', 'المهم المشاركة والفرحة مع أصحابك', 'كل إجابة صح بتقرّبك أكتر', 'افتكر: السرعة مهمة بس الصح أهم']
   const msg = msgs[Math.floor(Date.now() / 6000) % msgs.length]
+  const ready = joins.filter((j) => j.ready).length
+  const showNames = (c.room?.showNames ?? 'first') === 'first'
+  const soon = p.left > 0 && p.left <= 10_000
   return (
-    <div className="stack lv-plobby">
-      <div className="lv-hero" style={cover}><div className="grow"><span className="tiny">المضيف: {hostName}</span><b>{c.title}</b><span className="tiny">{c.questions.length} سؤال · {c.timeSec} ثانية لكل سؤال</span></div><Radio size={28} /></div>
-      <div className="lv-center" style={{ minHeight: 0, padding: '6px 0' }}><Users size={30} /><b>إنت في غرفة الانتظار</b><span className="small">{joins.length} مشارك</span>
-        <span className="lv-wait" aria-hidden="true"><i /><i /><i /></span>
-        <span className="tiny mute" aria-live="polite">{p.left > 0 ? `البداية بعد ${mmss(p.left)}` : c.mode === 'host' ? 'مستنيين المضيف يبدأ' : 'هنبدأ حالًا'}</span></div>
-      <div className="card row" style={{ gap: 10 }}>
-        <Avatar name={me?.name ?? ''} hue={me?.hue ?? 0} src={me?.photo} size={44} />
-        <div className="grow" style={{ minWidth: 0 }}><b className="small">{me?.name}</b><div className="tiny mute">{mine?.ready ? 'إنت جاهز' : 'دوس «أنا جاهز» لما تكون مستعد'}</div></div>
-        <AsyncButton className={'btn sm ' + (mine?.ready ? 'sec' : 'pri')} busy="لحظة" delay={150} okSound={false} onRun={() => st.setLiveReady(c.id, !mine?.ready)}>{mine?.ready ? <><CheckCircle2 size={16} /> جاهز</> : 'أنا جاهز'}</AsyncButton>
+    <div className="stack lv-plobby lv-premium">
+      <div className="lvp-hero" style={cover}>
+        <div className="lvp-top"><span className="lvp-live"><i aria-hidden="true" />غرفة الانتظار مفتوحة</span>{c.room?.code && <span className="lvp-code" dir="ltr" aria-label={'كود الغرفة ' + c.room.code}>{c.room.code.slice(0, 3)} {c.room.code.slice(3)}</span>}</div>
+        <b className="lvp-title">{c.title}</b>
+        <span className="lvp-meta">{c.questions.length} سؤال · {c.timeSec} ثانية لكل سؤال{c.teams?.length ? ' · فرق' : ''}</span>
+        <div className="lvp-host"><Avatar name={hostName} hue={s.staff.find((x) => x.id === c.owner)?.hue ?? 20} size={28} /><span>المضيف: {hostName}</span></div>
       </div>
-      {(c.room?.showNames ?? 'first') === 'first' ? <div className="row wrap" style={{ gap: 6, justifyContent: 'center' }} aria-label="المشاركين">{others.slice(0, 18).map((j) => <span key={j.memberId} className="chip">{j.sim ? j.name : L.firstName(s.members.find((m) => m.id === j.memberId)?.name ?? '')}{j.sim && ' · تجريبي'}</span>)}{others.length > 18 && <span className="chip">+{others.length - 18}</span>}</div>
-        : <p className="small mute" style={{ textAlign: 'center' }}>{others.length} مشارك تاني في الغرفة</p>}
-      <div className="card tint small" style={{ textAlign: 'center' }}>{msg}</div>
+      <div className="lvp-stage" aria-live="polite">
+        <div className={'lvp-orbit' + (soon ? ' soon' : '')} aria-hidden="true"><i /><i /><i /></div>
+        <div className="lvp-center">{soon ? <><b className="lvp-count num">{Math.ceil(p.left / 1000)}</b><span>إنت في غرفة الانتظار — استعد!</span></> : <><Users size={28} /><b>إنت في غرفة الانتظار</b></>}</div>
+        <span className="lvp-when">{p.left > 0 ? `البداية بعد ${mmss(p.left)}` : c.mode === 'host' ? 'مستنيين المضيف يبدأ' : 'هنبدأ حالًا'}</span>
+      </div>
+      <div className="lvp-stats" role="group" aria-label="إحصائيات الغرفة"><span><b className="num">{joins.length}</b> مشارك</span><span><b className="num">{ready}</b> جاهز</span><span><b className="num">{joins.filter((j) => j.offline).length}</b> من غير اتصال</span></div>
+      <div className={'lvp-me' + (mine?.ready ? ' is-ready' : '')}>
+        <Avatar name={me?.name ?? ''} hue={me?.hue ?? 0} src={me?.photo} size={48} />
+        <div className="grow" style={{ minWidth: 0 }}><b>{me?.name}</b><div className="tiny">{mine?.ready ? 'إنت جاهز — استنى البداية' : 'دوس «أنا جاهز» لما تكون مستعد'}</div></div>
+        <AsyncButton className={'btn ' + (mine?.ready ? 'sec' : 'pri')} busy="لحظة" delay={150} okSound={false} onRun={() => st.setLiveReady(c.id, !mine?.ready)}>{mine?.ready ? <><CheckCircle2 size={18} /> جاهز</> : 'أنا جاهز'}</AsyncButton>
+      </div>
+      {showNames ? <div className="lvp-people" aria-label="المشاركين">{others.slice(0, 24).map((j) => { const nm = j.sim ? (j.name ?? 'مشارك تجريبي') : L.firstName(s.members.find((m) => m.id === j.memberId)?.name ?? ''); const hue = j.sim ? 40 : s.members.find((m) => m.id === j.memberId)?.hue ?? 200
+          return <div key={j.memberId} className={'lvp-p' + (j.sim ? ' sim' : '') + (j.ready ? ' ready' : '')}><span className="lvp-av"><Avatar name={nm} hue={hue} size={40} />{j.ready && <CheckCircle2 size={16} className="lvp-tick" aria-label="جاهز" />}<i className={'lvp-dot' + (j.offline ? ' off' : '')} aria-label={j.offline ? 'من غير اتصال' : 'متصل'} /></span><span className="lvp-n">{nm}</span>{j.sim && <span className="lvp-sim">تجريبي</span>}</div> })}
+          {others.length > 24 && <div className="lvp-p more"><b>+{others.length - 24}</b></div>}
+          {others.length === 0 && <p className="small mute" style={{ gridColumn: '1/-1', textAlign: 'center' }}>إنت أول واحد هنا — أصحابك جايين</p>}</div>
+        : <p className="small mute" style={{ textAlign: 'center' }}>{others.length} مشارك تاني في الغرفة (الأسماء مخفية)</p>}
+      <div className="lvp-msg" key={msg}>{msg}</div>
       <div className="btn-group">
         <button className="btn sec" onClick={() => st.setSoundPrefs({ ...prefs, live: prefs.live === false })} aria-pressed={prefs.live !== false}>{prefs.live !== false ? <><Volume2 size={18} /> الصوت شغال</> : <><VolumeX size={18} /> الصوت مقفول</>}</button>
         <button className="btn sec" onClick={() => ui.confirm({ title: 'تخرج من الغرفة؟', body: 'تقدر ترجع تاني قبل البداية.', ok: 'اخرج', danger: true, onOk: () => { const r = st.leaveLive(c.id); ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) nav.go('m-live') } })}><LogOut size={18} /> اخرج من الغرفة</button>
       </div>
-      <p className="tiny mute" style={{ textAlign: 'center' }}>في النموذج، المشاركة من أكتر من جهاز محاكاة محلية على نفس الجهاز — مفيش اتصال حقيقي.</p>
+      <p className="tiny mute" style={{ textAlign: 'center' }}>المشاركين اللي عليهم «تجريبي» بيانات محاكاة. في النموذج، المشاركة من أكتر من جهاز محاكاة محلية على نفس الجهاز — مفيش اتصال حقيقي بين الأجهزة.</p>
     </div>
   )
 }
@@ -187,10 +202,12 @@ export function Projector({ param }: { param?: string }) {
       {c.status === 'published' && c.winnersPublic && winners.length ? <div className="proj-names">{winners.map((w) => <span key={w.memberId}>{L.firstName(w.name)}</span>)}</div> : <span className="small">كل واحد شاف نتيجته على موبايله. شكرًا لكل المشاركين!</span>}
       {!reduced() && c.status === 'published' && <div className="proj-cf" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} className={'c' + (i % 4)} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 6) * 0.25}s` }} />)}</div>}</div>
   }
-  else if (p.phase === 'before' || p.phase === 'waiting') body = <div className="proj-lobby">
-    <div className="proj-join">{code ? <><span>ادخل بالكود</span><RoomCode code={code} big /><RoomQR text={L.joinLink(code)} size={220} /></> : <span>الكود بيظهر لما الغرفة تتفتح</span>}</div>
-    <div className="proj-people"><b className="num">{joins.length}</b><span>مشارك</span>{names && <div className="proj-names">{joins.slice(0, 40).map((j) => <span key={j.memberId}>{j.sim ? j.name : L.firstName(s.members.find((m) => m.id === j.memberId)?.name ?? '')}</span>)}</div>}
-      <span className="small">{p.phase === 'before' ? `الغرفة بتفتح بعد ${mmss(p.left - c.waitMin * 60000)}` : p.left > 0 ? `البداية بعد ${mmss(p.left)}` : 'مستنيين المضيف يبدأ'}</span></div></div>
+  else if (p.phase === 'before' || p.phase === 'waiting') { const ready = joins.filter((j) => j.ready).length
+    body = <div className="proj-lobby">
+    <div className="proj-join">{code ? <><span className="lvp-live"><i aria-hidden="true" />الغرفة مفتوحة</span><span>ادخل بالكود</span><RoomCode code={code} big /><RoomQR text={L.joinLink(code)} size={220} /></> : <span>الكود بيظهر لما الغرفة تتفتح</span>}</div>
+    <div className="proj-people"><div className="proj-stats"><span><b className="num">{joins.length}</b> مشارك</span><span><b className="num">{ready}</b> جاهز</span></div>
+      {names && <div className="proj-names">{joins.slice(0, 40).map((j) => <span key={j.memberId} className={(j.sim ? 'sim' : '') + (j.ready ? ' ready' : '')}>{j.sim ? (j.name ?? 'مشارك تجريبي') : L.firstName(s.members.find((m) => m.id === j.memberId)?.name ?? '')}{j.sim ? ' · تجريبي' : ''}</span>)}</div>}
+      <div className="proj-wait"><span className="lv-wait" aria-hidden="true"><i /><i /><i /></span><span className="small">{p.phase === 'before' ? `الغرفة بتفتح بعد ${mmss(p.left - c.waitMin * 60000)}` : p.left > 0 ? `البداية بعد ${mmss(p.left)}` : 'مستنيين المضيف يبدأ'}</span></div></div></div> }
   else if (p.phase === 'countdown') body = <div className="proj-mid"><span className="proj-count" aria-live="assertive">{sec(p.left)}</span><b>استعدوا!</b></div>
   else if (p.phase === 'done') body = <div className="proj-mid"><b>بنصحح…</b></div>
   else if (q) {

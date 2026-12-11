@@ -1,4 +1,4 @@
-# Mobile Compatibility Matrix — TOKEN 0.16.0
+# Mobile Compatibility Matrix — TOKEN 0.16.0 / 0.16.1
 
 Legend: **A** = automated in this environment (Chromium + Playwright, bounding-box assertions, emulated insets) · **S** = screenshot captured for human review · **—** = not tested here · **Device** = needs a physical device (not done).
 
@@ -36,3 +36,14 @@ Screens in the sweep: member home, wallet, TOKEN Live list, join by code, attend
 | CI fallback font (no Alexandria) | `accept_v16` also run with the CI runner's fallback font: 26/26 → see TEST_REPORT |
 
 Playwright WebKit or Chromium emulation is **not** a substitute for Safari on a real iPhone.
+
+## 0.16.1 additions (`accept_v161`)
+| Condition | Status |
+|---|---|
+| 13 viewports incl. landscape 844×390, 932×430 and desktop 1280×800 (wallet pair, attendance code row) | A (G1, G3) |
+| Header in dark mode on 10 sizes (no blur, alignment ≤1 px) | A (G4) |
+| Text enlarged to 130 % (CSS zoom on a 390 px phone) | A (G5) — approximation of Dynamic Type / Android font scale |
+| Keyboard open inside the search sheet (viewport 844→480 with focus) | A (S4) |
+| Reduced motion | A (W2) |
+| WebKit engine | GitHub Actions `webkit.yml` (Linux WebKit) — not Safari on iOS |
+| Physical iPhone / Android | **Device** — not done |

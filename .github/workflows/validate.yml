@@ -22,6 +22,10 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 150
+    env:
+      # 0.16.1: the product runs in Egypt and the suites are run locally in Cairo time; on the UTC runner, runs between
+      # 00:00 and 02:00 Cairo time saw "today" differently in two date checks (accept_comp K7, accept_v12 QT9)
+      TZ: Africa/Cairo
     steps:
       - uses: actions/checkout@v4
 

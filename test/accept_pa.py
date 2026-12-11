@@ -3,6 +3,7 @@ settlement authority (R), voluntary tokens (V), registration default (G), migrat
 [UI] = through the interface, [LOGIC] = real engine code in the browser or state inspection."""
 import asyncio, datetime
 from playwright.async_api import async_playwright
+from ui_helpers import choose
 from conf import BUILD_URL, OLD_URL, BUILD_FILE, IMG_DIR, OUT_DIR, CHROME  # noqa: F401
 URL=BUILD_URL
 ok=[]; bad=[]
@@ -118,7 +119,7 @@ async def main():
         done = {a['memberId'] for a in st['attendance'] if a['sessionId']=='open-c4'}
         cand = [m['id'] for m in st['members'] if m['classId']=='c4' and m['active'] and m['id'] not in done]
         await pg.get_by_role('button', name='تسجيل يدوي').click(); await pg.wait_for_timeout(400)
-        await pg.locator('.sheet select, [role=dialog] select').first.select_option(cand[0]); await pg.wait_for_timeout(200)
+        await choose(pg, '#mm', cand[0]); await pg.wait_for_timeout(200)
         await pg.locator('button', has_text='سجّل').last.click(); await pg.wait_for_timeout(1200)
         st = await state(); a = [x for x in st['attendance'] if x['sessionId']=='open-c4' and x['memberId']==cand[0]][0]
         tx = next(t for t in st['ledger'] if t['id']==a['txId'])
@@ -132,7 +133,7 @@ async def main():
         check(next(t for t in st['ledger'] if t['id']==a['txId'])['amount']==tx['amount'], 'T4 [LOGIC] past transaction unchanged (prospective change)')
         await login('mariam'); await go('s-attend', 1000)
         await pg.get_by_role('button', name='تسجيل يدوي').click(); await pg.wait_for_timeout(400)
-        await pg.locator('.sheet select, [role=dialog] select').first.select_option(cand[1]); await pg.wait_for_timeout(200)
+        await choose(pg, '#mm', cand[1]); await pg.wait_for_timeout(200)
         await pg.locator('button', has_text='سجّل').last.click(); await pg.wait_for_timeout(1200)
         st = await state(); a2 = [x for x in st['attendance'] if x['sessionId']=='open-c4' and x['memberId']==cand[1]][0]
         tx2 = next(t for t in st['ledger'] if t['id']==a2['txId'])
@@ -159,7 +160,7 @@ async def main():
         mid = cand[2] if len(cand)>2 else cand[0]
         ye = await hook(f"P.simulate(s,s.tokenRules.find(r=>r.id==='tr-special'),'{mid}',today).yearEarned")
         await edit(f"s.ledger.push({{id:'capx',memberId:'{mid}',at:'{TD.isoformat()}T08:00',item:'special',amount:{st['config']['annualCap']-2-ye},kind:'earn',source:'اختبار سقف',by:'g1'}})")
-        await go('k-rules--tr-special', 1000); await pg.select_option('#rs-m', mid); await pg.wait_for_timeout(300)
+        await go('k-rules--tr-special', 1000); await choose(pg, '#rs-m', mid); await pg.wait_for_timeout(300)
         res = await pg.get_by_label('نتيجة المحاكي').inner_text()
         check(res.strip().startswith('2') and 'السقف السنوي' in await body(), 'T10 [UI] simulator shows the amount limited by the annual cap (~4000)')
         # deactivate the family rule → back to church-wide

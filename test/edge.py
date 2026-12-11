@@ -1,5 +1,6 @@
 import asyncio, json
 from playwright.async_api import async_playwright
+from ui_helpers import choose, option_texts
 from conf import BUILD_URL, OLD_URL, BUILD_FILE, IMG_DIR, OUT_DIR, CHROME  # noqa: F401
 URL=BUILD_URL; OUT=OUT_DIR+'e-'
 ok=[]; bad=[]
@@ -66,14 +67,14 @@ async def main():
         st=await state(); e1=[e for e in st['events'] if e['id']=='e1'][0]
         check(e1['collectors']['c3']['backup']=='s3b' and [s for s in st['staff'] if s['id']=='s3b'][0]['finance'], 'class with authorized backup collector configured')
         # collector reassignment: c4 primary -> s3a (other class), mariam loses, audit logged
-        await go('a-event--e1'); sel='select[aria-label="المسؤول عن تانية إعدادي بنات"]'
-        await pg.select_option(sel, 's3a'); await bottom(); await pg.get_by_role('button', name='احفظ التعديلات').click(); await pg.wait_for_timeout(400)
+        await go('a-event--e1'); sel='[aria-label^="المسؤول عن تانية إعدادي بنات"]'
+        await choose(pg, sel, 's3a'); await bottom(); await pg.get_by_role('button', name='احفظ التعديلات').click(); await pg.wait_for_timeout(400)
         st=await state(); check(any(a['action']=='تغيير مسؤول الاشتراكات' for a in st['audit']) and any(n['to']=='s3a' and 'مسؤول اشتراكات' in n['title'] for n in st['notices']), 'collector reassignment audited and new collector notified')
         await login('mariam'); await go('s-approvals'); check('مفيش حاجة مستنياك' in await body(), 'pending items moved away from old collector')
-        await login('admin'); await go('a-event--e1'); await pg.select_option(sel, 's4a'); await bottom(); await pg.get_by_role('button', name='احفظ التعديلات').click(); await pg.wait_for_timeout(300)
+        await login('admin'); await go('a-event--e1'); await choose(pg, sel, 's4a'); await bottom(); await pg.get_by_role('button', name='احفظ التعديلات').click(); await pg.wait_for_timeout(300)
         # primary == backup rejected
-        await go('a-event--e1'); bsel='select[aria-label="الاحتياطي لـ تانية إعدادي بنات"]'
-        opts=await pg.locator(bsel+' option').all_inner_texts(); check(not any('مريم فايز' in o for o in opts), 'backup list excludes the primary collector')
+        await go('a-event--e1'); bsel='[aria-label^="الاحتياطي لـ تانية إعدادي بنات"]'
+        opts=await option_texts(pg, bsel); check(not any('مريم فايز' in o for o in opts), 'backup list excludes the primary collector')
         # ---------- 3. 100% tokens + hold/release, no double deduction
         await login('marina'); await go('m-event--e1')
         w0=(await state()); bal0=sum(t['amount'] for t in w0['ledger'] if t['memberId']=='mar')

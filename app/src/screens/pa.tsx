@@ -4,6 +4,7 @@ import { KeyRound, Lock, CalendarPlus, Coins, Copy, Power, History, FlaskConical
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
 import { useUI, Section, Empty, Warn, Row, Badge, Chips, Seg, Switch, Field, IconTile, Avatar } from '../ui'
+import { AutoSelect, personItem } from '../ds'
 import { AsyncButton } from '../loading'
 import * as R from '../engine/rules'
 import * as TR from '../engine/tokrules'
@@ -136,7 +137,7 @@ function RuleSim({ r }: { r: TokenRule }) {
   if (!mid) return <span className="tiny mute">مفيش مخدومين في نطاقك</span>
   const x = TR.simulate(s, r, mid, at + 'T19:00')
   return <div className="card stack" style={{ gap: 6 }}>
-    <Field label="مخدوم" id="rs-m"><select id="rs-m" className="input" value={mid} onChange={(e) => setMid(e.target.value)}>{ms.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
+    <Field label="مخدوم" id="rs-m"><AutoSelect people id="rs-m" value={mid} onChange={setMid} title="اختار المخدوم" options={ms.map((m) => personItem(m, s.classes.find((c) => c.id === m.classId)?.short))} /></Field>
     <Field label="التاريخ" id="rs-d"><input id="rs-d" type="date" className="input" value={at} onChange={(e) => setAt(e.target.value)} /></Field>
     <div className="row between"><span className="small"><FlaskConical size={13} /> هياخد</span><b aria-label="نتيجة المحاكي">{x.amount} توكن</b></div>
     <span className="tiny mute">{!x.scoped ? 'المخدوم برا نطاق القاعدة' : !x.inDate ? 'التاريخ برا فترة القاعدة' : !x.limit.ok ? x.limit.reason : x.capped ? `محدود بالسقف السنوي (فاضل ${x.room})` : `اكتسب السنة دي ${x.yearEarned} من ${s.config.annualCap}`}</span>

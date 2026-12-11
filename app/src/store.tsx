@@ -26,6 +26,8 @@ const KEY = 'token-demo-v10'
 type Result = { ok: boolean; msg: string; data?: any }
 let idn = 0
 const nid = (p: string) => p + Date.now().toString(36) + (++idn).toString(36)
+/** unique operation id (idempotency key) for an outbox entry: device + time + counter */
+const opId = (d: { deviceId?: string }) => `op-${d.deviceId ?? 'D1'}-${Date.now().toString(36)}-${(++idn).toString(36)}`
 const nowISO = () => R.localISO(new Date())
 
 function load(): State {
@@ -213,7 +215,10 @@ export interface Store extends SuperActions, CompActions, ExcActions, OrgActions
   scan: (sessionId: string, code: string, opts?: { time?: string }) => Result
   manual: (sessionId: string, memberId: string, reason: string) => Result
   setOnline: (on: boolean) => void
-  sync: () => Result
+  sync: (opts?: { failAfter?: number }) => Result
+  /** 0.16.1 offline simulation: switch the simulated device of this tab, and move the last-sync time back (stale-data demo) */
+  setDevice: (id: string) => void
+  setLastSync: (hoursAgo: number) => void
   reviewOffline: (qid: string, accept: boolean, reason: string) => Result
   createSession: (p: Pick<Session, 'type' | 'date' | 'start' | 'end' | 'classId'>) => Result
   setSessionStatus: (id: string, status: Session['status']) => Result
@@ -449,9 +454,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<State>(load)
   const ref = useRef(s); ref.current = s
   const timer = useRef<number | undefined>(undefined)
+  const lastQ = useRef(s.offlineQueue)
   useEffect(() => {
     window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(s)) } catch { /* ignore */ } }, 400)
+    const write = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); if ((window as unknown as { __tokenStorageFull?: boolean }).__tokenStorageFull) { (window as unknown as { __tokenStorageFull?: boolean }).__tokenStorageFull = false; window.dispatchEvent(new Event('token:storage')) } } catch { (window as unknown as { __tokenStorageFull?: boolean }).__tokenStorageFull = true; window.dispatchEvent(new Event('token:storage')) } }
+    // 0.16.1 offline-first: a change to the device outbox is written at once (closing the app right after recording must not lose it)
+    if (s.offlineQueue !== lastQ.current) { lastQ.current = s.offlineQueue; write(); return }
+    timer.current = window.setTimeout(write, 400)
   }, [s])
 
   setPerms(s.perms); setCustom(s.config.customResp); setOverrides(s.role === 'member' ? [] : s.staff.find((x) => x.id === s.userId)?.overrides, R.localISO(new Date())); setExtra([...(s.staff.find((x) => x.id === s.userId)?.resp ?? []), ...(s.role === 'member' ? [] : O.derivedResp(s, s.userId))]); setFeatures(s.config.features); R.applyConfig(s.config)
@@ -589,7 +598,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (st.role === 'servant' && ses.classId !== me.classId) return { ok: false, msg: 'الجلسة دي لفصل تاني', data: { kind: 'other' } }
         const time = opts?.time ?? R.localISO(new Date()).slice(11)
         if (!st.online) {
-          return mut((d) => { d.offlineQueue.push({ id: nid('q'), sessionId, code, at: today().slice(0, 10) + 'T' + time, savedAt: R.localISO(new Date()), status: 'pending', tries: 0 }); return { ok: true, msg: 'اتحفظ على الموبايل وهيتبعت لما النت يرجع', data: { kind: 'queued' } } })
+          return mut((d) => { d.offlineQueue.push({ id: nid('q'), kind: 'scan', sessionId, code, at: today().slice(0, 10) + 'T' + time, savedAt: R.localISO(new Date()), status: 'pending', tries: 0, by: d.userId, deviceId: d.deviceId ?? 'D1', opId: opId(d) }); return { ok: true, msg: 'اتحفظ على الموبايل وهيتبعت لما النت يرجع', data: { kind: 'queued' } } })
         }
         const p = R.parseQr(code, Date.now(), st.config)
         if (!p.ok) return { ok: false, msg: p.reason === 'expired' ? 'الكود ده قديم. اطلب من المخدوم يفتح الكود من التطبيق تاني.' : 'الكود ده مش كود توكن صالح', data: { kind: p.reason } }
@@ -610,6 +619,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const ses = st.sessions.find((x) => x.id === sessionId)
         if (!ses || ses.status !== 'open') return { ok: false, msg: 'الجلسة مش مفتوحة' }
         if (st.attendance.some((a) => a.sessionId === sessionId && a.memberId === memberId && a.status !== 'cancelled')) return { ok: false, msg: 'متسجل في الجلسة دي قبل كده' }
+        if (!st.online) { // offline-first: saved on this device, sent with the next sync; the server decides (one attendance, one reward)
+          const dev = st.deviceId ?? 'D1'
+          if (st.offlineQueue.some((q) => q.kind === 'manual' && q.sessionId === sessionId && q.memberId === memberId && (q.deviceId ?? 'D1') === dev)) return { ok: false, msg: 'متسجل على الموبايل ده ومستني المزامنة' }
+          return mut((d) => { d.offlineQueue.push({ id: nid('q'), kind: 'manual', sessionId, code: '', memberId, note: reason, at: R.localISO(new Date()), savedAt: R.localISO(new Date()), status: 'pending', tries: 0, by: d.userId, deviceId: dev, opId: opId(d) }); return { ok: true, msg: `اتحفظ على الموبايل (من غير نت) — هيتبعت مع المزامنة`, data: { kind: 'queued' } } })
+        }
         return mut((d) => {
           const r = registerAttendance(d, d.sessions.find((x) => x.id === sessionId)!, memberId, R.localISO(new Date()).slice(11), { manual: true, reason })
           const since = R.addDays(today(), -30)
@@ -621,33 +635,65 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         })
       },
       setOnline: (on) => { mut((d) => { d.online = on; return { ok: true, msg: '' } }) },
-      sync: () => {
+      sync: (opts) => {
         const st = cur()
         if (!st.online) return { ok: false, msg: 'لسه مفيش نت' }
         const todo = st.offlineQueue.filter((q) => (q.status ?? 'pending') !== 'review')
-        if (!todo.length) return { ok: true, msg: st.offlineQueue.length ? 'المستني محتاج مراجعة يدوية' : 'مفيش حاجة مستنية' }
+        if (!todo.length) { mut((d) => { d.lastSyncAt = nowISO(); return { ok: true, msg: '' } }); return { ok: true, msg: st.offlineQueue.length ? 'المستني محتاج مراجعة يدوية' : 'مفيش حاجة مستنية' } }
         return mut((d) => {
-          let ok = 0, rej = 0, retry = 0, review = 0
+          let ok = 0, rej = 0, retry = 0, review = 0, dup = 0, sent = 0, cut = false
           const keep: State['offlineQueue'] = []
+          const done = new Set(d.syncedOps ?? [])
+          const res = (q: State['offlineQueue'][number], status: 'synced' | 'duplicate' | 'rejected', reason?: string, memberId?: string) => { (d.syncResults ??= []).unshift({ opId: q.opId ?? q.id, kind: q.kind ?? 'scan', status, reason, at: nowISO(), memberId: memberId ?? q.memberId, deviceId: q.deviceId, by: q.by }); if (q.opId) done.add(q.opId) }
           for (const q of d.offlineQueue) {
             if ((q.status ?? 'pending') === 'review') { keep.push(q); continue }
+            // connection lost in the middle of the sync: everything not yet confirmed stays on the device
+            if (opts?.failAfter != null && sent >= opts.failAfter) { q.status = 'failed'; q.reason = 'النت فصل أثناء المزامنة — هنكمل المرة الجاية'; q.tries = (q.tries ?? 0) + 1; keep.push(q); cut = true; continue }
+            sent++
+            // idempotency: an operation the server already confirmed is never applied twice (retry after a lost acknowledgement)
+            if (q.opId && done.has(q.opId)) continue
+            if (q.kind === 'withdraw') {
+              const chk = R.withdrawCheck(d, q.memberId!, q.amount ?? 0, today())
+              if (!chk.ok) { rej++; res(q, 'rejected', 'السيرفر رفض الطلب: ' + chk.reason); notify(d, q.memberId!, { title: 'طلب السحب اترفض', body: chk.reason ?? '', kind: 'withdraw', route: 'm-wallet' }); continue }
+              const at = nowISO(); const h = addTx(d, { memberId: q.memberId!, at, item: 'withdraw_hold', amount: -(q.amount ?? 0), kind: 'hold', by: q.memberId!, source: 'حجز طلب سحب كاش (اتسجل من غير نت)' })
+              d.withdrawals.unshift({ id: nid('w'), memberId: q.memberId!, amount: q.amount ?? 0, at, status: 'pending', holdTx: h.id })
+              notify(d, 'a1', { title: 'طلب سحب جديد', body: `${name(d, q.memberId!)} طلب ${R.n(q.amount ?? 0)} توكن (اتبعت بعد رجوع النت).`, kind: 'withdraw', route: 'a-finance' })
+              ok++; res(q, 'synced'); continue
+            }
             const ses = d.sessions.find((x) => x.id === q.sessionId)
             // transient: session data not available on this device yet → keep and retry (max 5)
-            if (!ses) { q.tries = (q.tries ?? 0) + 1; if (q.tries < 5) { q.status = 'failed'; q.reason = 'بيانات الجلسة مش متاحة — هنحاول تاني'; keep.push(q); retry++ } else { rej++; audit(d, 'مسح من غير نت اترفض', 'الجلسة مش موجودة بعد 5 محاولات') } continue }
+            if (!ses) { q.tries = (q.tries ?? 0) + 1; if (q.tries < 5) { q.status = 'failed'; q.reason = 'بيانات الجلسة مش متاحة — هنحاول تاني'; keep.push(q); retry++ } else { rej++; res(q, 'rejected', 'الجلسة مش موجودة بعد 5 محاولات'); audit(d, 'مسح من غير نت اترفض', 'الجلسة مش موجودة بعد 5 محاولات') } continue }
+            // server-side re-authorisation: the permission of the person who recorded it is checked again now
+            const actor = d.staff.find((x) => x.id === q.by)
+            if (q.by && actor && (actor.active === false || actor.suspended)) { rej++; res(q, 'rejected', 'الحساب اللي سجّل العملية اتوقف قبل المزامنة'); audit(d, 'عملية من غير نت اترفضت', `${actor.name} متوقف — العملية ما اتطبقتش`, true); continue }
+            if (q.kind === 'manual') {
+              const mm = d.members.find((x) => x.id === q.memberId)
+              if (!mm || mm.classId !== ses.classId || !mm.active) { rej++; res(q, 'rejected', 'المخدوم مش في الفصل ده أو حسابه متوقف'); continue }
+              if (d.attendance.some((x) => x.sessionId === ses.id && x.memberId === mm.id && x.status !== 'cancelled')) { dup++; res(q, 'duplicate', 'اتسجل قبل كده (غالبًا من جهاز تاني) — حضور واحد وتوكن مرة واحدة'); audit(d, 'عملية مكررة بعد المزامنة', `حضور ${mm.name} اتسجل من أكتر من جهاز — اتحسب مرة واحدة (${q.deviceId ?? ''})`); continue }
+              const r = registerAttendance(d, ses, mm.id, q.at.slice(11), { manual: true, offline: true, reason: q.note })
+              audit(d, 'تسجيل يدوي', `حضور يدوي لـ ${mm.name} — السبب: ${q.note ?? ''} (اتسجل من غير نت)`)
+              void r; ok++; res(q, 'synced'); continue
+            }
             const p = R.parseQr(q.code, Date.parse(q.at) || Date.now(), d.config)
             const p2 = R.parseQr(q.code, Date.now(), d.config)
             const m = p.ok ? d.members.find((x) => x.id === p.memberId) : p2.ok ? d.members.find((x) => x.id === p2.memberId) : undefined
             // suspicious: code not valid at the recorded scan time, or recorded time far from when it was saved → manual review, never auto-accepted
             const drift = q.savedAt ? Math.abs((Date.parse(q.savedAt) || 0) - (Date.parse(q.at) || 0)) / 60000 : 0
             if (!p.ok && p.reason === 'expired' || drift > 15) { const pm = q.code.split('-')[1]; q.status = 'review'; q.memberId = m?.id ?? d.members.find((x) => x.id === pm)?.id; q.reason = drift > 15 ? 'وقت المسح بعيد عن وقت الحفظ' : 'الكود ماكانش صالح في وقت المسح المسجل'; keep.push(q); review++; continue }
-            if (!p.ok || !m || m.classId !== ses.classId || d.attendance.some((a) => a.sessionId === ses.id && a.memberId === m.id && a.status !== 'cancelled')) { rej++; continue }
-            registerAttendance(d, ses, m.id, q.at.slice(11), { offline: true }); ok++
+            if (m && d.attendance.some((a) => a.sessionId === ses.id && a.memberId === m.id && a.status !== 'cancelled')) { rej++; dup++; res(q, 'duplicate', 'اتسجل قبل كده (مكرر أو من جهاز تاني) — اتحسب مرة واحدة', m.id); audit(d, 'عملية مكررة بعد المزامنة', `مسح مكرر لـ ${m.name} — اتحسب مرة واحدة`); continue }
+            if (!p.ok || !m || m.classId !== ses.classId) { rej++; res(q, 'rejected', 'كود مش صالح أو المخدوم مش في الفصل', m?.id); continue }
+            registerAttendance(d, ses, m.id, q.at.slice(11), { offline: true }); ok++; res(q, 'synced', undefined, m.id)
           }
           d.offlineQueue = keep
+          d.syncedOps = [...done].slice(-500); d.syncResults = (d.syncResults ?? []).slice(0, 60)
+          if (!cut) d.lastSyncAt = nowISO()
           if (review) audit(d, 'مسح من غير نت محتاج مراجعة', `${review} تسجيل متعلّم للمراجعة اليدوية`, true)
+          if (cut) return { ok: false, msg: `النت فصل أثناء المزامنة: اتبعت ${ok}، و${keep.filter((x) => x.status === 'failed').length} لسه على الموبايل وهيتبعتوا المرة الجاية`, data: { synced: ok, kept: keep.filter((x) => x.status === 'failed').map((x) => x.opId ?? x.id) } }
           return { ok: true, msg: `اتبعت ${ok}${rej ? `، و${rej} اترفضوا (مكرر أو مش في الفصل)` : ''}${retry ? `، و${retry} هيتعاد إرسالهم` : ''}${review ? `، و${review} محتاجين مراجعة` : ''}` }
         })
       },
+      setDevice: (id) => { mut((d) => { d.deviceId = id; return { ok: true, msg: '' } }) },
+      setLastSync: (h) => { mut((d) => { d.lastSyncAt = new Date(Date.now() - h * 3600000).toISOString(); return { ok: true, msg: '' } }) },
       /** decision on a suspicious offline scan: accept = manual attendance with the review reason (audited), reject = drop */
       reviewOffline: (qid: string, accept: boolean, reason: string) => {
         const st = cur(); const q = st.offlineQueue.find((x) => x.id === qid)
@@ -1164,6 +1210,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const den = deny('withdraw.request'); if (den) return den
         const st = cur(); const c = R.withdrawCheck(st, st.userId, amount, today())
         if (!c.ok) return { ok: false, msg: c.reason }
+        if (!st.online) { // never executed offline: saved as a pending request; the server checks the real balance at sync (no double spending)
+          if (st.offlineQueue.some((q) => q.kind === 'withdraw' && q.memberId === st.userId)) return { ok: false, msg: 'عندك طلب سحب محفوظ ومستني المزامنة' }
+          return mut((d) => { d.offlineQueue.push({ id: nid('q'), kind: 'withdraw', sessionId: '', code: '', memberId: d.userId, amount, at: nowISO(), savedAt: R.localISO(new Date()), status: 'pending', tries: 0, by: d.userId, deviceId: d.deviceId ?? 'D1', opId: opId(d) }); return { ok: true, msg: 'الطلب اتحفظ على الموبايل — هيتراجع لما النت يرجع، ولسه ما اتخصمش' } })
+        }
         return mut((d) => {
           const at = nowISO()
           const h = addTx(d, { memberId: d.userId, at, item: 'withdraw_hold', amount: -amount, kind: 'hold', by: d.userId, source: 'حجز طلب سحب كاش' })

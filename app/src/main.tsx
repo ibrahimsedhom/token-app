@@ -42,7 +42,16 @@ try {
     if (!document.querySelector('link[rel="manifest"]')) {
       const l = document.createElement('link'); l.rel = 'manifest'; l.href = './manifest.webmanifest'; document.head.appendChild(l)
     }
-    if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}) })
+    if ('serviceWorker' in navigator) window.addEventListener('load', () => {
+      // 0.16.1: an installed iPhone app can stay on an old build for hours. Check for a new build whenever the app comes
+      // back to the foreground, and offer a one-tap refresh when a new version has taken over (data in Local Storage is kept).
+      const hadController = !!navigator.serviceWorker.controller
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        const check = () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}) }
+        document.addEventListener('visibilitychange', check); window.addEventListener('focus', check); setInterval(check, 30 * 60 * 1000)
+      }).catch(() => {})
+      navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) showUpdateBanner() })
+    })
   }
 } catch { /* PWA is optional */ }
 
@@ -53,4 +62,28 @@ try {
   const setH = () => { const n = document.querySelector('nav.bnav'); const h = n && getComputedStyle(n).display !== 'none' ? Math.ceil(n.getBoundingClientRect().height) : 0; document.documentElement.style.setProperty('--bnav-h', h + 'px') }
   const watch = () => { const n = document.querySelector('nav.bnav'); if (n !== cur) { ro?.disconnect(); cur = n; if (n && 'ResizeObserver' in window) { ro = new ResizeObserver(setH); ro.observe(n) } } setH() }
   new MutationObserver(watch).observe(document.body, { childList: true, subtree: true }); window.addEventListener('resize', setH); watch()
+}
+
+// 0.16.1: hairline under the header once the page scrolls (keeps the header readable without a blur layer)
+{
+  const onScroll = () => document.documentElement.classList.toggle('scrolled', window.scrollY > 4)
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll()
+}
+
+/** banner shown when a new build is ready (see service worker registration above) */
+export function showUpdateBanner() {
+  if (document.querySelector('.upd-banner')) return
+  const d = document.createElement('div'); d.className = 'upd-banner'; d.setAttribute('role', 'status')
+  d.innerHTML = '<span>فيه نسخة جديدة من توكن. بياناتك محفوظة.</span><button type="button" class="btn sm pri">حدّث دلوقتي</button><button type="button" class="icon-btn plain" aria-label="بعدين">✕</button>'
+  d.querySelector('.btn')!.addEventListener('click', () => location.reload())
+  d.querySelector('.icon-btn')!.addEventListener('click', () => d.remove())
+  document.body.appendChild(d)
+}
+;(window as unknown as { __tokenShowUpdate: () => void }).__tokenShowUpdate = showUpdateBanner // test hook
+
+// 0.16.1: visible viewport height (shrinks when the iOS/Android keyboard opens) for sheets with a search field
+{
+  const vv = window.visualViewport
+  const set = () => document.documentElement.style.setProperty('--vvh', Math.round(vv ? vv.height : window.innerHeight) + 'px')
+  vv?.addEventListener('resize', set); window.addEventListener('resize', set); set()
 }

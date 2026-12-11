@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, createContext, useContext, type ReactNode 
 import { Network, UserCog, ToggleRight, Settings2 } from 'lucide-react'
 import { RefreshCw, House, Wallet, QrCode, CalendarDays, User, Users, ScanLine, HeartHandshake, Ellipsis, Sparkles, History, Landmark, Bell, FlaskConical, ChevronRight, Moon, Sun, Smartphone, RotateCcw, LogIn, BookOpen, ListChecks, ArrowLeft, KeyRound, Copy, MessageCircle, Eye, EyeOff, X, ShieldCheck } from 'lucide-react'
 import { useStore } from './store'
-import { useUI, Denied, Offline, Seg, Avatar, Badge, Warn } from './ui'
+import { useUI, Denied, Seg, Avatar, Badge, Warn, Switch } from './ui'
 import { LogoMark, Wordmark } from './logo'
 import { ROLE_LABEL, HOME, canOpen, routeById } from './engine/perm'
 import { OrgChip, useOrg } from './brand'
@@ -20,6 +20,7 @@ import { SharedScreens } from './screens/shared'
 import { ManageScreens } from './screens/manage'
 import { DemoScreens, APP_VERSION, DEMO_ACCOUNTS } from './screens/demo'
 import { SystemScreens } from './screens/system'
+import { SyncCenter, OfflineIndicator } from './screens/sync'
 import { CompScreens } from './screens/comp'
 import { ExcScreens } from './screens/exc'
 import { OrgScreens2 } from './screens/org2'
@@ -36,7 +37,7 @@ import { MemberCompScreens } from './screens/compm'
 import { sound } from './sound'
 import { FullPageLoader, PageBar, Spinner, wait } from './loading'
 
-const SCREENS: Record<string, (p: { param?: string }) => ReactNode> = { ...MemberScreens, ...ServantScreens, ...ScoreScreens, ...AdminScreens, ...SharedScreens, ...ManageScreens, ...DemoScreens, ...SystemScreens, ...CompScreens, ...MemberCompScreens, ...ExcScreens, ...OrgScreens2, ...PaScreens, ...LiveScreens, ...PlanScreens, ...OpsScreens, ...Ops2Screens, ...RolesScreens, ...AccountScreens , ...SmartScreens, ...SuperScreens }
+const SCREENS: Record<string, (p: { param?: string }) => ReactNode> = { ...MemberScreens, ...ServantScreens, ...ScoreScreens, ...AdminScreens, ...SharedScreens, ...ManageScreens, ...DemoScreens, ...SystemScreens, ...CompScreens, ...MemberCompScreens, ...ExcScreens, ...OrgScreens2, ...PaScreens, ...LiveScreens, ...PlanScreens, ...OpsScreens, ...Ops2Screens, ...RolesScreens, ...AccountScreens , ...SmartScreens, ...SuperScreens, 'x-sync': () => <SyncCenter /> }
 
 /* ---------- navigation ---------- */
 interface Nav { route: string; param?: string; go: (route: string, param?: string) => void; back: () => void }
@@ -140,7 +141,7 @@ export default function App() {
           <button onClick={() => go('x-notices')} aria-current={route === 'x-notices' ? 'page' : undefined}><Bell size={21} />الإشعارات {unread ? <Badge tone="gold">{unread}</Badge> : null}</button>
           <div style={{ marginTop: 'auto' }} className="stack"><OrgChip light /><div className="row tiny" style={{ gap: 8, color: '#E9D3DC' }}><Avatar name={st.me.name} hue={st.me.hue} src={st.me.photo} size={28} />{st.me.name}</div></div>
         </aside>
-        <main className="wide-main"><PageBar k={route + (nav.param ?? '')} /><div className="content">{!s.online && <Offline queued={s.offlineQueue.length} />}{body}</div></main>
+        <main className="wide-main"><PageBar k={route + (nav.param ?? '')} /><div className="content">{body}</div></main>
         <DemoFab />
       </div>
       <CredsDialog />
@@ -152,7 +153,6 @@ export default function App() {
     <>
       <div className="stage">
         <div className="phone">
-          {!s.online && <Offline queued={s.offlineQueue.length} />}
           <PullToRefresh />
           <PageBar k={route + (nav.param ?? '')} />
           <div key={route + (nav.param ?? '')} style={{ display: 'flex', flexDirection: 'column', flex: 1, animation: 'fade .2s' }}>{body}</div>
@@ -236,16 +236,21 @@ function ForceChange() {
 }
 
 /* ---------- shared top bar ---------- */
+/** GlobalAppHeader (0.16.1): one header for every screen and role. Solid background (no backdrop blur — WebKit rasterises
+ *  text inside blurred sticky layers softly), safe area from the single --safe-t token, lead / title block / actions on one
+ *  centred row; actions become 44 px icon buttons on phones and wrap to a second row instead of squeezing the title. */
 export function TopBar({ title, back, end, sub }: { title: ReactNode; back?: boolean; end?: ReactNode; sub?: ReactNode }) {
   const { s } = useStore(); const nav = useNav(); const { fam } = useOrg(); const famLogo = useMedia().resolve(fam?.logo)
   const unread = s.notices.filter((x) => x.to === s.userId && !x.read).length
   return (
-    <header className="topbar">
-      {back && <button className="icon-btn plain" aria-label="رجوع" onClick={nav.back}><ChevronRight size={22} /></button>}
-      {!back && famLogo && <img src={famLogo} alt={fam!.name} title={fam!.name} className="org-mini" style={{ width: 34, height: 34 }} />}
-      <div className="grow"><h1 style={{ fontSize: 20 }}>{title}</h1>{sub && <div className="tiny mute">{sub}</div>}</div>
-      {end && <div className="tb-end">{end}</div>}
-      {!back && <button className="icon-btn" aria-label={`الإشعارات${unread ? `، ${unread} جديدة` : ''}`} onClick={() => nav.go('x-notices')}><Bell size={20} />{unread > 0 && <span className="badge-dot" style={{ top: -4, insetInlineEnd: -4 }}>{unread}</span>}</button>}
+    <header className="topbar app-header">
+      {back && <button className="icon-btn plain tb-lead" aria-label="رجوع" onClick={nav.back}><ChevronRight size={22} /></button>}
+      {!back && famLogo && <img src={famLogo} alt={fam!.name} title={fam!.name} className="org-mini tb-lead" />}
+      <div className="grow tb-title"><h1>{title}</h1>{sub && <div className="tb-sub tiny mute">{sub}</div>}</div>
+      {(end || !back) && <div className="tb-end">{end}
+        {!back && <button className="icon-btn" aria-label={`الإشعارات${unread ? `، ${unread} جديدة` : ''}`} onClick={() => nav.go('x-notices')}><Bell size={20} />{unread > 0 && <span className="badge-dot" style={{ top: -4, insetInlineEnd: -4 }}>{unread}</span>}</button>}
+      </div>}
+      <OfflineIndicator />
     </header>
   )
 }
@@ -295,6 +300,14 @@ function DemoPanel() {
       <div className="lbl">جرّب كحساب (نفس البيانات المشتركة)</div>
       <div className="list">{DEMO_ACCOUNTS.map((x) => { const u = st.s.members.find((m) => m.id === x.id) ?? st.s.staff.find((f) => f.id === x.id); if (!u) return null
         return <button key={x.id} className="li" aria-pressed={st.s.userId === x.id} style={{ minHeight: 52, background: st.s.userId === x.id ? 'var(--pri-l)' : undefined }} onClick={() => { st.switchUser(x.id); ui.closeSheet(); nav.go(HOME[x.role]); ui.toast('بقيت ' + u.name, 'info', { sound: false }) }}><Avatar name={u.name} hue={u.hue} src={u.photo} size={36} /><div className="grow" style={{ textAlign: 'start' }}><b className="small">{u.name}</b><div className="tiny mute">{x.t} · {x.u}</div></div></button> })}</div>
+      <div className="lbl">الشغل من غير نت (محاكاة)</div>
+      <div className="card stack" style={{ gap: 10 }}>
+        <div className="row between"><span className="small">{st.s.online ? 'متصل بالنت' : 'من غير نت (زي جوه الكنيسة)'}</span><Switch label="محاكاة انقطاع النت" on={!st.s.online} onChange={(v) => st.setOnline(!v)} /></div>
+        <Seg label="الجهاز" value={st.s.deviceId ?? 'D1'} onChange={(v) => { st.setDevice(v); ui.toast('بقيت على ' + (v === 'D1' ? 'جهاز 1' : 'جهاز 2'), 'info', { sound: false }) }} items={[{ id: 'D1', label: 'جهاز 1' }, { id: 'D2', label: 'جهاز 2' }]} />
+        <div className="btn-group"><button className="btn sm sec" onClick={() => { ui.closeSheet(); nav.go('x-sync') }}>مركز المزامنة</button><button className="btn sm sec" onClick={() => location.reload()}>اقفل التطبيق وافتحه</button></div>
+        <div className="btn-group"><button className="btn sm sec" disabled={!st.s.online || !st.s.offlineQueue.length} onClick={() => { const r = st.sync({ failAfter: 1 }); ui.toast(r.msg, r.ok ? 'ok' : 'warn') }}>النت يفصل أثناء المزامنة</button><button className="btn sm sec" onClick={() => { st.setLastSync(24 * 7); ui.toast('آخر مزامنة بقت من أسبوع', 'info', { sound: false }) }}>آخر مزامنة من أسبوع</button></div>
+        <p className="tiny mute">جهاز 1 وجهاز 2 محاكاة لموبايلين لخادمين جوه الكنيسة من غير نت. اللي بيتسجل من غير نت بيتحفظ على «الجهاز» ويتبعت مع المزامنة، والسيرفر بيقبل حضور واحد وتوكن مرة واحدة.</p>
+      </div>
       <div className="lbl">المظهر</div>
       <Seg label="المظهر" value={st.s.prefs.theme} onChange={(v) => st.setPrefs({ theme: v })} items={[{ id: 'light', label: 'فاتح' }, { id: 'dark', label: 'غامق' }, { id: 'system', label: 'زي الجهاز' }]} />
       <details><summary className="lbl" style={{ cursor: 'pointer' }}>سيناريوهات المستند الأصلي (27)</summary>

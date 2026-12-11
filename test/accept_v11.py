@@ -4,6 +4,7 @@ IDs: AZ authorization, RL roles, AC accounts, FN financial, CP competitions, PR 
 [MUT] invokes the actual simulated action and checks it is refused/applied (not just button visibility)."""
 import asyncio, datetime, json, re
 from playwright.async_api import async_playwright
+from ui_helpers import choose
 from conf import BUILD_URL, CHROME, OUT_DIR  # noqa: F401
 ok = []; bad = []; results = []
 def check(cond, label):
@@ -165,7 +166,7 @@ async def main():
         check(allornone[0] is None or allornone[1] is not None, 'RL9 [LOGIC] a bulk change containing an unauthorized target is blocked as a whole')
         # simulator uses the real engine
         await pg.get_by_role('button', name='المحاكي', exact=True).click(); await pg.wait_for_timeout(300)
-        await pg.locator('#sm-u').select_option('s7a'); await pg.locator('#sp-f, #sm-f').first.select_option(famG); await pg.locator('#sm-p').select_option('comp.publish'); await pg.wait_for_timeout(300)
+        await choose(pg, '#sm-u', 's7a'); await pg.locator('#sp-f, #sm-f').first.select_option(famG); await pg.locator('#sm-p').select_option('comp.publish'); await pg.wait_for_timeout(300)
         res = await pg.locator('[aria-label="نتيجة المحاكي"]').inner_text()
         await pg.locator('#sm-f').select_option(famS); await pg.wait_for_timeout(300)
         res2 = await pg.locator('[aria-label="نتيجة المحاكي"]').inner_text()

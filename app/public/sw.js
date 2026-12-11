@@ -1,5 +1,5 @@
 /* TOKEN PWA service worker — app shell offline, network first for the page so new builds arrive. */
-const VERSION = 'token-0.16.0'
+const VERSION = 'token-0.16.1'
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/icon.svg']
 const FONTS = 'token-fonts'
 
@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req, { cache: 'no-store' }).then(res => {
       const copy = res.clone(); caches.open(VERSION).then(c => c.put('./index.html', copy)); return res
     }).catch(() => caches.match('./index.html', { ignoreSearch: true })))
     return

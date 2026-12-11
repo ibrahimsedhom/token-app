@@ -1,0 +1,65 @@
+# WebKit run of the mobile layout suite (0.16.1). WebKit on Linux is the engine behind Safari, but this is NOT a test on
+# an iPhone: no iOS, no real safe areas, no on-screen keyboard. Separate from validate.yml and static.yml.
+name: WebKit layout check
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webkit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TZ: Africa/Cairo
+      BROWSER: webkit
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Build
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright WebKit
+        run: |
+          pip install -r test/requirements.txt pillow
+          python -m playwright install --with-deps webkit
+      - name: Probe the reported screens (0.15.0 build vs this build)
+        working-directory: test
+        run: |
+          mkdir -p out/webkit
+          git show dc6c4dd:index.html > /tmp/b015.html
+          python webkit_probe.py /tmp/b015.html v0150 out/webkit || true
+          python webkit_probe.py ../app/dist/index.html current out/webkit
+      - name: accept_v161 in WebKit
+        working-directory: test
+        shell: bash
+        run: |
+          python accept_v161.py | tee out/webkit/accept_v161-webkit.log
+          cp out/accept_v161-webkit.json out/webkit/ || true
+          grep -q ", 0 failed" out/webkit/accept_v161-webkit.log
+      - name: Keep results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webkit-results
+          path: test/out/webkit/
+          retention-days: 30

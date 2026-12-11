@@ -25,7 +25,7 @@ async def main():
             await pg.fill('#un',u); await pg.fill('#pw','1234'); await pg.get_by_role('button', name='دخول', exact=True).click(); await pg.wait_for_timeout(1700)
         def bal(st, mid): return sum(t['amount'] for t in st['ledger'] if t['memberId']==mid)
         async def decide(mid, eid, patch=''):
-            return await pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('token-demo-v10'));{"+patch+"};const m=s.members.find(x=>x.id==='"+mid+"');const e=s.events.find(x=>x.id==='"+eid+"');return window.__tokenExc.decide(s,m,e,new Date().toISOString().slice(0,16))})()")
+            return await pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('token-demo-v10'));{"+patch+"};const m=s.members.find(x=>x.id==='"+mid+"');const e=s.events.find(x=>x.id==='"+eid+"');return window.__tokenExc.decide(s,m,e,(d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16))(new Date()))})()")
         async def toasts(): return ' | '.join(await pg.locator('.toast').all_inner_texts())
 
         await pg.goto(URL); await pg.wait_for_timeout(1500)

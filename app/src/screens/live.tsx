@@ -90,6 +90,9 @@ function LiveWizard({ param }: { param?: string }) {
           <Seg label="غرفة الانتظار بتفتح قبلها" value={String(c.waitMin) as '5' | '10' | '15' | '30'} onChange={(v) => setC({ ...c, waitMin: +v })} items={[{ id: '5', label: '5 د' }, { id: '10', label: '10 د' }, { id: '15', label: '15 د' }, { id: '30', label: '30 د' }]} />
           <div className="row between"><span className="small">السماح بالانضمام بعد البداية</span><Switch label="الانضمام المتأخر" on={c.lateJoin} onChange={(v) => setC({ ...c, lateJoin: v })} /></div>
           <p className="tiny mute">اللي بينضم متأخر بيبدأ من السؤال الحالي، والأسئلة اللي فاتته بتتحسب من غير إجابة.</p>
+          <b className="tiny">طريقة التشغيل</b>
+          <Seg label="طريقة التشغيل" value={c.runMode ?? 'online'} onChange={(v) => setC({ ...c, runMode: v })} items={[{ id: 'online', label: 'جماعي بالنت' }, { id: 'lan', label: 'جماعي بشبكة محلية' }, { id: 'offline', label: 'فردي من غير نت' }]} />
+          <p className="tiny mute">{(c.runMode ?? 'online') === 'offline' ? 'كل مخدوم بيحمّل المسابقة على موبايله قبل الكنيسة ويحلها لوحده من غير نت، والنتيجة بتتبعت مع المزامنة. مفيش ترتيب لحظي بين الأجهزة.' : (c.runMode ?? 'online') === 'lan' ? 'محتاجة راوتر أو شبكة محلية مشتركة جوه الكنيسة (من غير إنترنت) وجهاز المضيف يشتغل كسيرفر الغرفة — للتصميم بس، مش متنفذة في النموذج.' : 'محتاجة نت على كل الموبايلات. من غير أي وسيلة اتصال مشتركة مفيش مزامنة لحظية بين الأجهزة.'}</p>
           <b className="tiny">الغرفة</b>
           <Field label="أقصى عدد مشاركين (فاضي = من غير حد)" id="lw-cap"><input id="lw-cap" className="input num" inputMode="numeric" value={c.room?.capacity ?? ''} onChange={(e) => { const n = Number(e.target.value.replace(/\D/g, '')) || undefined; setC({ ...c, room: { ...(c.room ?? { code: '' }), capacity: n && n <= 500 ? n : c.room?.capacity } }) }} /></Field>
           <span className="tiny">المشاركين بيشوفوا مين في الغرفة</span>

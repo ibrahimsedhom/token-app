@@ -6,6 +6,7 @@ import { Church as ChurchIc, Building2, Users, UserPlus, UserCog, Network, Toggl
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
 import { useUI, Section, Empty, Warn, Row, Badge, Chips, Seg, Switch, Field, IconTile, Avatar } from '../ui'
+import { AutoSelect, type SmartItem } from '../ds'
 import { AsyncButton, SectionLoader, useWarm } from '../loading'
 import { EditImage } from '../imaging'
 import { useMedia } from '../media'
@@ -36,14 +37,16 @@ function useReason() { const ui = useUI(); return (title: string, text: string, 
 const svcLabel = (s: State, id?: string) => OM.serviceById(s, id)?.name ?? '—'
 function famLabel(s: State, id?: string) { const f = s.org.families.find((x) => x.id === id); if (!f) return '—'; return f.implicitSvc ? svcLabel(s, f.serviceId) : f.name }
 function placeOfClass(s: State, cid: string) { const c = s.classes.find((x) => x.id === cid); const f = s.org.families.find((x) => x.id === c?.familyId); const sv = OM.serviceById(s, f?.serviceId); return [OM.churchName(s, sv?.churchId), sv?.name, f && !f.implicitSvc ? f.name : null].filter(Boolean).join(' › ') }
-function Select({ id, label, value, onChange, options, empty }: { id: string; label: string; value: string; onChange: (v: string) => void; options: { id: string; label: string }[]; empty?: string }) {
-  return <Field label={label} id={id}><select id={id} className="input" value={value} onChange={(e) => onChange(e.target.value)}>{empty !== undefined && <option value="">{empty}</option>}{options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select></Field>
+/** 0.16.1: churches, services, families and classes stay a native select while short and become searchable when long;
+ *  people pickers (people) always open the searchable list */
+function Select({ id, label, value, onChange, options, empty, people }: { id: string; label: string; value: string; onChange: (v: string) => void; options: SmartItem[]; empty?: string; people?: boolean }) {
+  return <AutoSelect id={id} label={label} value={value} onChange={onChange} options={options} empty={empty} people={people} />
 }
 const churchOpts = (s: State, all = false) => OM.churchesOf(s).filter((c) => all || c.status === 'active').map((c) => ({ id: c.id, label: c.name + ' — ' + c.place }))
 const serviceOpts = (s: State, churchId?: string) => OM.servicesOf(s).filter((x) => x.status !== 'archived' && x.status !== 'draft' && (!churchId || x.churchId === churchId)).map((x) => ({ id: x.id, label: x.name + (churchId ? '' : ' — ' + OM.churchName(s, x.churchId)) }))
 const familyOpts = (s: State, serviceId?: string) => s.org.families.filter((f) => !f.archived && !f.implicitSvc && (!serviceId || f.serviceId === serviceId)).map((f) => ({ id: f.id, label: f.name }))
 const classOpts = (s: State, serviceId?: string, familyId?: string) => s.classes.filter((c) => !c.archived && !c.implicit && (!familyId || c.familyId === familyId) && (!serviceId || s.org.families.find((f) => f.id === c.familyId)?.serviceId === serviceId)).map((c) => ({ id: c.id, label: c.name }))
-const staffOpts = (s: State, filter: (x: Staff) => boolean) => s.staff.filter((x) => x.active && !x.suspended && x.role !== 'super' && filter(x)).map((x) => ({ id: x.id, label: `${x.name} — ${x.general ? 'أمين عام' : ROLE_LABEL[x.role]}${x.churchId ? ' — ' + OM.churchName(s, x.churchId) : ''}` }))
+const staffOpts = (s: State, filter: (x: Staff) => boolean): SmartItem[] => s.staff.filter((x) => x.active && !x.suspended && x.role !== 'super' && filter(x)).map((x) => ({ id: x.id, label: x.name, sub: `${x.general ? 'أمين عام' : ROLE_LABEL[x.role]}${x.churchId ? ' — ' + OM.churchName(s, x.churchId) : ''}`, avatar: { name: x.name, hue: x.hue, src: x.photo }, keys: x.username }))
 
 /* ======================= Dashboard ======================= */
 function Dashboard() {
@@ -326,7 +329,7 @@ function FamilyForm({ serviceId, fid, done }: { serviceId?: string; fid?: string
   const [v, setV] = useState({ serviceId: f0?.serviceId ?? serviceId ?? OM.servicesOf(s).find((x) => x.structure === 'families' && x.status === 'active')?.id ?? '', name: f0?.name ?? '', adminId: '', reason: '' })
   return <div className="stack">{!f0 && <Select id="zf-svc" label="الخدمة (بأسر)" value={v.serviceId} onChange={(x) => setV({ ...v, serviceId: x })} options={OM.servicesOf(s).filter((x) => x.structure === 'families' && x.status === 'active').map((x) => ({ id: x.id, label: `${x.name} — ${OM.churchName(s, x.churchId)}` }))} empty="اختار" />}
     <Field label="اسم الأسرة" id="zf-name"><input id="zf-name" className="input" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></Field>
-    {!f0 && <Select id="zf-admin" label="أمين الأسرة (اختياري)" value={v.adminId} onChange={(x) => setV({ ...v, adminId: x })} options={staffOpts(s, (x) => x.role === 'admin' && !x.general && (!x.churchId || x.churchId === OM.serviceById(s, v.serviceId)?.churchId))} empty="بعدين" />}
+    {!f0 && <Select people id="zf-admin" label="أمين الأسرة (اختياري)" value={v.adminId} onChange={(x) => setV({ ...v, adminId: x })} options={staffOpts(s, (x) => x.role === 'admin' && !x.general && (!x.churchId || x.churchId === OM.serviceById(s, v.serviceId)?.churchId))} empty="بعدين" />}
     {f0 && <Field label="سبب التعديل" id="zf-reason"><input id="zf-reason" className="input" value={v.reason} onChange={(e) => setV({ ...v, reason: e.target.value })} /></Field>}
     <Act className="btn pri block" run={() => st.saveFamily15({ id: fid, serviceId: v.serviceId, name: v.name, adminId: v.adminId || undefined, reason: v.reason })} then={done}><Save size={16} /> احفظ</Act></div>
 }
@@ -502,7 +505,7 @@ function Assign({ param }: { param?: string }) {
       {tab === 'assign' && <>
         <Select id="zg-kind" label="المسؤولية" value={kind} onChange={(x) => { setKind(x as AdminKind); setStaffId('') }} options={ADMIN_KINDS.map((k) => ({ id: k.id, label: k.label }))} />
         <TargetPicker kind={kind} t={t} setT={setT} />
-        <Select id="zg-staff" label="الشخص" value={staffId} onChange={setStaffId} options={people} empty="اختار" />
+        <Select id="zg-staff" label="الشخص" value={staffId} onChange={setStaffId} options={people} empty="اختار" people />
         {kind === 'servant' && <Seg label="نوع تعيين الخادم" value={o.mode} onChange={(x) => setO({ ...o, mode: x })} items={[{ id: 'primary', label: 'أساسي' }, { id: 'additional', label: 'إضافي' }, { id: 'temporary', label: 'مؤقت' }]} />}
         <div className="row" style={{ gap: 8 }}><Field label="من" id="zg-since"><input id="zg-since" type="date" className="input" value={o.since} onChange={(e) => setO({ ...o, since: e.target.value })} /></Field><Field label="لحد (اختياري)" id="zg-until"><input id="zg-until" type="date" className="input" value={o.until} onChange={(e) => setO({ ...o, until: e.target.value })} /></Field></div>
         <Field label="السبب" id="zg-reason"><input id="zg-reason" className="input" value={o.reason} onChange={(e) => setO({ ...o, reason: e.target.value })} /></Field>

@@ -7,6 +7,8 @@ import { AddressCard } from './ops'
 import { useNav, TopBar } from '../App'
 import { ProfileActions, ReadingPanel, PracticeSummary, WithdrawalsPanel, AssignmentsPanel, AccountActivity, MemberAudit, accessOf } from './profile'
 import { useUI, Avatar, Badge, StatusBadge, Bar, Section, Empty, Row, IconTile, Seg, Chips, SearchBox, Field, Switch, Warn, Stepper, HBars } from '../ui'
+import { InputActionGroup, SmartSelect, FormField, ResponsiveChipGroup } from '../ds'
+import { AsyncButton } from '../loading'
 import * as R from '../engine/rules'
 import * as C from '../engine/comp'
 import type { Member, Session, SessionType } from '../types'
@@ -302,7 +304,7 @@ function Scanner({ ses }: { ses: Session }) {
   const cancelled = s.attendance.filter((a) => a.sessionId === ses.id && a.status === 'cancelled')
   const pending = s.offlineQueue.filter((q) => q.sessionId === ses.id)
   const scanned = new Set(att.map((a) => a.memberId))
-  const queuedIds = new Set(pending.map((q) => q.code.split('-')[1]))
+  const queuedIds = new Set(pending.map((q) => q.memberId ?? q.code.split('-')[1]))
   const notYet = members.filter((m) => !scanned.has(m.id) && !queuedIds.has(m.id))
   const [lastCode, setLastCode] = useState('')
   const [scanning, setScanning] = useState(false)
@@ -359,7 +361,7 @@ function Scanner({ ses }: { ses: Session }) {
             <button className="btn sm sec" onClick={() => doScan('PHOTO-1234')}>كود مش صالح</button>
             <button className="btn sm sec" onClick={() => doScan(R.qrCode(other.id, R.qrWindow(Date.now(), s.config)))}>مخدوم من فصل تاني</button>
           </div>
-          <div className="row" style={{ marginTop: 10 }}><label htmlFor="pc" className="sr" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}>الصق كود</label><input id="pc" className="input grow ltr num" placeholder="أو الصق كود هنا" value={code} onChange={(e) => setCode(e.target.value)} /><button className="btn sec" onClick={() => code && doScan(code)} aria-label="امسح الكود المكتوب"><Keyboard size={18} /></button></div>
+          <InputActionGroup label="إدخال الكود يدوي" style={{ marginTop: 10 }}><input id="pc" className="input ltr num" aria-label="الصق كود" placeholder="أو الصق كود هنا" dir={code ? 'ltr' : 'rtl'} autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="go" value={code} onChange={(e) => setCode(e.target.value.trim())} onKeyDown={(e) => { if (e.key === 'Enter' && code) doScan(code) }} /><button type="button" className="btn sec" disabled={!code || scanning} onClick={() => code && doScan(code)} aria-label="امسح الكود المكتوب"><Keyboard size={18} /></button></InputActionGroup>
         </Section>
         <button className="btn sec block" style={{ marginTop: 14 }} onClick={() => ui.sheet({ title: 'تسجيل يدوي', body: <ManualForm ses={ses} candidates={notYet} /> })}><UserPlus size={18} /> تسجيل يدوي</button>
         <Section title="اتسجلوا">
@@ -373,16 +375,24 @@ function Scanner({ ses }: { ses: Session }) {
 }
 function ManualForm({ ses, candidates }: { ses: Session; candidates: Member[] }) {
   const st = useStore(); const ui = useUI()
-  const [mid, setMid] = useState(candidates[0]?.id ?? ''); const [reason, setReason] = useState('نسي الموبايل'); const [extra, setExtra] = useState('')
+  const REASONS = ['نسي الموبايل', 'الموبايل فاصل شحن', 'مشكلة في الكود', 'سبب تاني'] as const
+  const [mid, setMid] = useState(''); const [reason, setReason] = useState<string>('نسي الموبايل'); const [extra, setExtra] = useState(''); const [tried, setTried] = useState(false)
   if (!candidates.length) return <Empty title="الفصل كله اتسجل" />
+  const cls = (id: string) => st.s.classes.find((c) => c.id === id)?.short ?? ''
+  const items = candidates.map((m) => ({ id: m.id, label: m.name, sub: cls(m.classId), avatar: { name: m.name, hue: m.hue, src: m.photo } }))
+  const errMember = tried && !mid ? 'اختار المخدوم الأول' : undefined
+  const errReason = tried && reason === 'سبب تاني' && extra.trim().length < 3 ? 'اكتب السبب (3 حروف على الأقل)' : undefined
   return (
-    <div className="stack">
-      <Field label="المخدوم" id="mm"><select id="mm" className="input" value={mid} onChange={(e) => setMid(e.target.value)}>{candidates.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></Field>
-      <div className="lbl">السبب (إجباري)</div>
-      <Chips label="السبب" value={reason} onChange={setReason} items={['نسي الموبايل', 'الموبايل فاصل شحن', 'مشكلة في الكود', 'سبب تاني'].map((x) => ({ id: x, label: x }))} />
-      {reason === 'سبب تاني' && <Field label="اكتب السبب" id="mr"><input id="mr" className="input" value={extra} onChange={(e) => setExtra(e.target.value)} /></Field>}
-      <p className="tiny mute">الحضور هيتعلم «يدوي». لو اتكرر لنفس المخدوم كتير، الأمين بيوصله تنبيه.</p>
-      <button className="btn pri" onClick={() => { const r = st.manual(ses.id, mid, reason === 'سبب تاني' ? extra : reason); ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) ui.closeSheet() }}>سجّل الحضور</button>
+    <div className="stack manual-form">
+      <FormField label="المخدوم" id="mm" error={errMember}><SmartSelect id="mm" value={mid} onChange={setMid} items={items} title="اختار المخدوم" placeholder="اختار من اللي لسه ما اتسجلوش" searchLabel="دوّر باسم المخدوم" /></FormField>
+      <div className="field"><span className="lbl" id="mr-l">السبب (إجباري)</span><ResponsiveChipGroup label="السبب" value={reason} onChange={setReason} items={REASONS.map((x) => ({ id: x, label: x }))} /></div>
+      {reason === 'سبب تاني' && <FormField label="اكتب السبب" id="mr" error={errReason}><input id="mr" className="input" value={extra} maxLength={120} onChange={(e) => setExtra(e.target.value)} placeholder="مثلًا: الموبايل اتسرق" /></FormField>}
+      <p className="tiny mute">الحضور هيتعلم «يدوي». لو اتكرر لنفس المخدوم كتير، الأمين بيوصله تنبيه.{!st.s.online ? ' إنت دلوقتي من غير نت: التسجيل هيتحفظ على الموبايل ويتبعت مع المزامنة.' : ''}</p>
+      <div className="sheet-actions"><AsyncButton className="btn pri block" busy="بنسجّل…" okSound={false} onRun={() => {
+        setTried(true)
+        if (!mid || (reason === 'سبب تاني' && extra.trim().length < 3)) return { ok: false, msg: !mid ? 'اختار المخدوم الأول' : 'اكتب السبب' }
+        return st.manual(ses.id, mid, reason === 'سبب تاني' ? extra.trim() : reason)
+      }} onDone={(r) => { ui.toast(r.msg, r.ok ? 'ok' : 'err'); if (r.ok) ui.closeSheet() }}>سجّل الحضور</AsyncButton></div>
     </div>
   )
 }

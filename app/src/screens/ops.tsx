@@ -7,6 +7,7 @@ import { MapPin, LocateFixed, Search, Link2, Database, UserPlus, Send, Copy, Dow
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
 import { useUI, Section, Empty, Warn, Row, Badge, Chips, Seg, Switch, Field, IconTile } from '../ui'
+import { AutoSelect, personItem } from '../ds'
 import { InstallButton } from '../install'
 import { AsyncButton } from '../loading'
 import * as R from '../engine/rules'
@@ -381,7 +382,7 @@ function Exports() {
     <b className="tiny">الحقول</b>
     <div className="row wrap" style={{ gap: 10 }}>{defs.map((f) => <label key={f.id} className="row tiny" style={{ gap: 4 }}><input type="checkbox" aria-label={'حقل ' + f.label} disabled={!!f.sensitive && !canSens} checked={fields.includes(f.id)} onChange={() => setFields(fields.includes(f.id) ? fields.filter((x) => x !== f.id) : [...fields, f.id])} /> {f.label}{f.sensitive ? ' 🔒' : ''}</label>)}</div>
     {ex.sensitive && <Warn>التصدير فيه بيانات حساسة وهيتسجل في سجل التدقيق. احفظ الملف في مكان آمن ومتشاركهوش.</Warn>}
-    <div className="row" style={{ gap: 6 }}><select className="input" aria-label="المخدوم" value={mem} onChange={(e) => setMem(e.target.value)}><option value="">كل المخدومين</option>{memOpts.slice(0, 400).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+    <div className="row" style={{ gap: 6 }}><AutoSelect people id="ex-mem" ariaLabel="المخدوم" style={{ flex: 1, minWidth: 0 }} value={mem} onChange={setMem} empty="كل المخدومين" options={memOpts.map((m) => personItem(m))} />
       {ex.statuses.length > 0 && <select className="input" aria-label="الحالة" value={stat} onChange={(e) => setStat(e.target.value)}><option value="">كل الحالات</option>{ex.statuses.map((x) => <option key={x} value={x}>{x}</option>)}</select>}</div>
     <Seg label="الصيغة" value={fmt} onChange={setFmt} items={[{ id: 'csv', label: 'CSV' }, { id: 'xlsx', label: 'Excel ‎(.xlsx)' }, { id: 'print', label: 'طباعة / PDF من المتصفح' }, ...(canJson ? [{ id: 'json' as const, label: 'JSON (نقل تقني)' }] : [])]} />
     <span className="tiny mute">{fmt === 'csv' ? 'CSV: نص مفصول بفواصل — بيفتح في Excel لكنه مش ملف Excel.' : fmt === 'xlsx' ? 'ملف Excel حقيقي (.xlsx) — كل الخلايا نص أو أرقام، مفيش معادلات.' : fmt === 'print' ? 'مفيش ملف PDF متولد في النموذج: بتفتح صفحة طباعة وتختار «حفظ كـ PDF» من المتصفح. ملف PDF متولد هيبقى من السيرفر في الإنتاج.' : 'JSON للنقل التقني لقاعدة البيانات — للمسؤولين عن نقل البيانات بس.'}</span>

@@ -190,6 +190,7 @@ export const ROUTES: RouteDef[] = [
   { id: 'm-comp', title: 'مسابقة النهارده', role: 'member', perm: 'comp.take', tab: 'm-events', desc: 'العداد والحل والتسليم والنتيجة' },
   { id: 'm-comps', title: 'مسابقاتي', role: 'member', perm: 'comp.take', tab: 'm-events', desc: 'المسابقات اللي فاتت ونتايجي' },
   { id: 'x-review', title: 'مركز المراجعة على الموبايل', role: 'member', perm: null, desc: 'روابط سريعة وقايمة قبول للموبايل والوضع الليلي' },
+  { id: 'x-sync', title: 'مركز المزامنة', role: 'member', perm: null, desc: 'الشغل من غير نت: العمليات المعلّقة والمرفوضة والمكررة وآخر مزامنة' },
   { id: 'x-demo', title: 'مركز السيناريوهات', role: 'member', perm: null, desc: 'سيناريوهات كاملة خطوة بخطوة وتبديل الأدوار على نفس البيانات' },
   { id: 'x-docs', title: 'عن النموذج', role: 'member', perm: null, desc: 'مصفوفة الصلاحيات وقايمة الشاشات والافتراضات' },
 ]

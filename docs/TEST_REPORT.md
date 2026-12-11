@@ -1,9 +1,9 @@
-# Test Report — TOKEN 0.16.0 (Global Mobile UX & TOKEN Live rooms)
+# Test Report — TOKEN 0.16.1 (Critical mobile fixes, SmartSelect, Offline-First simulation)
 
-Executed on 10 December 2026 against the release build `app/dist/index.html`. Logs: `test/logs-0.16.0/`.
+Executed on 11–12 December 2026 (Cairo time) against the release build `app/dist/index.html`. Logs: `test/logs-0.16.1/`.
 
-- SHA-256 of the tested build: `8cda2703b9e0eaed21c906a347a01566a2633c4307a2270ac6a890211898d690`
-- SHA-256 of the published `index.html` (GitHub Pages and the artifact): `8cda2703b9e0eaed21c906a347a01566a2633c4307a2270ac6a890211898d690` — **identical**
+- SHA-256 of the tested build: `3b451a0275e4e65ad4c1b40a743259ea75636d40fc0174dc1070bb109295b2b4`
+- SHA-256 of the published `index.html` (GitHub Pages and the artifact): `3b451a0275e4e65ad4c1b40a743259ea75636d40fc0174dc1070bb109295b2b4` — **identical**
 - The CI workflow `.github/workflows/validate.yml` rebuilds from source on GitHub and fails if the rebuilt file differs from `index.html`.
 
 Every number below comes from a run that executed (`test/out/*.log`). Nothing is reported as passed without being run.
@@ -29,16 +29,20 @@ Every number below comes from a run that executed (`test/out/*.log`). Nothing is
 | `accept_v14.py` | 0.14 — DC, ST, AD, LC, VS, IM, UN, WA, RL, UX, SC | 77 | **77 passed, 0 failed** |
 | `accept_v141.py` | 0.14.1 — CN, DV, PM, JS, VD, RV, X | 39 | **39 passed, 0 failed** |
 | `accept_v15.py` | 0.15 — Super Admin & organization management (SA1–SA25, SB1–SB10) | 36 | **36 passed, 0 failed** |
-| `accept_v16.py` | **New**: 0.16 — mobile layout on 11 viewports (UX1–UX8), TOKEN Live rooms (LV1–LV20), X1 | 29 | **29 passed, 0 failed** |
-| **Total scripted checks** | | **958** + smoke + route sweep | **0 failures** |
+| `accept_v16.py` | 0.16 — mobile layout on 11 viewports (UX1–UX8), TOKEN Live rooms (LV1–LV20), X1 | 29 | **29 passed, 0 failed** |
+| `accept_v161.py` | **New**: 0.16.1 — geometry from 4 iPhone reports (G1–G8), manual attendance (M1–M4), SmartSelect (S1–S5), waiting rooms (W1–W4), offline-first (O1–O14), X1 | 36 | **36 passed, 0 failed** |
+| **Total scripted checks** | | **994** + smoke + route sweep | **0 failures** |
 
-Baseline reproduced: the 18 suites of 0.15.0 (929 checks) run on the 0.16.0 build — they now total 929 checks — and `accept_v16` adds 29. Routes: 119 (new: `m-live-join`, `c-live-screen`).
+Baseline reproduced: the 19 suites of 0.16.0 (958 checks) run on the 0.16.1 build — they now total 958 checks — and `accept_v161` adds 36. Routes: 119 (new: `x-sync`).
 
-`accept_v16` was also run with the CI runner's fallback font (Alexandria hidden, DejaVu used): **29 passed, 0 failed**.
+`accept_v161` was also run with the CI runner's fallback font (Alexandria hidden, DejaVu used): **36 passed, 0 failed**. A WebKit run of `accept_v161` is configured on GitHub Actions (`webkit.yml`); its result is in the delivery message — WebKit on Linux is not Safari on an iPhone.
 
-## What `accept_v16` measures
-- **Layout (bounding boxes)** on 320×568, 360×640, 375×667, 375×812, 390×844, 393×852, 402×874, 414×896, 430×932, 440×956, 768×1024 with an emulated iPhone status bar (47 px) and home indicator (34 px): no horizontal overflow; title below the status bar, ≤ 2 lines, not clipped; button labels and icons inside the button; buttons on one line share height and top; last item clear of the bottom bar and the review button (UX2); safe areas read only as tokens (UX1); wallet pair (UX3); family header and banner art (UX4); messages and review button placement (UX5); keyboard (UX6); busy button size (UX7); dark theme (UX8).
-- **TOKEN Live**: unique 6-digit code (LV1), QR structure of the join link (LV2), host waiting room (LV3), join states incl. locked and other family (LV4), join by code UI and «already» (LV5), participant waiting room without host tools (LV6), ready (LV7), projector refused to members (LV8), remove before start (LV9), projector lobby and question without admin tools or messages (LV10–LV11), host control during a question (LV12), participant question without correct answers (LV13), answer confirmation (LV14), reveal with own tile (LV15), distribution only after close (LV16), sound settings (LV17), per-competition sound switch (LV18), copy resets the code (LV19), wizard room settings (LV20).
+## What `accept_v161` measures
+- **G (geometry, ±1 CSS px):** wallet pair and attendance code row on 13 viewports (320×568 … 440×956, 768×1024, landscape 844×390 and 932×430, desktop 1280×800): same top, bottom, height, width, centre; icons inside; no clipped label; focused/disabled states (G1, G3); root cause `.sec` removed (G2); header without blur, opaque, no overlap, aligned actions on 10 sizes in dark mode (G4); text at 130 % (G5); review button and sheets (G6); update banner and service-worker cache policy (G7, G8).
+- **M (manual attendance):** picker and arrow inside the sheet, reasons wrap, sticky button, validation, «سبب تاني», three quick taps → one record (M1–M4).
+- **S (SmartSelect):** sheet anatomy and scope, Arabic search variants, normalisation, keyboard-open layout, 10–10,000 items performance with virtualisation (S1–S5).
+- **W (waiting rooms):** participant room elements, reduced motion, projector waiting room, countdown (W1–W4).
+- **O (offline-first simulation):** offline outbox with operation ids, reopen keeps it, two devices same member, Sync Center, auto-sync on reconnect with one attendance / one reward, idempotency, interrupted sync, offline cash request pending and server re-check, 1,000 operations, suspended author rejected, stale-data warning, Live run modes, storage full (O1–O14).
 
 ## Test levels (kept separate)
 - **Domain logic, [LOGIC]**: real engine functions inside the built page.
@@ -57,7 +61,7 @@ python3 gen_docs.py ../docs
 ```
 
 ## Changes to older tests in this round
-None — no existing check was changed or removed. `run_all.py` now also runs `accept_v16`; new helper `test/visual_lib.py`.
+No check was removed or weakened. Interaction-only updates where a native list became the searchable picker (same assertions, new helper `test/ui_helpers.py` → `choose` / `option_texts`): `smoke.py` (manual attendance now chooses a member — there is no default member any more), `accept_pa.py` (#mm, #rs-m), `accept_org.py` (#mm), `accept_v11.py` (#sm-u), `accept_v13.py` (#pp-cmp), `accept_v15.py` (#zg-staff, #zf-admin), `flows.py` and `edge.py` (event collectors). `accept_exc.py`: the `decide` helper passed a **UTC** date while the expectations use the **local** date, so X10/X13 failed between 00:00 and 02:00 Cairo time (seen in this run at 00:1x); the helper now passes local time like the app — `accept_exc` was re-run after that fix (57/57) and its log is the re-run. CI (`validate.yml`) now runs in `TZ=Africa/Cairo`. New: `accept_v161.py`, `visual_lib.py` unchanged, `webkit_probe.py` (diagnostic, not counted).
 
 
 ## Not tested / not possible here

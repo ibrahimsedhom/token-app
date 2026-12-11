@@ -4,6 +4,7 @@ import { UserX, Pencil, Check, X as XIcon, RotateCcw, ClipboardCheck, UserPlus, 
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
 import { useUI, Section, Empty, Warn, Row, Badge, Chips, Seg, Switch, Field, IconTile, Avatar } from '../ui'
+import { AutoSelect, personItem } from '../ds'
 import { AsyncButton, SectionLoader, useWarm } from '../loading'
 import * as R from '../engine/rules'
 import * as O from '../engine/org'
@@ -226,7 +227,7 @@ export function StructSettings({ param }: { param?: string }) {
   const famStaff = s.staff.filter((x) => x.active && x.role === 'servant' && R.staffClasses(s, x.id).some((k) => R.familyOfClass(s, k) === fid))
   const classes = s.classes.filter((k) => k.familyId === fid && !k.archived)
   const sw = (k: keyof FamilyStructure, label: string, hint?: string) => <div className="row between" style={{ gap: 8 }}><span className="small">{label}{hint && <div className="tiny mute">{hint}</div>}</span><Switch label={label} on={!!c[k]} onChange={(v) => setC({ ...c, [k]: v })} /></div>
-  const resp = (k: keyof FamilyStructure['responsible'], label: string) => <Field label={label} id={'rs-' + k}><select id={'rs-' + k} className="input" value={c.responsible[k] ?? ''} onChange={(e) => setC({ ...c, responsible: { ...c.responsible, [k]: e.target.value || undefined } })}><option value="">أمين الأسرة (افتراضي)</option>{famStaff.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+  const resp = (k: keyof FamilyStructure['responsible'], label: string) => <Field label={label} id={'rs-' + k}><AutoSelect people id={'rs-' + k} value={c.responsible[k] ?? ''} onChange={(v) => setC({ ...c, responsible: { ...c.responsible, [k]: v || undefined } })} empty="أمين الأسرة (افتراضي)" title={label} options={famStaff.map((x) => personItem(x))} /></Field>
   const save = () => ui.confirm({ title: 'تحفظ هيكل ' + f.name + '؟', body: imp.lines.length ? imp.lines.map((l) => '• ' + l.t).join('\n') : 'مفيش أثر على التعيينات أو الطلبات.', ok: imp.needsPlan ? 'أكّد خطة النقل واحفظ' : 'احفظ', danger: imp.needsPlan, onOk: () => { const r = st.saveStructure(fid, c, imp.needsPlan); ui.toast(r.msg, r.ok ? 'ok' : 'err') } })
   const history = s.audit.filter((a) => ['إعدادات الهيكل الإداري', 'أمين فصل', 'أمين خدام', 'تغيير هيكل الأسرة', 'إنهاء تعيين أمين فصل', 'إنهاء تعيين أمين خدام'].includes(a.action) && a.detail.includes(f.name.replace('أسرة ', ''))).slice(0, 8)
   return (
@@ -273,9 +274,9 @@ export function StructSettings({ param }: { param?: string }) {
         </div>
         {O.structOf(s, fid).useClasses && O.structOf(s, fid).classAdmins && <Section title="أمناء الفصول">
           <div className="list">{classes.filter((k) => !k.implicit).map((k) => { const sv = s.staff.filter((x) => x.active && x.role === 'servant' && R.staffClasses(s, x.id).includes(k.id))
-            return <div key={k.id} className="li" style={{ gap: 8 }}><span className="small grow">{k.name}</span><select className="input" style={{ maxWidth: 170 }} aria-label={'أمين ' + k.name} value={k.adminId ?? ''} onChange={(e) => { const v = e.target.value || undefined; const r = st.setClassAdmin(k.id, v, v ? 'تعيين من إعدادات الهيكل' : 'شيل من إعدادات الهيكل'); ui.toast(r.msg, r.ok ? 'ok' : 'err') }}><option value="">من غير</option>{sv.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></div> })}</div>
+            return <div key={k.id} className="li" style={{ gap: 8 }}><span className="small grow">{k.name}</span><AutoSelect people id={'ca-' + k.id} ariaLabel={'أمين ' + k.name} style={{ maxWidth: 200, flex: '1 1 160px' }} value={k.adminId ?? ''} onChange={(x) => { const v = x || undefined; const r = st.setClassAdmin(k.id, v, v ? 'تعيين من إعدادات الهيكل' : 'شيل من إعدادات الهيكل'); ui.toast(r.msg, r.ok ? 'ok' : 'err') }} empty="من غير" options={sv.map((x) => personItem(x))} /></div> })}</div>
         </Section>}
-        {O.structOf(s, fid).coordinator && <Section title="أمين الخدام"><select className="input" aria-label="أمين الخدام" value={f.coordinatorId ?? ''} onChange={(e) => { const r = st.setCoordinator(fid, e.target.value || undefined); ui.toast(r.msg, r.ok ? 'ok' : 'err') }}><option value="">من غير</option>{famStaff.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Section>}
+        {O.structOf(s, fid).coordinator && <Section title="أمين الخدام"><AutoSelect people id="coord" ariaLabel="أمين الخدام" value={f.coordinatorId ?? ''} onChange={(v) => { const r = st.setCoordinator(fid, v || undefined); ui.toast(r.msg, r.ok ? 'ok' : 'err') }} empty="من غير" options={famStaff.map((x) => personItem(x))} /></Section>}
         <Section title="سجل التغييرات">{history.length === 0 ? <p className="tiny mute" style={{ margin: 0 }}>مفيش تغييرات لسه.</p> : <div className="list">{history.map((a) => <Row key={a.id} title={<span className="small">{a.action}</span>} sub={`${a.detail} — ${staffName(s, a.by)} — ${R.fmtDateTime(a.at)}`} />)}</div>}</Section>
         <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={() => nav.go('a-org')}><Network size={15} /> شجرة الأسر والفصول</button>
       </div>

@@ -7,6 +7,7 @@ import { KeyRound, Radio, RefreshCw, QrCode, HandCoins, CalendarDays, BookOpen, 
 import { useStore } from '../store'
 import { useNav, TopBar } from '../App'
 import { useUI, Avatar, Badge, StatusBadge, Bar, Section, Empty, Row, IconTile, Seg, Chips, Stepper, QRGraphic, Switch, Warn, ButtonGroup } from '../ui'
+import { OfflineIndicator } from './sync'
 import { LogoMark } from '../logo'
 import * as R from '../engine/rules'
 import * as X from '../engine/exc'
@@ -45,13 +46,14 @@ function Home() {
   const unread = s.notices.filter((x) => x.to === s.userId && !x.read).length
   return (
     <>
-      <header className="topbar">
+      <header className="topbar app-header">
         <button className="row" style={{ border: 0, background: 'none', padding: 0, gap: 10 }} onClick={() => nav.go('m-profile')} aria-label="حسابي">
           <Avatar name={m.name} hue={m.hue} src={m.photo} size={44} />
           <div style={{ textAlign: 'start' }}><div className="tiny mute">{greet()}</div><b style={{ fontSize: 17 }}>{m.name.split(' ')[0]}</b></div>
         </button>
         <span className="grow" />
         <button className="icon-btn" aria-label={`الإشعارات${unread ? `، ${unread} جديدة` : ''}`} onClick={() => nav.go('x-notices')}><Bell size={20} />{unread > 0 && <span className="badge-dot" style={{ top: -4, insetInlineEnd: -4 }}>{unread}</span>}</button>
+        <OfflineIndicator />
       </header>
       <div className="scroll-area">
         <div className="wallet">
@@ -209,6 +211,13 @@ function WalletScreen() {
           <div className="row" style={{ alignItems: 'baseline', gap: 8 }}><span className="amt">{R.n(w.available)}</span><span>توكن</span></div>
           <div className="split"><div><b>{R.n(w.reserved)}</b><span>محجوز لطلبات</span></div><div><b>{R.n(w.spent)}</b><span>مصروف</span></div><div><b>{R.n(w.earned)}</b><span>إجمالي اللي كسبته</span></div></div>
         </div>
+        {(() => { const pend = s.offlineQueue.filter((q) => q.kind === 'withdraw' && q.memberId === m.id); const pAmt = pend.reduce((a, q) => a + (q.amount ?? 0), 0)
+          if (s.online && !pend.length) return null
+          return <div className="bal-split" role="group" aria-label="حالة الرصيد">
+            <div><b className="num">{R.n(w.available)}</b>{s.online ? 'رصيد مؤكد من السيرفر' : `آخر رصيد مؤكد${s.lastSyncAt ? ' — ' + R.fmtTime(s.lastSyncAt) : ''}`}</div>
+            <div><b className="num">{R.n(pAmt)}</b>{pend.length ? `طلبات معلّقة (${pend.length}) — لسه ما اتخصمتش` : 'مفيش طلبات معلّقة'}</div>
+            {!s.online && <p className="tiny mute" style={{ gridColumn: '1/-1', margin: 0 }}>من غير نت: التوكن الجديدة اللي اتسجلت ليك بتوصل بعد مزامنة الخادم، والصرف والسحب بيستنوا تأكيد السيرفر.</p>}
+          </div> })()}
         <ButtonGroup style={{ marginTop: 12 }} label="إجراءات المحفظة">
           <button className="btn pri" onClick={() => nav.go('m-events')}><Ticket size={18} /> اصرف في رحلة</button>
           {feature('withdraw') && <button className="btn sec" onClick={() => nav.go('m-withdraw')}><HandCoins size={18} /> سحب كاش</button>}

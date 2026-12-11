@@ -4,6 +4,7 @@ import { Database, Send, Download, RefreshCw, BookOpen, HeartHandshake, Users, G
 import { useStore } from '../store'
 import { useNav, TopBar } from '../App'
 import { useUI, Avatar, Badge, StatusBadge, Bar, Section, Empty, Row, IconTile, Seg, Chips, SearchBox, Field, Switch, Warn, Stepper, LineChart, HBars } from '../ui'
+import { AutoSelect, personItem } from '../ds'
 import * as R from '../engine/rules'
 import * as X from '../engine/exc'
 import type { EventItem, BookingStatus, Config, ActivityKey, Collector } from '../types'
@@ -207,8 +208,8 @@ export function CollectorsEditor({ value, onChange }: { value: Record<string, Co
         return <div key={c.id} className="card flat" style={{ padding: 10 }}>
           <div className="small" style={{ fontWeight: 600, marginBottom: 6 }}>{c.name}</div>
           <div className="grid2" style={{ gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8 }}>
-            <select className="input" style={{ minHeight: 40 }} aria-label={`المسؤول عن ${c.name}`} value={v.primary} onChange={(x) => set(c.id, 'primary', x.target.value)}><option value="">المسؤول: أمين الخدمة</option>{opts(c.id, '').map((x) => <option key={x.id} value={x.id}>{x.name}{x.classId !== c.id ? ' (فصل تاني)' : ''}</option>)}</select>
-            <select className="input" style={{ minHeight: 40 }} aria-label={`الاحتياطي لـ ${c.name}`} value={v.backup} onChange={(x) => set(c.id, 'backup', x.target.value)}><option value="">من غير احتياطي</option>{opts(c.id, v.primary).map((x) => <option key={x.id} value={x.id}>{x.name}{x.classId !== c.id ? ' (فصل تاني)' : ''}</option>)}</select>
+            <AutoSelect people id={'cr-p-' + c.id} ariaLabel={`المسؤول عن ${c.name}`} value={v.primary} onChange={(x) => set(c.id, 'primary', x)} empty="المسؤول: أمين الخدمة" options={opts(c.id, '').map((x) => personItem(x, x.classId !== c.id ? 'فصل تاني' : undefined))} />
+            <AutoSelect people id={'cr-b-' + c.id} ariaLabel={`الاحتياطي لـ ${c.name}`} value={v.backup} onChange={(x) => set(c.id, 'backup', x)} empty="من غير احتياطي" options={opts(c.id, v.primary).map((x) => personItem(x, x.classId !== c.id ? 'فصل تاني' : undefined))} />
           </div>
         </div> })}
       {fin.length === 0 && <Warn>مفيش خادم مصرّح له باعتماد المدفوعات. كل الاعتمادات هتروح لأمين الخدمة.</Warn>}
@@ -279,7 +280,7 @@ function EventEditor({ param }: { param?: string }) {
             <div className="small mute">مؤهلين دلوقتي: <b className="num">{v.members.filter((m) => R.eligibility(m, e).ok).length}</b> من {v.members.length}</div>
             <div className="lbl">استثناءات</div>
             {e.cond.exceptions.map((x, i) => <div key={i} className="row small"><span className="grow">{v.members.find((m) => m.id === x.memberId)?.name} — {x.reason}</span><button className="icon-btn plain" aria-label="شيل الاستثناء" onClick={() => up({ cond: { ...e.cond, exceptions: e.cond.exceptions.filter((_, k) => k !== i) } })}><Trash2 size={16} /></button></div>)}
-            <div className="row wrap"><select className="input grow" aria-label="المخدوم" value={exM} onChange={(x) => setExM(x.target.value)}><option value="">اختار مخدوم غير مؤهل</option>{v.members.filter((m) => !R.eligibility(m, { ...e, cond: { ...e.cond, exceptions: [] } }).ok && !e.cond.exceptions.some((x) => x.memberId === m.id)).slice(0, 60).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+            <div className="row wrap"><AutoSelect people id={'ex-m-' + e.id} ariaLabel="المخدوم" style={{ flex: 1, minWidth: 0 }} value={exM} onChange={setExM} empty="اختار مخدوم غير مؤهل" options={v.members.filter((m) => !R.eligibility(m, { ...e, cond: { ...e.cond, exceptions: [] } }).ok && !e.cond.exceptions.some((x) => x.memberId === m.id)).map((m) => personItem(m, s.classes.find((c) => c.id === m.classId)?.short))} />
               <input className="input grow" aria-label="سبب الاستثناء" placeholder="السبب" value={exR} onChange={(x) => setExR(x.target.value)} />
               <button className="btn sm sec" onClick={() => { if (!exM || exR.trim().length < 3) { ui.toast('اختار مخدوم واكتب السبب', 'err'); return } up({ cond: { ...e.cond, exceptions: [...e.cond.exceptions, { memberId: exM, reason: exR }] } }); setExM(''); setExR('') }}>استثني</button></div>
           </>}

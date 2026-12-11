@@ -46,7 +46,8 @@ async def main():
         await pg.get_by_role('button', name='امسح نفس الكود تاني').click(); await pg.wait_for_timeout(300)
         await pg.screenshot(path=OUT+'s-scan-dup.png')
         await pg.get_by_role('button', name='تسجيل يدوي').click(); await pg.wait_for_timeout(300)
-        await pg.get_by_role('button', name='سجّل الحضور').click(); await pg.wait_for_timeout(300)
+        await pg.locator('#mm').click(); await pg.wait_for_timeout(300); await pg.locator('.ss-row').first.click(); await pg.wait_for_timeout(200)  # 0.16.1: the member is chosen in the searchable list (no default member)
+        await pg.get_by_role('button', name='سجّل الحضور').click(); await pg.wait_for_timeout(900)
         for h in ['s-follow','s-members','s-bookings','s-rank','s-more']:
             await go(h); await pg.screenshot(path=OUT+f'{h}.png', full_page=True)
         await go('s-follow')

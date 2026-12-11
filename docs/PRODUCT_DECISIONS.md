@@ -183,6 +183,14 @@ The prototype implements each item on the default shown; none of them is a final
 
 **Unchanged by 0.16.0:** all approved decisions (D58–D66), the 0.15 Super Admin decisions (D67–D72) and the competition rules (no model answers before a question closes, verse source rules, no rewards for simulated participants, no permanent ranking).
 
+## Added in 0.16.1 — need a Product Owner decision
+
+| ID | Decision | Prototype default | Alternatives | Tests |
+|---|---|---|---|---|
+| D77 | Offline-First | Mandatory architecture; attendance and cash requests are recorded offline and confirmed by the server at sync (one attendance and one reward; cash never executed offline) | local router/server; record after returning home | accept_v161 O1–O14 |
+| D78 | Offline validity | "stale data" warning after 24 h without sync; proposed block of sensitive operations after 7 days (production) | 3 days; 14 days | O12 |
+| D79 | Searchable pickers | people pickers become a searchable list above 8 people, other lists above 20 options; manual attendance always searchable | always searchable; other thresholds | S1–S5 |
+
 ## Unresolved (needs a Product Owner decision)
 
 - **U1**: Settlement policy for the balance of a closed account (keep, cash refund, donate, other). The prototype keeps it recorded.

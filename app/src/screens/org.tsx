@@ -3,6 +3,7 @@ import { Plus, ChevronDown, Pencil, UserPlus, UserCog, ArrowLeftRight, Graduatio
 import { useStore } from '../store'
 import { useNav, TopBar } from '../App'
 import { useUI, Avatar, Badge, Section, Empty, Row, Seg, Chips, Field, Switch, Warn, SearchBox, Img } from '../ui'
+import { AutoSelect, personItem } from '../ds'
 import { AsyncButton, SectionLoader, useWarm } from '../loading'
 import { ImageManager, EditImage } from '../imaging'
 import { MemberForm, StaffForm, ClassForm } from './manage'
@@ -98,7 +99,7 @@ function FamilyForm({ id }: { id?: string }) {
   return (
     <div className="stack">
       <Field label="اسم الأسرة / الخدمة" id="fm-n"><input id="fm-n" className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثلًا: أسرة جامعيين" /></Field>
-      {!src && <Field label="أمين الأسرة (اختياري)" id="fm-a" hint="تقدر تعيّنه بعدين. الأمين اللي عنده أسرة هيتنقل منها."><select id="fm-a" className="input" value={admin} onChange={(e) => setAdmin(e.target.value)}><option value="">بعدين</option>{free.map((x) => <option key={x.id} value={x.id}>{x.name}{x.familyId ? ` (حاليًا ${R.familyName(st.s, x.familyId)})` : ' (من غير أسرة)'}</option>)}</select></Field>}
+      {!src && <Field label="أمين الأسرة (اختياري)" id="fm-a" hint="تقدر تعيّنه بعدين. الأمين اللي عنده أسرة هيتنقل منها."><AutoSelect people id="fm-a" value={admin} onChange={setAdmin} empty="بعدين" title="أمين الأسرة" options={free.map((x) => personItem(x, x.familyId ? `حاليًا ${R.familyName(st.s, x.familyId)}` : 'من غير أسرة'))} /></Field>}
       {!src && <p className="tiny mute" style={{ margin: 0 }}>هيتعمل شعار وغلاف افتراضيين، وتقدر تغيّرهم من «الشعار والغلاف».</p>}
       <AsyncButton busy="بنحفظ الأسرة" onRun={() => st.saveFamily({ id, name, adminId: admin || undefined })} onDone={(r) => { if (r) { ui.toast(r.msg, r.ok ? 'ok' : 'err', { sound: false }); if (r.ok) { ui.closeSheet(); if (!src) nav.go('a-org') } } }}>{src ? 'احفظ' : <><Plus size={18} /> اعمل الأسرة</>}</AsyncButton>
     </div>
@@ -114,7 +115,7 @@ function AdminPicker({ familyId }: { familyId: string }) {
   return (
     <div className="stack">
       <div className="small">الأمين الحالي: <b>{cur.map((x) => x.name).join('، ') || 'مش متحدد'}</b></div>
-      <Field label="الأمين الجديد" id="ap-p"><select id="ap-p" className="input" value={pick} onChange={(e) => setPick(e.target.value)}><option value="">اختار</option>{cands.map((x) => <option key={x.id} value={x.id}>{x.name}{x.familyId ? ` (أمين ${R.familyName(s, x.familyId)})` : ' (من غير أسرة)'}</option>)}</select></Field>
+      <Field label="الأمين الجديد" id="ap-p"><AutoSelect people id="ap-p" value={pick} onChange={setPick} empty="اختار" title="الأمين الجديد" options={cands.map((x) => personItem(x, x.familyId ? `أمين ${R.familyName(s, x.familyId)}` : 'من غير أسرة'))} /></Field>
       <button className="link tiny" style={{ justifySelf: 'start' }} onClick={() => ui.sheet({ title: 'أمين أسرة جديد', body: <StaffForm role="admin" familyId={familyId} /> })}>أو اعمل حساب أمين جديد</button>
       <Field label="السبب" id="ap-r"><input id="ap-r" className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلًا: بداية السنة الخدمية" /></Field>
       {p && <div className="card flat small stack" style={{ gap: 4 }}><b>المعاينة</b><span>{p.name} هيبقى أمين {f.name}.</span>{cur.length > 0 && <span>{cur.map((x) => x.name).join('، ')} هيفضل حسابه نشط من غير أسرة.</span>}{p.familyId && <span className="warnc">{p.name} هيسيب {R.familyName(s, p.familyId)}، والأسرة دي هتفضل من غير أمين لحد ما تعيّن.</span>}<span className="tiny mute">صلاحية اعتماد المدفوعات للأمين بتتحدد لوحدها (مش تلقائية).</span></div>}
@@ -323,7 +324,7 @@ export function Promotion({ param }: { param?: string }) {
           <p className="tiny mute" style={{ marginTop: 6 }}>الاقتراح تلقائي بالسنة الدراسية والنوع. «يفضل زي ما هو» للسنة الأخيرة أو اللي هتتعامل معاه لوحده.</p>
         </Section>}
         {mode === 'one' && <Section title="مخدوم واحد">
-          <select className="input" aria-label="المخدوم" value={one} onChange={(e) => { setOne(e.target.value); const m = s.members.find((x) => x.id === e.target.value); setOneTo(m ? suggest(m.classId) : '') }}><option value="">اختار</option>{s.members.filter((m) => m.active && sc.classes.includes(m.classId)).map((m) => <option key={m.id} value={m.id}>{m.name} — {s.classes.find((c) => c.id === m.classId)?.short}</option>)}</select>
+          <AutoSelect people id="tr-one" ariaLabel="المخدوم" value={one} onChange={(v) => { setOne(v); const m = s.members.find((x) => x.id === v); setOneTo(m ? suggest(m.classId) : '') }} empty="اختار" title="اختار المخدوم" options={s.members.filter((m) => m.active && sc.classes.includes(m.classId)).map((m) => personItem(m, s.classes.find((c) => c.id === m.classId)?.short))} />
           <select className="input" aria-label="الفصل الجديد" style={{ marginTop: 8 }} value={oneTo} onChange={(e) => setOneTo(e.target.value)}><option value="">الفصل الجديد</option>{allTargets.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
         </Section>}
         <Section title="التاريخ والسبب">

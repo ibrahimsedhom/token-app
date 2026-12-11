@@ -5,6 +5,7 @@ import { Lock, Users, Shield, Copy, Layers, FlaskConical, History, ListChecks, P
 import { useStore } from '../store'
 import { TopBar, useNav } from '../App'
 import { useUI, Section, Empty, Warn, Row, Badge, Chips, Seg, Field, Avatar } from '../ui'
+import { AutoSelect, personItem } from '../ds'
 import { AsyncButton } from '../loading'
 import * as R from '../engine/rules'
 import { authorize, effectiveFor, explain, scopeLabel, ovKey, PROTECTED_INVARIANTS, type Ctx } from '../engine/authz'
@@ -155,7 +156,7 @@ function Compare({ id, sc }: { id: string; sc: Scope }) {
   const a = new Map(effectiveFor(s, id, ctx).map((e) => [e.perm, e.on])); const b = other ? new Map(effectiveFor(s, other, ctx).map((e) => [e.perm, e.on])) : null
   const diff = b ? [...a.keys()].filter((k) => a.get(k) !== b.get(k)) : []
   return <Section title="قارن مع حساب تاني">
-    <label className="field"><span className="label">الحساب</span><select id="pp-cmp" className="input" value={other} onChange={(e) => setOther(e.target.value)}><option value="">—</option>{s.staff.filter((x) => x.id !== id && x.active !== false).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+    <label className="field"><span className="label">الحساب</span><AutoSelect people id="pp-cmp" value={other} onChange={setOther} empty="—" title="قارن بحساب" options={s.staff.filter((x) => x.id !== id && x.active !== false).map((x) => personItem(x, undefined, true))} /></label>
     {b && <div className="card stack" style={{ gap: 4 }} aria-label="نتيجة المقارنة">{diff.length ? diff.map((k) => <span key={k} className="tiny row between"><span>{PERM_LABEL[k]}</span><b>{a.get(k) ? 'عنده هو بس' : 'عند التاني بس'}</b></span>) : <span className="tiny mute">نفس الصلاحيات الفعلية في النطاق ده.</span>}</div>}
   </Section>
 }
@@ -320,7 +321,7 @@ function Simulator() {
   const d = uid ? authorize(s, uid, perm, sc.familyId || sc.classId ? sc : undefined) : null
   return <div className="stack">
     <Warn tone="info">المحاكي بيسأل نفس محرك الصلاحيات اللي بيحكم الأزرار والإجراءات فعلًا.</Warn>
-    <Field label="المستخدم" id="sm-u"><select id="sm-u" className="input" value={uid} onChange={(e) => setUid(e.target.value)}>{staff.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+    <Field label="المستخدم" id="sm-u"><AutoSelect people id="sm-u" value={uid} onChange={setUid} title="المستخدم" options={staff.map((x) => personItem(x, undefined, true))} /></Field>
     <b className="tiny">الأسرة والفصل</b><ScopePicker value={sc} onChange={setSc} id="sm" />
     <Field label="الإجراء" id="sm-p"><select id="sm-p" className="input" value={perm} onChange={(e) => setPerm(e.target.value as Perm)}>{PERM_GROUPS.map((g) => <optgroup key={g.title} label={g.title}>{g.perms.filter((p) => all.includes(p as Perm)).map((p) => <option key={p} value={p}>{PERM_LABEL[p as Perm]}</option>)}</optgroup>)}</select></Field>
     {d && <div className={'card stack ' + (d.allowed ? 'ok-card' : 'err-card')} role="status" aria-label="نتيجة المحاكي" style={{ gap: 4 }}>
