@@ -162,12 +162,12 @@ async def main():
         perf = {}
         for n in (10, 100, 1000, 10000):
             o = await pg.evaluate(f"window.__tokenSSBench({n}).then(r=>{{window.__b=r;return r.open}})"); await pg.wait_for_timeout(150)
-            rows = await pg.locator('#ss-bench .ss-row').count()
+            rows = await pg.locator('.ss-scrim .ss-row').count()  # the sheet is portalled to <body>, not inside #ss-bench
             t0 = time.time(); await pg.fill('#ss-bench ~ * input[type=search], .ss-scrim input[type=search]', 'مريم سمير'); await pg.wait_for_function("document.querySelector('.ss-count')&&!document.querySelector('.ss-count').innerText.includes('بندوّر')", timeout=8000); dt = round((time.time() - t0) * 1000)
             hits = await pg.evaluate("document.querySelector('.ss-count').innerText")
             perf[n] = (o, rows, dt, hits); await pg.evaluate("window.__b.close()"); await pg.wait_for_timeout(100)
         lim = 2500 if BROWSER != 'chromium' else 1500
-        check(all(v[0] < lim and v[1] <= 40 and v[2] < lim for v in perf.values()), f'S5 [UI] performance with 10 / 100 / 1,000 / 10,000 fictional items: opens and searches without freezing (< {lim} ms here), at most 40 rows in the page at once (virtualised) {perf}')
+        check(all(v[0] < lim and 0 < v[1] <= 40 and v[2] < lim for v in perf.values()) and perf[10][1] == 10 and perf[10000][1] < 40, f'S5 [UI] performance with 10 / 100 / 1,000 / 10,000 fictional items: opens and searches without freezing (< {lim} ms here), at most 40 rows in the page at once (virtualised) {perf}')
 
         # ================= W — waiting rooms =================
         await login('peter')
