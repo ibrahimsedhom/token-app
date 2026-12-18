@@ -1,5 +1,7 @@
 # Conflict Resolution Policy (production design + prototype behaviour)
 
+> **0.17.0:** consolidated into `docs/production/OFFLINE_SYNC_SPECIFICATION.md` for the selected stack; this file remains valid as rationale, and the 0.17.0 document wins on details.
+
 | Situation | Server rule | Audit | Prototype 0.16.1 |
 |---|---|---|---|
 | Two servants record attendance of the **same member, same session** offline on two devices | First operation to reach the server is applied (one attendance, one reward). The other returns `duplicate` with the first device/time. | «عملية مكررة بعد المزامنة» | yes — accept_v161 O3/O5 |

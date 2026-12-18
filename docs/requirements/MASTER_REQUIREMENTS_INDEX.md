@@ -105,6 +105,7 @@ Sources live in `docs/requirements/` (../PRODUCT_DECISIONS.md, ADDENDUM_084_101.
 | R097 | 0.16.0 §1–22 | `SPEC_0160_MOBILE_UX_LIVE.md` | Verbatim | Global mobile UX (buttons, safe areas, floating elements, design system), TOKEN Live rooms (code, QR, join states, waiting rooms, host control, projector, sounds), real-time architecture (design only), compatibility matrix, visual regression, Before/After report | `m-live-join`, `c-live-screen`, `c-live-*`, `m-live*` | member, servant, admin | comp.take, comp.host, comp.view | `docs/requirements/COMPLIANCE_0160.md` | accept_v16 (29) | Implemented with stated limits (4 PO decisions D73–D76) |
 | R098 | 0.16.1 A§1–12 | `SPEC_0161_MOBILE_FIXES.md` | Verbatim | Critical mobile UI fixes from four iPhone screenshots; design-system components; SmartSelect | `s-attend`, `m-wallet`, `a-service`, `m-live*`, `c-live-screen` | all | — | `COMPLIANCE_0161.md` A | accept_v161 G/M/S/W | Implemented (browser-verified) |
 | R099 | 0.16.1 B§1–10 | `SPEC_0161_OFFLINE_FIRST.md` | Verbatim | **Mandatory Offline-First architecture**; Sync Center; outbox simulation; 7 design documents | `x-sync` | all | — | `COMPLIANCE_0161.md` B | accept_v161 O1–O14 | Simulated; production design awaiting approval |
+| R100 | 0.17.0 §1–12 | `SPEC_0170_PRODUCTION_READINESS.md` | Verbatim | **Final design freeze and production engineering readiness**: D67–D79 for confirmation, selected stack, offline sync, database, API, security, infrastructure & cost, real-time modes, monorepo, consolidation, 16 deliverables, GO/NO-GO | — (documentation; no screen changed) | — | — | `docs/production/` (16 documents) | OpenAPI validated; generators in `tools/production/` | Documented, awaiting PO approval | PO confirmation of D67–D79 and authorization for Phase 1 | Awaiting PO |
 
 ## Totals
 
@@ -113,3 +114,4 @@ Sources live in `docs/requirements/` (../PRODUCT_DECISIONS.md, ADDENDUM_084_101.
 - Production-only: 7
 - Conditional content-source approval: 1
 - Missing: 1
+- 0.17.0 documentation deliverable awaiting PO approval: 1 (R100)

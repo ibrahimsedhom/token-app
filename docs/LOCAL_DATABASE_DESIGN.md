@@ -1,5 +1,7 @@
 # Local Database Design (Flutter, production design)
 
+> **0.17.0:** consolidated into `docs/production/OFFLINE_SYNC_SPECIFICATION.md` for the selected stack; this file remains valid as rationale, and the 0.17.0 document wins on details.
+
 Status: design — to be confirmed with a technical spike before implementation.
 
 ## Choice

@@ -1,5 +1,7 @@
 # TOKEN — Product Specification (design freeze 0.14.1)
 
+> **Superseded for production (0.17.0, 18 Dec 2026):** the consolidated engineering freeze is `docs/production/FINAL_PRODUCT_SPECIFICATION.md` (baseline 0.16.1: 120 routes, 110 permissions, D1–D79, multi-church with tenant isolation). This file is kept as history; where it disagrees (e.g. «one church per deployment», 107 permissions, 99 routes), the 0.17.0 documents win.
+
 Authoritative consolidated specification of the frozen functional design. It supersedes `docs/TOKEN_MASTER_SPEC.md` (0.11). Source texts are archived verbatim in `docs/requirements/`; the requirement-by-requirement index is `docs/requirements/MASTER_REQUIREMENTS_INDEX.md` (95 groups). Business rules: `BUSINESS_RULES.md`; money and tokens: `FINANCIAL_TOKEN_RULES.md`; states: `WORKFLOWS_STATE_TRANSITIONS.md`.
 
 ## 1. Product and scope

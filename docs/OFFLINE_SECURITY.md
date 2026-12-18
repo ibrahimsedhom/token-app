@@ -1,5 +1,7 @@
 # Offline Security (production design)
 
+> **0.17.0:** consolidated into `docs/production/OFFLINE_SYNC_SPECIFICATION.md` for the selected stack; this file remains valid as rationale, and the 0.17.0 document wins on details.
+
 | Control | Design |
 |---|---|
 | Encrypted local database | SQLCipher AES-256 for the whole DB file |

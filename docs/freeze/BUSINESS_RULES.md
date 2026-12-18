@@ -1,5 +1,7 @@
 # TOKEN — Business Rules (design freeze 0.14.1)
 
+> **0.17.0 note:** BR-O1 «one church per deployment» is replaced by multi-church with strict tenant isolation (D67–D72) — see `docs/production/FINAL_PRODUCT_SPECIFICATION.md` §8. All other rules stay valid.
+
 Each rule is enforced by the prototype's store/engine (not only the screen) and covered by an executed test listed in `docs/TEST_REPORT.md` and `docs/ACCEPTANCE_60_MATRIX.md`. Production must enforce the same rules server-side. Money and token rules are in `FINANCIAL_TOKEN_RULES.md`.
 
 ## Organization and scope

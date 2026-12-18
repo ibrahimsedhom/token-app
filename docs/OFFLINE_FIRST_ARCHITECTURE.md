@@ -1,5 +1,7 @@
 # TOKEN — Offline-First Architecture (design, production)
 
+> **0.17.0:** consolidated into `docs/production/OFFLINE_SYNC_SPECIFICATION.md` for the selected stack; this file remains valid as rationale, and the 0.17.0 document wins on details.
+
 Status: **design for Product Owner approval. Not implemented in Flutter or a backend** (delivery rule: no Backend/Flutter before the design is approved). Source requirement (verbatim): `docs/requirements/SPEC_0161_OFFLINE_FIRST.md`. Recorded as mandatory in `docs/freeze/PRODUCT_SPECIFICATION.md` §5a.
 
 ## 1. The constraint

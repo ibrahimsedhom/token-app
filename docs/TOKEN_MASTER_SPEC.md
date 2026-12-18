@@ -1,6 +1,6 @@
 # TOKEN — Consolidated Master Specification (as implemented in Preview 11, 0.11.0)
 
-> **Superseded** by `docs/freeze/PRODUCT_SPECIFICATION.md` (design freeze 0.14.1). Kept for history.
+> **Superseded** by `docs/freeze/PRODUCT_SPECIFICATION.md` (design freeze 0.14.1), which is itself superseded for production by `docs/production/FINAL_PRODUCT_SPECIFICATION.md` (0.17.0). Kept for history.
 >
 > **Mandatory architectural requirement (11 Dec 2026):** TOKEN is **Offline-First** — see `docs/freeze/PRODUCT_SPECIFICATION.md` §5a and `docs/OFFLINE_FIRST_ARCHITECTURE.md`.
 

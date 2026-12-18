@@ -29,6 +29,8 @@ python3 run_all.py                        # full regression; logs in test/out/
 | `docs/OFFLINE_FIRST_ARCHITECTURE.md` and the six related offline documents | **Mandatory Offline-First architecture** (design for approval) and what the prototype simulates |
 | `docs/MOBILE_UX_REVIEW_0161.md` | Root causes and fixes for the four iPhone screenshots |
 | `docs/DESIGN_SYSTEM.md`, `docs/MOBILE_UX_REVIEW_0160.md`, `docs/MOBILE_COMPATIBILITY_0160.md`, `docs/REALTIME_ARCHITECTURE.md` | 0.16.0 design system, iOS/Android review (emulated), compatibility matrix, production real-time design for TOKEN Live |
+| `docs/production/` | **0.17.0 production engineering readiness** (16 documents: final spec, decisions, architecture, ERD, data dictionary, OpenAPI contract, offline sync, security, infrastructure, cost, Flutter, screen/API/permission matrix, roadmap, test migration, data migration, readiness report) — awaiting PO approval |
+| `tools/production/` | Generators for the ERD, data dictionary, OpenAPI contract and matrices |
 | `.github/workflows/validate.yml` | CI: build from source, check the build equals `index.html` (SHA-256), run every suite |
 | `index.html` | The built app served by GitHub Pages (copy of `app/dist/index.html`) |
 
@@ -40,6 +42,12 @@ python3 run_all.py                        # full regression; logs in test/out/
 - «×» بيخفي الكارت 14 يوم، وبيختفي نهائي بعد التثبيت أو لو فاتح من الأيقونة.
 
 بيفتح بملء الشاشة بأيقونة توكن، وبيشتغل من غير نت بعد أول فتح (البيانات تجريبية ومتخزنة على الجهاز). أي نسخة جديدة بتوصل تلقائي أول ما الجهاز يتصل بالنت. الـ service worker والـ manifest بيشتغلوا بس على https ومش جوه الـ artifact.
+
+## 0.17.0 — جاهزية هندسة الإنتاج (وثائق بس)
+
+- مفيش أي تغيير في التطبيق نفسه: النموذج لسه نسخة 0.16.1 بنفس البصمة ونفس الاختبارات (994 فحص).
+- اتعمل ملف الإنتاج كامل في [`docs/production/`](docs/production/README.md): المواصفات النهائية، سجل القرارات (D67–D79 مستنية تأكيد صاحب المنتج)، المعمارية (Flutter + NestJS + PostgreSQL)، قاعدة البيانات (91 جدول)، عقد الـ API (OpenAPI، 242 عملية)، المزامنة من غير نت، الأمان، البنية والتكلفة، خطة التنفيذ، وتحويل الاختبارات.
+- **مفيش تطوير إنتاج بدأ، ومفيش سيرفر أو خدمة اتشرت.** البداية بعد موافقة صريحة من صاحب المنتج — التوصية في [`PRODUCTION_READINESS_REPORT.md`](docs/production/PRODUCTION_READINESS_REPORT.md).
 
 ## الجديد في 0.15.0 — مدير النظام
 

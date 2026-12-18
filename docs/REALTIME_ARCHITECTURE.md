@@ -1,5 +1,7 @@
 # TOKEN Live — Production Real-Time Architecture (design only)
 
+> **0.17.0:** consolidated into `docs/production/OFFLINE_SYNC_SPECIFICATION.md` and `docs/production/PRODUCTION_ARCHITECTURE.md` §7 (three TOKEN Live modes) for the selected stack; this file remains valid as rationale, and the 0.17.0 document wins on details.
+
 Status: **design document for the production build. Nothing here is implemented in the prototype**, and no backend or Flutter work was started (0.16.0 delivery rule). In the prototype every "device" is a tab or account on the same browser: the room, the clock and the scores live in Local Storage, and the split view (`c-live-split`) is a same-device simulation.
 
 ## 1. Goals

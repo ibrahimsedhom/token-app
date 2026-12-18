@@ -1,5 +1,7 @@
 # Production Architecture (proposal) — TOKEN 0.11.0
 
+> **Superseded (0.17.0):** replaced by `docs/production/PRODUCTION_ARCHITECTURE.md` with the stack selected by the Product Owner. Kept for history.
+
 Status: **proposal for discussion**. No production code exists. Real Flutter / backend work starts only after the Product Owner explicitly approves the interactive design.
 
 ## 1. Shape

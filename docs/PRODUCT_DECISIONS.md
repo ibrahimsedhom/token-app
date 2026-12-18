@@ -1,5 +1,7 @@
 # Product Decisions Log — TOKEN 0.13.0
 
+> **0.17.0:** the single entry point for production is `docs/production/PRODUCT_DECISIONS_FINAL.md` (D67–D79 recorded in the PO's 0.17.0 wording, pending confirmation; selected stack E1–E17; open items U1–U12). This file keeps the full history and tests per decision.
+
 Nothing in this file is a final approval. Final approval belongs to the Product Owner only.
 
 Every decision has one of four classes:
